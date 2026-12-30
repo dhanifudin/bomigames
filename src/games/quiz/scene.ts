@@ -99,9 +99,9 @@ export default class Quiz extends QuestionScene {
   draw(): void {
     if (this.onMap) return this.drawWorld();
     const picture = this.item.hidePicture ? undefined : this.item.picture;
-    // A question picture sits above the answers.
-    const top = picture ? Math.min(this.h * 0.26, 170 * this.u) + 8 * this.u : 0;
-    if (picture) this.picture(picture.src, this.w / 2, top / 2, top * 1.34, top - 8 * this.u);
+    // A question picture sits above the answers. On a short board the small one by the question is enough.
+    const top = picture && this.h >= 260 * this.u ? Math.min(this.h * 0.26, 170 * this.u) + 8 * this.u : 0;
+    if (picture && top) this.picture(picture.src, this.w / 2, top / 2, top * 1.34, top - 8 * this.u);
 
     this.answers(0, top, this.w, this.h - top);
   }
