@@ -24,6 +24,8 @@ export const UI = {
   capital: t('Ibu kota', 'Capital'),
   locked: t('Belum dikumpulkan', 'Not collected yet'),
   collected: t('cap terkumpul', 'stamps collected'),
+  noSpeech: t('Browser ini tidak bisa bersuara. Buka di Chrome atau Safari.', 'This browser cannot speak. Open the page in Chrome or Safari.'),
+  noVoice: t('Suara Bahasa Indonesia belum terpasang di perangkat ini.', 'This device has no English voice installed.'),
   loading: t('Sebentar ya...', 'One moment...'),
   loadError: t('Permainan gagal dimuat. Muat ulang halaman.', 'The game could not load. Reload the page.'),
 };

@@ -68,7 +68,10 @@ a.sticker:hover, a.sticker:focus-visible { transform: rotate(0) scale(1.03); }
 .levels, .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 .levels .level { width: 12rem; min-height: 7rem; border-radius: 24px; font-size: 1.6rem; }
 .level span { color: var(--stamp); }
-.play { display: flex; flex-direction: column; height: calc(100dvh - 80px); min-height: 420px; padding-bottom: .5rem; }
+/* A game fills exactly one screen: the board cannot be scrolled, so nothing may sit below it. */
+#app:has(.play) { display: flex; flex-direction: column; height: 100dvh; }
+.play { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; padding-bottom: .5rem; overflow: auto; }
+.notice { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: .75rem 1rem; }
 /* Fixed height: a longer question must not resize or shift the board mid-game. */
 .prompt { display: flex; flex: none; height: 6rem; align-items: center; justify-content: center; gap: .75rem; }
 .prompt h1 { min-width: 0; font-size: clamp(1.2rem, 4.5vw, 2.2rem); }
@@ -81,3 +84,12 @@ a.sticker:hover, a.sticker:focus-visible { transform: rotate(0) scale(1.03); }
 .fresh .stamp { animation: press .5s ease-out backwards; }
 @keyframes press { from { scale: 2; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transform: none !important; } }
+@media (max-height: 500px) {
+  .bar { padding-block: .25rem; }
+  .prompt { height: 4.25rem; }
+  .levels .level { min-height: 5rem; }
+}
+@media (max-width: 360px) {
+  .bar { gap: .25rem; padding-inline: .25rem; flex-wrap: nowrap; }
+  .tool { padding-inline: .6rem; font-size: .85rem; line-height: 1.1; }
+}

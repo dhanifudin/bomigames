@@ -117,6 +117,35 @@ test('the board keeps its place from question to question', async ({ page }) => 
   expect(await page.locator('.board').boundingBox()).toEqual(before);
 });
 
+for (const [name, width, height] of [['small phone', 320, 568], ['sideways phone', 740, 360]] as const) {
+  test(`a game fits on a ${name} without scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, '#/play/flag-match');
+    await page.locator('[data-level="hard"]').click();
+    await page.waitForFunction(() => (window as any).__bomi?.targetList().length === 6);
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
+  });
+}
+
+test('speech is opened by the first tap, then the question is read', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: { text: string; inTap: boolean }[] = [];
+    let inTap = false;
+    // A tap ends with touchend, then click; both count as part of the tap.
+    for (const name of ['touchend', 'click']) addEventListener(name, () => { inTap = true; setTimeout(() => { inTap = false; }); }, true);
+    const fake = { speaking: false, pending: false, getVoices: () => [], cancel() {}, resume() {},
+      speak: (u: SpeechSynthesisUtterance) => { spoken.push({ text: u.text, inTap }); } };
+    Object.defineProperty(window, 'speechSynthesis', { value: fake });
+    Object.assign(window, { __spoken: spoken });
+  });
+  await open(page, '#/play/flag-match');
+  await page.locator('[data-level="easy"]').tap();
+  await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(2);
+  const [first, second] = await page.evaluate(() => (window as any).__spoken);
+  expect(first).toEqual({ text: ' ', inTap: true });
+  expect(second.text).toContain('Mana bendera');
+});
+
 test('language choice is remembered', async ({ page }) => {
   await open(page, '');
   await page.getByRole('button', { name: 'English' }).click();

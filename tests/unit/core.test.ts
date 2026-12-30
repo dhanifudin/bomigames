@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pickVoice } from '../../src/core/audio';
 import { addStamps, load } from '../../src/core/progress';
 import { Attempt, looksAlike, makeQuestions } from '../../src/core/round';
 import { COUNTRIES } from '../../src/data/countries';
@@ -79,5 +80,19 @@ describe('progress', () => {
     const broken = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } };
     expect(load(broken).stamps).toEqual([]);
     expect(() => addStamps(['id'], broken)).not.toThrow();
+  });
+});
+
+describe('voice choice', () => {
+  const voices = (...langs: string[]) => langs.map((lang) => ({ lang }));
+
+  it('prefers Indonesian, including the old Android code, then Malay', () => {
+    expect(pickVoice(voices('en-US', 'ms-MY', 'id-ID'), 'id')?.lang).toBe('id-ID');
+    expect(pickVoice(voices('en-US', 'ms-MY', 'in_ID'), 'id')?.lang).toBe('in_ID');
+    expect(pickVoice(voices('en-US', 'ms-MY'), 'id')?.lang).toBe('ms-MY');
+  });
+
+  it('never reads Indonesian with an English voice', () => {
+    expect(pickVoice(voices('en-US', 'hi-IN'), 'id')).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
-import { chime, hush, speak } from '../core/audio';
+import { chime, hush, speak, voiceProblem } from '../core/audio';
 import { UI, type Lang } from '../core/i18n';
-import { addStamps } from '../core/progress';
+import { addStamps, load } from '../core/progress';
 import type { Level } from '../core/round';
 import { COUNTRIES } from '../data/countries';
 import type { GameDefinition, GameHost } from '../games/types';
@@ -21,6 +21,8 @@ export function play(game: GameDefinition, lang: Lang): { node: HTMLElement; dis
     });
     node.replaceChildren(el('h1', {}, game.title[lang]), el('p', { class: 'tagline' }, UI.pickLevel[lang]),
       el('div', { class: 'levels' }, ...levels));
+    const problem = load().sound ? voiceProblem(lang) : null;
+    if (problem) node.append(el('p', { class: 'notice' }, UI[problem === 'unsupported' ? 'noSpeech' : 'noVoice'][lang]));
   };
 
   const start = async (level: Level) => {

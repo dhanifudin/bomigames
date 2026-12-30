@@ -4,24 +4,77 @@ import { load } from './progress';
 let unlocked = false;
 let ctx: AudioContext | undefined;
 
-export function unlockOnFirstTap(): void {
-  addEventListener('pointerdown', () => { unlocked = true; }, { once: true, capture: true });
-  addEventListener('keydown', () => { unlocked = true; }, { once: true, capture: true });
+/** Older Android reports Indonesian as "in". Malay is the closest stand-in. */
+const PREFIXES: Record<Lang, string[]> = { id: ['id', 'in', 'ms'], en: ['en'] };
+
+export function pickVoice<V extends { lang: string }>(voices: readonly V[], lang: Lang): V | undefined {
+  for (const prefix of PREFIXES[lang]) {
+    const found = voices.find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === prefix);
+    if (found) return found;
+  }
+  return undefined;
 }
 
+const canSpeak = (): boolean => 'speechSynthesis' in globalThis && 'SpeechSynthesisUtterance' in globalThis;
+
+/** Why this device may stay silent, so the page can say so. */
+export function voiceProblem(lang: Lang): 'unsupported' | 'missing' | null {
+  if (!canSpeak()) return 'unsupported';
+  const voices = speechSynthesis.getVoices();
+  return voices.length && !pickVoice(voices, lang) ? 'missing' : null;
+}
+
+/**
+ * Phones only allow sound that starts inside a tap. Games speak after loading,
+ * so the first tap has to open both speech and audio straight away.
+ * "pointerdown" does not count as a tap on touch screens; these events do.
+ */
+export function unlockOnFirstTap(): void {
+  const events = ['touchend', 'click', 'keydown'];
+  const unlock = () => {
+    events.forEach((name) => removeEventListener(name, unlock, true));
+    unlocked = true;
+    if (canSpeak()) {
+      const silent = new SpeechSynthesisUtterance(' ');
+      silent.volume = 0;
+      speechSynthesis.speak(silent);
+    }
+    if ('AudioContext' in globalThis) {
+      ctx ??= new AudioContext();
+      void ctx.resume();
+    }
+  };
+  events.forEach((name) => addEventListener(name, unlock, true));
+  // Voices load in the background; asking early has them ready for the first question.
+  if (canSpeak()) speechSynthesis.getVoices();
+}
+
+let waiting: ReturnType<typeof setTimeout> | undefined;
+/** Kept so the browser does not discard an utterance while it is still playing. */
+let current: SpeechSynthesisUtterance | undefined;
+
 export function speak(text: string, lang: Lang): void {
-  if (!unlocked || !load().sound || !('speechSynthesis' in globalThis)) return;
+  if (!unlocked || !load().sound || !canSpeak()) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'id' ? 'id-ID' : 'en-US';
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith(lang));
+  const voice = pickVoice(speechSynthesis.getVoices(), lang);
   if (voice) u.voice = voice;
+  u.lang = voice?.lang.replace('_', '-') ?? (lang === 'id' ? 'id-ID' : 'en-US');
   u.rate = 0.9;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  current = u;
+  const go = () => { speechSynthesis.resume(); speechSynthesis.speak(current!); };
+  clearTimeout(waiting);
+  if (speechSynthesis.speaking || speechSynthesis.pending) {
+    // Some phones drop speech queued in the same instant as cancel().
+    speechSynthesis.cancel();
+    waiting = setTimeout(go, 120);
+  } else {
+    go();
+  }
 }
 
 export function hush(): void {
-  if ('speechSynthesis' in globalThis) speechSynthesis.cancel();
+  clearTimeout(waiting);
+  if (canSpeak()) speechSynthesis.cancel();
 }
 
 const TUNES = { good: [523, 659, 784], bad: [220, 196], flip: [440], win: [523, 659, 784, 1047] };

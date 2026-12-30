@@ -1,8 +1,8 @@
-export type ColorName = 'red' | 'white' | 'blue' | 'green' | 'black' | 'gold' | 'orange' | 'yellow';
+export type ColorName = 'red' | 'white' | 'blue' | 'green' | 'black' | 'gold' | 'orange';
 
 export const PAINTS: Record<ColorName, number> = {
   red: 0xd4142a, white: 0xffffff, blue: 0x1c3f94, green: 0x008c45,
-  black: 0x111111, gold: 0xffce00, orange: 0xf4811f, yellow: 0xffe34d,
+  black: 0x111111, gold: 0xffce00, orange: 0xf4811f,
 };
 
 /** Areas in flag units: the flag is 1 wide and 1 high. */
