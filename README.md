@@ -1,6 +1,6 @@
 # BomiGames
 
-Mini games for children aged 4 to 10 about countries, animals, numbers and the Hijaiyah letters, in Indonesian and English. Progress is stored only in the browser.
+Mini games for children aged 4 to 10 about countries, animals, numbers, the planets and the Hijaiyah letters, in Indonesian and English. Progress is stored only in the browser.
 
 ## Run
 
@@ -52,6 +52,10 @@ Both scripts below need `ffmpeg`, take a folder for downloads and a folder for a
 python3 -I scripts/hijaiyah-audio.py DOWNLOADS SHEET   # letter names and vowel sounds
 python3 -I scripts/hijaiyah-words.py DOWNLOADS SHEET   # words for stages 4 to 6
 ```
+
+## Space
+
+Planet pictures in `src/themes/space/art/` are drawn for this site. Facts in `src/themes/space/data.ts` follow NASA's [solar system pages](https://science.nasa.gov/solar-system/planets/); moon counts are left out because they keep changing.
 
 ## Add a country or animal
 

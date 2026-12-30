@@ -1,4 +1,4 @@
-import { t, UI, type Lang } from '../core/i18n';
+import { UI, type Lang } from '../core/i18n';
 import { load } from '../core/progress';
 import { ITEMS, WORLDS } from '../themes';
 import { el, icon } from './dom';
@@ -6,8 +6,6 @@ import { STAR } from './icons';
 import { MASCOT } from './mascot';
 import { tallyText } from './passport';
 import { gameStars } from './world';
-
-const SOON = [t('Dunia Antariksa', 'Space World')];
 
 export function home(lang: Lang): HTMLElement {
   const data = load();
@@ -17,9 +15,6 @@ export function home(lang: Lang): HTMLElement {
     el('span', { class: 'age' }, icon(STAR),
       world.games.map((g) => gameStars(data.stars, g)).reduce(([a, b], [c, d]) => [a + c, b + d], [0, 0]).join('/')),
   ));
-  const soon = SOON.map((title) =>
-    el('div', { class: 'sticker soon' }, el('strong', {}, title[lang]), el('span', {}, UI.soon[lang])));
-
   return el('main', { class: 'home' },
     el('h1', {}, 'BomiGames'),
     icon(MASCOT, 'mascot big'),
@@ -27,7 +22,7 @@ export function home(lang: Lang): HTMLElement {
     el('a', { class: 'passport-link', href: '/passport' },
       el('strong', {}, UI.passport[lang]),
       el('span', {}, tallyText(data, lang, ITEMS))),
-    el('div', { class: 'shelf' }, ...worlds, ...soon),
+    el('div', { class: 'shelf' }, ...worlds),
     el('p', { class: 'credit' },
       `${UI.credit[lang]} `,
       el('a', { href: 'https://openmoji.org', rel: 'noopener', target: '_blank' }, 'OpenMoji'),

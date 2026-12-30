@@ -77,6 +77,7 @@ for (const [game, band] of [
   ['flag-match', '4-5'], ['flag-memory', '4-5'], ['flag-painter', '4-5'], ['map-explorer', '4-5'], ['capital-quiz', '6-7'],
   ['flag-catch', '4-5'], ['capital-rocket', '6-7'],
   ['math-count', '4-5'], ['math-sum', '4-5'], ['math-memory', '6-7'], ['math-catch', '4-5'], ['math-fly', '6-7'],
+  ['space-match', '4-5'], ['space-memory', '6-7'], ['space-guess', '4-5'], ['space-order', '6-7'], ['space-fly', '4-5'],
   ['animal-match', '4-5'], ['animal-memory', '4-5'], ['animal-catch', '4-5'], ['animal-fly', '4-5'], ['animal-guess', '4-5'],
 ] as const) {
   for (const level of [1, 8]) {

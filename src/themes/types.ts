@@ -9,7 +9,7 @@ export interface Game {
   /** Unique across worlds; stars are saved under it. */
   id: string;
   mechanic: Mechanic;
-  kind?: 'capital' | 'map';
+  kind?: 'capital' | 'map' | 'order';
   title: Text;
   blurb: Text;
   /** Set for games chosen by stage of study rather than by age. */

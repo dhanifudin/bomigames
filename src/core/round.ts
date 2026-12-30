@@ -7,6 +7,7 @@ export interface Item { code: string }
 /** Flags and animals that are easy to mix up: kept apart at first, put together later. */
 const LOOKALIKES: string[][] = [['au', 'nz'], ['it', 'mx', 'ng'], ['fr', 'nl', 'gb'], ['de', 'eg'], ['in', 'eg'],
   ['tiger', 'lion'], ['monkey', 'orangutan'], ['bear', 'panda', 'polarbear', 'koala'], ['whale', 'dolphin', 'shark'],
+  ['uranus', 'neptune'], ['mercury', 'moon'], ['venus', 'jupiter'],
   ['cow', 'sheep', 'horse'], ['chicken', 'duck', 'penguin'], ['zebra', 'horse', 'giraffe']];
 
 export const looksAlike = (a: string, b: string): boolean =>

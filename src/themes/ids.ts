@@ -9,6 +9,7 @@ export const WORLD_GAMES: Record<string, string[]> = {
   animals: ['animal-match', 'animal-memory', 'animal-guess', 'animal-catch', 'animal-fly'],
   hijaiyah: ['hijaiyah-match', 'hijaiyah-memory', 'hijaiyah-catch', 'hijaiyah-fly', 'hijaiyah-arrange'],
   math: ['math-count', 'math-sum', 'math-memory', 'math-catch', 'math-fly'],
+  space: ['space-match', 'space-memory', 'space-guess', 'space-order', 'space-fly'],
 };
 
 /** Every address apart from the front page, without the leading slash. */

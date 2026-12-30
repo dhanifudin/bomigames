@@ -1,8 +1,15 @@
 import type * as Phaser from 'phaser';
+import type { Choice } from '../../core/question';
 import { INK, SUN, WHITE } from '../base';
 import { QuestionScene } from '../questions';
 
-/** Build a word by tapping its letters in reading order, right to left. */
+/** What a tile stands for: its letter, or for a picture its own id. */
+const pieceOf = (choice: Choice) => choice.arabic ?? choice.id;
+
+/**
+ * Tap the pieces in order. Letters make a word, filled in from the right as it
+ * is read; planets line up from the left, outwards from the Sun.
+ */
 export default class Arrange extends QuestionScene {
   /** How many letters are in place. */
   private placed = 0;
@@ -41,32 +48,48 @@ export default class Arrange extends QuestionScene {
     if (right) this.celebrate(this.w / 2, this.h * 0.4, streak);
   }
 
-  private tap(id: string, char: string): void {
+  private tap(id: string, piece: string): void {
     const { pieces, answer } = this.item;
-    if (char !== pieces![this.placed]) return this.resolve(id, false);
+    if (piece !== pieces![this.placed]) return this.resolve(id, false);
     this.used.add(id);
     if (++this.placed === pieces!.length) return this.resolve(answer, true);
     this.redraw();
   }
 
+  /** A letter, or a planet with its name. */
+  private tile(choice: Choice, size: number) {
+    if (choice.arabic) return [this.arabic(0, 0, choice.arabic, size * 0.55, size * 0.85)];
+    const { src } = choice.picture!;
+    return [this.picture(src, 0, -size * 0.11, size * 0.68, size * 0.68), this.label(0, size * 0.34, choice.name[this.host.lang], size * 0.17, size * 0.92)];
+  }
+
   draw(): void {
     const { pieces, choices, arabic } = this.item;
+    const planets = !arabic;
     const missed = this.outcome && !this.outcome.right;
     const wordH = this.h * 0.24;
-    if (this.showWord || missed) this.arabic(this.w / 2, wordH / 2, arabic!, wordH * 0.78, this.w * 0.9);
-    else {
+    const of = (piece: string) => choices.find((c) => pieceOf(c) === piece)!;
+    if (this.showWord || missed) {
+      if (arabic) this.arabic(this.w / 2, wordH / 2, arabic, wordH * 0.78, this.w * 0.9);
+      else {
+        // The answer as a row of small pictures, for as long as the level allows.
+        const step = Math.min(this.w * 0.94 / pieces!.length, wordH * 0.8, 90 * this.u);
+        pieces!.forEach((piece, i) => this.picture(of(piece).picture!.src, this.w / 2 + (i - (pieces!.length - 1) / 2) * step, wordH / 2, step * 0.9, step * 0.9));
+      }
+    } else {
       // The word is gone; a card with its speaker says it was there.
       this.card('gone', this.w / 2, wordH / 2, wordH * 0.9, wordH * 0.7, { fill: SUN }).add(this.speaker(wordH * 0.4));
     }
 
-    // Slots fill from the right, the way the word is read.
-    const slot = Math.min(this.w * 0.9 / pieces!.length, this.h * 0.24, 110 * this.u);
+    // Words fill from the right, the way they are read.
+    const slot = Math.min(this.w * (planets ? 0.96 : 0.9) / pieces!.length, this.h * 0.24, 110 * this.u);
     const left = (this.w - slot * pieces!.length) / 2;
-    pieces!.forEach((char, i) => {
-      const x = left + slot * (pieces!.length - 1 - i) + slot / 2;
+    pieces!.forEach((piece, i) => {
+      const x = left + slot * (planets ? i : pieces!.length - 1 - i) + slot / 2;
       const filled = i < this.placed || !!this.outcome;
       const card = this.card(`slot-${i}`, x, this.h * 0.4, slot * 0.86, slot * 0.86, { fill: filled ? WHITE : 0xe3e8ef });
-      if (filled) card.add(this.arabic(0, 0, char, slot * 0.45, slot * 0.7));
+      if (filled && planets) card.add(this.picture(of(piece).picture!.src, 0, 0, slot * 0.7, slot * 0.7));
+      else if (filled) card.add(this.arabic(0, 0, piece, slot * 0.45, slot * 0.7));
       else if (i === this.placed) card.add(this.add.circle(0, slot * 0.28, 5 * this.u, INK));
     });
 
@@ -75,12 +98,12 @@ export default class Arrange extends QuestionScene {
     const cells = this.grid(choices.length, cols, 0, top, this.w, this.h - top);
     choices.forEach((choice, i) => {
       if (this.used.has(choice.id) || this.outcome?.right) return;
-      const size = Math.min(cells[i].w * 0.82, cells[i].h * 0.82, 120 * this.u);
+      const size = Math.min(cells[i].w * 0.86, cells[i].h * 0.86, 120 * this.u);
       const card = this.card(choice.id, cells[i].x, cells[i].y, size, size, {
-        correct: choice.arabic === pieces![this.placed],
-        onTap: () => this.tap(choice.id, choice.arabic!),
+        correct: pieceOf(choice) === pieces![this.placed],
+        onTap: () => this.tap(choice.id, pieceOf(choice)),
       });
-      card.add(this.arabic(0, 0, choice.arabic!, size * 0.55, size * 0.85));
+      card.add(this.tile(choice, size));
       if (missed && choice.id === this.outcome!.id) this.crack(cells[i].x + size / 2, cells[i].y - size / 2, size * 0.5);
     });
   }

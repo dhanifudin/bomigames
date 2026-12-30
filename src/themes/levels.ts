@@ -7,6 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
+  | 'orderMore' | 'orderPeek' | 'orderShort' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -175,6 +176,15 @@ const BUILD: { twist?: Twist; letters: number; count: number; decoys: number; pe
   { twist: 'boss', letters: 4, count: 6, decoys: 3, peek: 3 },
 ];
 
+/** Lining up planets: how many, seconds the right order stays up, per age. */
+const ORDER: Record<Band, { planets: number[]; peek: number[] }> = {
+  '4-5': { planets: [2, 3, 3, 3, 3, 4, 4, 4], peek: [Infinity, Infinity, Infinity, 8, 7, 6, 5, 4] },
+  '6-7': { planets: [2, 3, 3, 4, 4, 5, 5, 6], peek: [Infinity, Infinity, Infinity, 6, 5, 4, 4, 3] },
+  '8-10': { planets: [3, 4, 4, 5, 5, 6, 7, 8], peek: [Infinity, Infinity, 6, 5, 4, 3, 3, 2] },
+};
+const ORDER_TWIST: (Twist | undefined)[] = [undefined, 'orderMore', 'new', 'orderPeek', 'orderShort', 'orderMore', 'orderShort', 'boss'];
+const ORDER_COUNT = [3, 3, 3, 4, 4, 4, 5, 5];
+
 export function levelSpec(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, age: Band, stage = game.stages?.[0] ?? 0): LevelSpec {
   // Study stages are not split by age: everyone gets the same middle numbers and no timer.
   if (game.stages) return { ...aged({ ...game, stages: undefined }, level, '6-7'), stage, seconds: 0, tricky: false };
@@ -203,6 +213,14 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       ...spec, twist: MEMORY[i], count, lookalikes: similar, names: band === '8-10' && level >= 5,
       preview: level <= 2 ? look.preview[i] : 0, missSwap: level >= 6,
       tries: level >= 7 ? Math.ceil(count * look.tries) : 0, seconds: 0,
+    };
+  }
+  if (game.kind === 'order') {
+    // The youngest are never asked to count backwards.
+    const reverse = band !== '4-5' && level === 7;
+    return {
+      ...spec, twist: reverse ? 'orderBack' : ORDER_TWIST[i], reverse,
+      choices: ORDER[band].planets[i], count: ORDER_COUNT[i], peek: ORDER[band].peek[i], seconds: 0,
     };
   }
   if (game.mechanic === 'arrange') {

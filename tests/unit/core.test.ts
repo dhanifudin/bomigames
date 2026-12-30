@@ -1,3 +1,4 @@
+import { PLANETS } from '../../src/themes/space/data';
 import { answerOf, makeSums, written, wrongNumbers } from '../../src/themes/math/sums';
 import { existsSync } from 'node:fs';
 import { QURAN_WORDS } from '../../src/themes/hijaiyah/quran';
@@ -161,13 +162,16 @@ describe('levels', () => {
           const questions = game.questions(spec);
           // Two words can start with the same letter; every other game asks about different things.
           if (game.mechanic === 'arrange' || game.id.startsWith('math')) expect(questions, where).toHaveLength(spec.count);
+          // Space has only ten things to ask about, and an order question is about several of them.
+          else if (game.kind === 'order') expect(questions, where).toHaveLength(spec.count);
+          else if (game.id.startsWith('space')) expect(new Set(questions.map((q) => q.item)).size, where).toBe(Math.min(spec.count, questions.length));
           else expect(new Set(questions.map((q) => q.item)).size, where).toBe(spec.count);
           for (const q of questions) {
             expect(items.has(q.item), where).toBe(true);
             if (game.kind === 'map') continue;
             if (q.pieces) {
               // A word is built from letter tiles, with spare ones on harder levels.
-              const tiles = q.choices.map((c) => c.arabic);
+              const tiles = q.choices.map((c) => c.arabic ?? c.id);
               expect(q.pieces.join(''), where).toBe(q.answer);
               for (const piece of q.pieces) expect(tiles, where).toContain(piece);
               expect(tiles.length, where).toBe(spec.choices + spec.decoys);
@@ -466,6 +470,22 @@ describe('sums', () => {
             expect(new Set([n, ...wrong]).size, `${n} ${near}`).toBe(6);
             expect(Math.min(...wrong)).toBeGreaterThanOrEqual(0);
           }
+        }
+      }
+    }
+  });
+});
+
+describe('planets', () => {
+  it('lines up outwards from the Sun, or inwards when asked backwards', () => {
+    const game = GAMES.find((g) => g.id === 'space-order')!;
+    for (const band of BANDS) {
+      for (let level = 1; level <= LEVEL_COUNT; level++) {
+        const spec = levelSpec(game, level, band);
+        for (const q of game.questions!(spec)) {
+          const places = q.pieces!.map((id) => PLANETS.find((p) => p.id === id)!.order!);
+          expect(places).toEqual([...places].sort((a, b) => (spec.reverse ? b - a : a - b)));
+          expect(places).toHaveLength(spec.choices);
         }
       }
     }
