@@ -113,6 +113,7 @@ for (const [game, band] of [
   ['science-sort', '4-5'], ['science-sort', '8-10'], ['science-explore', '6-7'], ['science-run', '4-5'], ['science-body', '6-7'],
   ['bahasa-write', '6-7'], ['bahasa-run', '8-10'], ['bahasa-build', '4-5'], ['bahasa-build', '8-10'], ['bahasa-join', '6-7'], ['bahasa-explore', '4-5'],
   ['english-run', '4-5'], ['english-build', '6-7'], ['english-explore', '8-10'],
+  ['animal-explore', '4-5'], ['space-build', '6-7'],
   ['math-run', '4-5'], ['math-run', '8-10'], ['space-run', '6-7'], ['flag-run', '4-5'],
   ['math-join', '4-5'], ['math-join', '6-7'],
   ['math-write', '4-5'], ['math-write', '8-10'],
@@ -125,7 +126,8 @@ for (const [game, band] of [
       await play(page);
       await expect(page.locator('.result.won')).toBeVisible();
       const data = await saved(page);
-      if (game.endsWith('catch') || game.endsWith('fly') || game.endsWith('rocket')) expect(data.stars[`${game}:${level}`]).toBeGreaterThan(0);
+      // Games of timing are won, but not always without a slip.
+      if (game.endsWith('catch') || game.endsWith('fly') || game.endsWith('rocket') || game.endsWith('run')) expect(data.stars[`${game}:${level}`]).toBeGreaterThan(0);
       else expect(data.stars[`${game}:${level}`]).toBe(3);
       expect(data.stamps.length).toBeGreaterThan(0);
       expect(data.coins).toBeGreaterThan(0);

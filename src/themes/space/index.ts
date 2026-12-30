@@ -1,4 +1,5 @@
 import { t, type Text } from '../../core/i18n';
+import type { Mission } from '../../core/mission';
 import type { Choice, Pair, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
@@ -68,7 +69,33 @@ const pairs = (spec: LevelSpec): Pair[] =>
   drawPairs(coded.filter((c) => c.tier <= spec.tier), spec.count, spec.lookalikes === 'prefer')
     .map(({ b }) => ({ id: b.id, name: b.name, picture: b.picture }));
 
+/**
+ * Planets to drag into numbered places, counting out from the Sun. Early
+ * levels use the nearest planets in a row; later ones any planets, so their
+ * order has to be known and not just recited.
+ */
+function lineUp(spec: LevelSpec): Mission[] {
+  const size = Math.min(PLANETS.length, spec.choices - 1);
+  return Array.from({ length: spec.count }, (): Mission => {
+    const chosen = spec.tier === 1 ? PLANETS.slice(0, size) : sample(PLANETS, size).sort((a, b) => a.order! - b.order!);
+    return {
+      item: chosen[0].id,
+      prompt: t('Urutkan dari yang paling dekat Matahari!', 'Line them up, nearest the Sun first!'),
+      bins: chosen.map((_, i) => ({ id: `n${i}`, single: true, label: t(String(i + 1), String(i + 1)) })),
+      pieces: shuffle(chosen).map((p) => ({ id: p.id, picture: p.picture, home: `n${chosen.indexOf(p)}` })),
+      praise: t(chosen.map((p) => p.name.id).join(', '), chosen.map((p) => p.name.en).join(', ')),
+      reveal: t('Coba lagi ya', 'Have another go'),
+    };
+  });
+}
+
 const GAMES: Game[] = [
+  {
+    id: 'space-build', mechanic: 'drag', missions: lineUp, from: '4-5', color: '#ffd9a8',
+    covers: (item) => PLANETS.some((p) => p.id === item),
+    title: t('Tata Surya', 'Build the Solar System'), blurb: t('Seret planet ke tempatnya', 'Drag each planet to its place'),
+    art: art('<circle cx="4" cy="45" r="24" fill="#ffc93c"/><circle cx="48" cy="45" r="9" fill="#3b9fe0"/><circle cx="96" cy="30" r="12" fill="#e4475b"/><g fill="none"><circle cx="76" cy="62" r="11" stroke-dasharray="5 5"/><path d="M96 44 82 56"/></g>'),
+  },
   {
     id: 'space-match', mechanic: 'quiz', questions: (spec) => which(spec), from: '4-5', color: '#ffc93c',
     title: t('Tebak Planet', 'Planet Match'), blurb: t('Ketuk yang benar', 'Tap the right one'),

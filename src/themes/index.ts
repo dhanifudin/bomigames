@@ -22,14 +22,16 @@ export const worldOfItem = (id: string): World | undefined => WORLDS.find((w) =>
 export const canPlay = (game: Game, band: Band): boolean => BANDS.indexOf(band) >= BANDS.indexOf(game.from);
 
 /** Kinds of play done by hand. Games of these kinds make up a world's adventure. */
-const HANDS: Mechanic[] = ['drag', 'trace', 'join', 'run', 'explore'];
+/** In the order a path brings them in: calm hands-on games first, the running game last. */
+const HANDS: Mechanic[] = ['drag', 'explore', 'trace', 'join', 'run'];
 export const isAdventure = (game: Game): boolean => HANDS.includes(game.mechanic);
 
 export interface Step { game: Game; level: number }
 
 /** A world's adventure: the first level of each of its hands-on games, then the second, and so on. */
 export function pathOf(world: World): Step[] {
-  const games = world.games.filter(isAdventure);
+  const games = world.games.filter(isAdventure)
+    .sort((a, b) => HANDS.indexOf(a.mechanic) - HANDS.indexOf(b.mechanic));
   return Array.from({ length: LEVEL_COUNT }, (_, i) => games.map((game) => ({ game, level: i + 1 }))).flat();
 }
 

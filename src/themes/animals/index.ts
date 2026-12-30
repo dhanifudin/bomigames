@@ -1,5 +1,5 @@
 import { t, type Text } from '../../core/i18n';
-import type { Bin, Mission } from '../../core/mission';
+import type { Bin, Hunt, Mission } from '../../core/mission';
 import type { Choice, Hint, Pair, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
@@ -151,7 +151,30 @@ const feedMissions = (spec: LevelSpec): Mission[] => sorted(
   ANIMALS.filter((a) => hasMainFood(a.id)),
 );
 
+/** Find every animal of one home among others that clearly live elsewhere. */
+function hunts(spec: LevelSpec): Hunt[] {
+  const homes = (Object.keys(HOMES) as HomeId[]).filter((h) => ANIMALS.filter((a) => a.home === h).length >= spec.finds);
+  return Array.from({ length: spec.rounds }, (): Hunt => {
+    const home = sample(homes, 1)[0];
+    const wanted = sample(ANIMALS.filter((a) => a.home === home), spec.finds);
+    // Nobody who could be argued to live there too.
+    const rest = sample(ANIMALS.filter((a) => a.home !== home && wrongHomes(a, [home]).includes(home)), spec.choices - spec.finds);
+    return {
+      item: wanted[0].id,
+      prompt: t(`Cari semua hewan yang tinggal ${HOMES[home].where.id}!`, `Find all the animals that live ${HOMES[home].where.en}!`),
+      praise: t('Semua ketemu!', 'You found them all!'),
+      reveal: t(`Bukan. Cari yang tinggal ${HOMES[home].where.id}.`, `Not that one. Look for those that live ${HOMES[home].where.en}.`),
+      things: shuffle([...wanted, ...rest]).map((a) => ({ id: a.id, name: a.name, picture: a.picture, wanted: a.home === home })),
+    };
+  });
+}
+
 const GAMES: Game[] = [
+  {
+    id: 'animal-explore', mechanic: 'explore', hunts, from: '4-5', color: '#d7efb9',
+    title: t('Jelajah Alam', 'Wild Search'), blurb: t('Buka semak, cari hewannya', 'Open the bushes and find them'),
+    art: art('<g fill="#5fb760"><circle cx="30" cy="56" r="20"/><circle cx="60" cy="46" r="24"/><circle cx="90" cy="56" r="20"/></g><circle cx="60" cy="48" r="13" fill="#fff"/><path d="m70 58 12 12" fill="none"/>'),
+  },
   {
     id: 'animal-home', mechanic: 'drag', missions: homeMissions, from: '4-5', color: '#a8dc8f',
     title: t('Antar Pulang', 'Take Them Home'), blurb: t('Seret ke rumahnya', 'Drag each one home'),

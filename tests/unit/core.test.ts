@@ -383,8 +383,8 @@ describe('collection', () => {
     expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
     expect(gamesFor('id')).toHaveLength(8);
     expect(gamesFor('br')).toHaveLength(7);
-    expect(gamesFor('tiger')).toHaveLength(7);
-    expect(gamesFor('bear')).toHaveLength(5);
+    expect(gamesFor('tiger')).toHaveLength(8);
+    expect(gamesFor('bear')).toHaveLength(6);
   });
 
   it('turns gold on the marks the age can reach', () => {
