@@ -1,4 +1,5 @@
 import { t, type Text } from '../../core/i18n';
+import type { Glyph } from '../../core/mission';
 import type { Choice, Face, Pair, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { drawAnswers, drawPairs } from '../../core/round';
@@ -209,7 +210,49 @@ function arrange(spec: LevelSpec): Question[] {
 
 const STAGE_IDS = [1, 2, 3, 4, 5, 6];
 
+/**
+ * Shapes to trace: the letter alone, with a vowel, as it joins, then everyday
+ * words. Verses are never traced over.
+ */
+function tracing(spec: LevelSpec): Glyph[] {
+  const well = (name: string) => t(`${name}. Tulisanmu bagus!`, `${name}. Nicely written!`);
+  if (spec.stage >= 4) {
+    const length = [[2, 3], [3, 3], [3, 4]][Math.min(spec.stage, 6) - 4];
+    const fits = WORDS.filter((w) => [...w.text].length >= length[0] && [...w.text].length <= length[1]);
+    return sample(fits, spec.count).map((word) => ({
+      item: itemId(byChar([...word.text][0])), text: word.text, arabic: true, praise: word.meaning,
+      prompt: t(`Tulis kata: ${word.meaning.id}`, `Write the word: ${word.meaning.en}`),
+    }));
+  }
+  return asked(spec).map((l): Glyph => {
+    if (spec.stage === 2) {
+      const vowel = sample(KEYS, 1)[0];
+      return {
+        item: itemId(l), text: l.char + HARAKAT[vowel].mark, arabic: true, clip: soundClip(l, vowel), praise: well(l.name),
+        prompt: t(`Tulis ${l.name} dengan ${HARAKAT[vowel].name}`, `Write ${l.name} with ${HARAKAT[vowel].name}`),
+      };
+    }
+    if (spec.stage === 3) {
+      const at = sample(positions(l), 1)[0];
+      const where = { start: t('di awal', 'at the start'), middle: t('di tengah', 'in the middle'), end: t('di akhir', 'at the end') }[at];
+      return {
+        item: itemId(l), text: shape(l, at), arabic: true, clip: nameClip(l), praise: well(l.name),
+        prompt: t(`Tulis ${l.name} ${where.id}`, `Write ${l.name} ${where.en}`),
+      };
+    }
+    return {
+      item: itemId(l), text: l.char, arabic: true, clip: nameClip(l), praise: well(l.name),
+      prompt: t(`Tulis huruf ${l.name}`, `Write the letter ${l.name}`),
+    };
+  });
+}
+
 const GAMES: Game[] = [
+  {
+    id: 'hijaiyah-write', mechanic: 'trace', glyphs: tracing, stages: STAGE_IDS, from: '4-5', color: '#ffd9a8',
+    title: t('Tulis Huruf', 'Write Letters'), blurb: t('Tulis dengan jarimu', 'Write with your finger'),
+    art: art('<rect x="14" y="14" width="64" height="64" rx="10" fill="#fff"/><path d="M28 44q4 18 18 16 14-2 12-16" fill="none"/><circle cx="46" cy="70" r="3.5" fill="#17324d"/><path fill="#ffc93c" d="m84 18 18 18-30 34-20 4 4-20z"/>'),
+  },
   {
     id: 'hijaiyah-match', mechanic: 'quiz', questions, stages: STAGE_IDS, from: '4-5', color: '#c5e8b7',
     title: t('Dengar & Pilih', 'Listen and Pick'), blurb: t('Dengar, lalu ketuk', 'Listen, then tap'),

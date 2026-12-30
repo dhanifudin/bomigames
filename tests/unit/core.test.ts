@@ -1,3 +1,4 @@
+import { astray, dense, route, touched } from '../../src/core/trace';
 import { complete, solve } from '../../src/core/mission';
 import { rupiah } from '../../src/themes/math/draw';
 import { around, storyTask } from '../../src/themes/math/tasks';
@@ -159,6 +160,8 @@ describe('levels', () => {
         for (const spec of ladder(game, band)) {
           const where = `${game.id} ${band} ${spec.level}`;
           expect(spec.boss).toBe(spec.level === LEVEL_COUNT);
+          // Boards of lines are checked board by board, further down.
+          if (game.mechanic === 'join') continue;
           if (game.pairs) {
             const pairs = game.pairs(spec);
             expect(new Set(pairs.map((p) => p.key ?? p.id)).size, where).toBe(spec.count);
@@ -376,14 +379,14 @@ describe('voice choice', () => {
 describe('collection', () => {
   it('offers painter marks only for the eight simple flags', () => {
     expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
-    expect(gamesFor('id')).toHaveLength(7);
-    expect(gamesFor('br')).toHaveLength(6);
+    expect(gamesFor('id')).toHaveLength(8);
+    expect(gamesFor('br')).toHaveLength(7);
     expect(gamesFor('tiger')).toHaveLength(7);
     expect(gamesFor('bear')).toHaveLength(5);
   });
 
   it('turns gold on the marks the age can reach', () => {
-    const noReading = ['flag-match', 'flag-memory', 'map-explorer', 'flag-catch'];
+    const noReading = ['flag-match', 'flag-memory', 'map-explorer', 'flag-catch', 'flag-run'];
     expect(isGold(noReading, 'br', '4-5')).toBe(true);
     expect(isGold(noReading, 'br', '8-10')).toBe(false);
     expect(missingForGold(noReading, 'id', '6-7').map((g) => g.id)).toEqual(['flag-painter', 'capital-quiz', 'capital-rocket']);
@@ -406,6 +409,7 @@ describe('hijaiyah', () => {
           expect(spec, game.id).toEqual(levelSpec(game, level, '4-5', stage));
           expect(spec.seconds).toBe(0);
           const where = `${game.id} stage ${stage} level ${level}`;
+          if (game.glyphs) continue;
           if (game.pairs) {
             expect(new Set(game.pairs(spec).map((p) => p.key ?? p.id)).size, where).toBe(spec.count);
             continue;
@@ -660,6 +664,72 @@ describe('missions to do by hand', () => {
                 return v === Number(id);
               };
               expect(m.bins.filter((b) => fits(b.id)).map((b) => b.id), `${band} ${level} ${p.text}`).toEqual([p.home]);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('tracing', () => {
+  const line = Array.from({ length: 21 }, (_, i) => ({ x: 0.1 + i * 0.04, y: 0.5 }));
+
+  it('counts a shape as traced when the finger follows it', () => {
+    const stroke = dense([{ x: 0.1, y: 0.52 }, { x: 0.9, y: 0.48 }]);
+    expect(touched(line, stroke, 0.085)).toHaveLength(line.length);
+    expect(astray(line, stroke, 0.1)).toBe(0);
+  });
+
+  it('sees a scribble elsewhere as astray, and leaves the shape untraced', () => {
+    const stroke = dense([{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.15 }]);
+    expect(touched(line, stroke, 0.085)).toHaveLength(0);
+    expect(astray(line, stroke, 0.1)).toBe(1);
+  });
+
+  it('plans strokes over every part, lifting the pen at a gap', () => {
+    const dot = [{ x: 0.5, y: 0.9 }];
+    const strokes = route([...line, ...dot], 0.1);
+    expect(strokes).toHaveLength(2);
+    const all = strokes.flatMap((s) => dense(s));
+    expect(touched([...line, ...dot], all, 0.085)).toHaveLength(line.length + 1);
+    expect(strokes.every((s) => astray([...line, ...dot], dense(s), 0.08) === 0)).toBe(true);
+  });
+
+  it('gives every tracing game shapes to write, for known items', () => {
+    for (const game of GAMES.filter((g) => g.glyphs)) {
+      const items = new Set(worldOfGame(game).items.map((i) => i.id));
+      for (const stage of game.stages ?? [undefined]) {
+        for (const band of game.stages ? (['6-7'] as const) : BANDS) {
+          for (let level = 1; level <= LEVEL_COUNT; level++) {
+            const spec = levelSpec(game, level, band, stage);
+            const glyphs = game.glyphs!(spec);
+            expect(glyphs, `${game.id} ${stage} ${band} ${level}`).toHaveLength(spec.count);
+            for (const g of glyphs) {
+              expect(g.text.length).toBeGreaterThan(0);
+              expect(items.has(g.item), g.item).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('joining with lines', () => {
+  it('gives each board partners that cannot be confused', () => {
+    for (const game of GAMES.filter((g) => g.mechanic === 'join')) {
+      for (const band of BANDS) {
+        for (let level = 1; level <= LEVEL_COUNT; level++) {
+          const spec = levelSpec(game, level, band);
+          expect(spec.count).toBe(spec.choices * spec.rounds);
+          for (let round = 0; round < 20; round++) {
+            const pairs = game.pairs!({ ...spec, count: spec.choices });
+            const where = `${game.id} ${band} ${level}`;
+            expect(pairs, where).toHaveLength(spec.choices);
+            for (const side of [0, 1]) {
+              const shown = pairs.map((p) => JSON.stringify(p.faces?.[side] ?? p.id));
+              expect(new Set(shown).size, `${where} ${shown}`).toBe(pairs.length);
             }
           }
         }

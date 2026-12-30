@@ -20,7 +20,7 @@ export const worldOfItem = (id: string): World | undefined => WORLDS.find((w) =>
 export const canPlay = (game: Game, band: Band): boolean => BANDS.indexOf(band) >= BANDS.indexOf(game.from);
 
 /** Kinds of play done by hand. Games of these kinds make up a world's adventure. */
-const HANDS: Mechanic[] = ['drag'];
+const HANDS: Mechanic[] = ['drag', 'trace', 'join', 'run'];
 export const isAdventure = (game: Game): boolean => HANDS.includes(game.mechanic);
 
 export interface Step { game: Game; level: number }

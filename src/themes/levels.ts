@@ -7,7 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
-  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'orderBack'
+  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'faintGuide' | 'fromMemory' | 'rocks' | 'sprint' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -57,6 +57,14 @@ export interface LevelSpec {
   small: boolean;
   /** Map shows the whole world instead of one continent. */
   world: boolean;
+  /** Rocks to jump between the answers on a running track. */
+  rocks: number;
+  /** Boards in a level, for games played a board at a time. */
+  rounds: number;
+  /** How the shape to trace is shown: clearly, faintly, or only for a moment. */
+  guide: 'bold' | 'faint' | 'memory';
+  /** The share of a shape that must be traced for it to count. */
+  cover: number;
   /** Bins to drag into. */
   bins: number;
   /** Wrong paints offered next to the right ones. */
@@ -202,6 +210,30 @@ const DRAG = {
   twist: [undefined, 'more', 'new', 'bins', 'more', 'new', 'blind', 'boss'] as (Twist | undefined)[],
 };
 
+/** Running: seconds to cross the board, answers on the track, and rocks to jump. */
+const RUN = {
+  speed: [3.4, 3.2, 3.0, 2.8, 2.6, 2.4, 2.2, 2.0],
+  choices: [2, 3, 3, 3, 4, 4, 4, 4],
+  count: [4, 4, 5, 5, 6, 6, 7, 8],
+  rocks: [0, 0, 0, 1, 1, 1, 2, 2],
+  twist: [undefined, 'more', 'new', 'rocks', 'more', 'new', 'sprint', 'boss'] as (Twist | undefined)[],
+};
+
+/** Joining with lines: pairs on a board, and boards in a level. */
+const JOIN = {
+  pairs: [3, 3, 4, 4, 4, 5, 6, 6],
+  rounds: [1, 2, 2, 2, 3, 3, 3, 4],
+  twist: [undefined, 'more', 'pairs', 'more', 'pairs', 'more', 'pairs', 'boss'] as (Twist | undefined)[],
+};
+
+/** Tracing: the guide fades, and at the end the shape is written from memory. */
+const TRACE = {
+  count: [3, 3, 4, 4, 5, 5, 5, 6],
+  cover: [0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92],
+  guide: ['bold', 'bold', 'bold', 'faint', 'faint', 'faint', 'memory', 'memory'] as LevelSpec['guide'][],
+  twist: [undefined, 'new', 'more', 'faintGuide', 'more', 'new', 'fromMemory', 'boss'] as (Twist | undefined)[],
+};
+
 /** Missions to think about: more answers, newer kinds, then two steps. */
 const THINK: Record<Band, number[]> = {
   '4-5': [2, 3, 3, 3, 4, 4, 4, 5],
@@ -226,7 +258,7 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
     lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
     names: false, hideAfter: 0, shuffles: 0, drift: false, reverse: false, preview: 0, missSwap: false, tries: 0,
     voiceOnly: false, backwards: false, places: 0, noFlag: false, small: false, world: false,
-    bins: 0, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
+    rocks: 0, rounds: 1, guide: 'bold', cover: 0, bins: 0, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
     gap: 0, stones: 0, wind: false, need: 1, basket: 1, clouds: 0, gateHide: false, threeParts: false,
     twist: boss ? 'boss' : undefined,
   };
@@ -249,6 +281,18 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       names: band !== '4-5' && level <= 3,
       choices: ORDER[band][i], count: ORDER_COUNT[i], seconds: 0,
     };
+  }
+  if (game.mechanic === 'run') {
+    return {
+      ...spec, twist: RUN.twist[i], choices: RUN.choices[i], count: RUN.count[i], rocks: RUN.rocks[i],
+      speed: RUN.speed[i] + (band === '4-5' ? 0.6 : band === '6-7' ? 0.3 : 0), lookalikes: similar, seconds: 0,
+    };
+  }
+  if (game.mechanic === 'join') {
+    return { ...spec, twist: JOIN.twist[i], choices: JOIN.pairs[i], rounds: JOIN.rounds[i], count: JOIN.pairs[i] * JOIN.rounds[i], seconds: 0 };
+  }
+  if (game.mechanic === 'trace') {
+    return { ...spec, twist: TRACE.twist[i], count: TRACE.count[i], guide: TRACE.guide[i], cover: TRACE.cover[i], seconds: 0 };
   }
   if (game.mechanic === 'drag') {
     return { ...spec, twist: DRAG.twist[i], choices: DRAG.pieces[i], bins: DRAG.bins[i], count: DRAG.count[i], lookalikes: similar, seconds: 0 };

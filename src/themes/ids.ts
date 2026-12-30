@@ -5,11 +5,11 @@
 export const LEVEL_COUNT = 8;
 
 export const WORLD_GAMES: Record<string, string[]> = {
-  countries: ['flag-match', 'flag-memory', 'flag-painter', 'map-explorer', 'capital-quiz', 'flag-catch', 'capital-rocket'],
+  countries: ['flag-match', 'flag-memory', 'flag-painter', 'map-explorer', 'capital-quiz', 'flag-run', 'flag-catch', 'capital-rocket'],
   animals: ['animal-home', 'animal-feed', 'animal-match', 'animal-memory', 'animal-guess', 'animal-catch', 'animal-fly'],
-  hijaiyah: ['hijaiyah-match', 'hijaiyah-memory', 'hijaiyah-catch', 'hijaiyah-fly', 'hijaiyah-arrange'],
-  math: ['math-build', 'math-sort', 'math-count', 'math-sum', 'math-memory', 'math-catch', 'math-fly'],
-  space: ['space-match', 'space-memory', 'space-guess', 'space-order', 'space-fly'],
+  hijaiyah: ['hijaiyah-write', 'hijaiyah-match', 'hijaiyah-memory', 'hijaiyah-catch', 'hijaiyah-fly', 'hijaiyah-arrange'],
+  math: ['math-run', 'math-join', 'math-write', 'math-build', 'math-sort', 'math-count', 'math-sum', 'math-memory', 'math-catch', 'math-fly'],
+  space: ['space-match', 'space-memory', 'space-guess', 'space-order', 'space-run', 'space-fly'],
   logic: ['logic-sort', 'logic-next', 'logic-odd', 'logic-balance', 'logic-mirror', 'logic-line'],
 };
 

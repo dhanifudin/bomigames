@@ -107,6 +107,11 @@ const GAMES: Game[] = [
     art: art('<path fill="#fff" d="M20 80V44h20V30l20-20 20 20v14h20v36z"/><path fill="#e4475b" d="M60 10v-6h16v10H60"/><path fill="#8fd3f4" d="M52 80V62h16v18z"/><path d="M14 80h92" fill="none"/>'),
   },
   {
+    id: 'flag-run', mechanic: 'run', questions: catchQuestions, from: '4-5', color: '#c5e8b7',
+    title: t('Lari Bendera', 'Flag Run'), blurb: t('Lompat ke bendera yang benar', 'Jump for the right flag'),
+    art: art('<path fill="#a8dc8f" d="M0 74h120v16H0z"/><circle cx="34" cy="56" r="16" fill="#ffc93c"/><circle cx="84" cy="24" r="17" fill="#fff"/><path d="M52 44q10-14 18-14M6 74h108" fill="none"/>'),
+  },
+  {
     id: 'flag-catch', mechanic: 'catch', questions: catchQuestions, from: '4-5', color: '#ffd9a8',
     title: t('Tangkap Bendera', 'Flag Catch'), blurb: t('Tangkap yang benar', 'Catch the right one'),
     art: art('<path fill="#e4475b" d="M40 8h40v24H40z"/><path fill="#ffc93c" d="M24 52h72L84 82H36z"/><path d="M60 38v8m-18-6v6m36-6v6" fill="none"/>'),

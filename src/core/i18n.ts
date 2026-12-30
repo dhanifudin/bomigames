@@ -10,6 +10,7 @@ export const UI = {
   soon: t('Segera hadir', 'Coming soon'),
   age: t('tahun', 'years'),
   adventure: t('Petualangan', 'Adventure'),
+  joinUp: t('Tarik garis ke pasangannya!', 'Draw a line to each partner!'),
   arcade: t('Permainan lain', 'More games'),
   /** The school year each age choice stands for. */
   grade4: t('TK', 'Kindergarten'),
@@ -79,6 +80,10 @@ export const TWISTS: Record<string, { icon: string; text: Text }> = {
   orderMore: { icon: '➕', text: t('Lebih banyak planet!', 'More planets to line up!') },
   bins: { icon: '🧺', text: t('Sekarang ada lebih banyak tempat!', 'Now there are more places to fill!') },
   blind: { icon: '🙈', text: t('Jumlahnya tidak ditampilkan. Hitung sendiri!', 'The total is hidden. Count it yourself!') },
+  faintGuide: { icon: '🌫️', text: t('Garis bantunya makin tipis!', 'The guide is fainter now!') },
+  fromMemory: { icon: '🧠', text: t('Lihat dulu, lalu tulis dari ingatan!', 'Look first, then write it from memory!') },
+  rocks: { icon: '🪨', text: t('Awas batu! Lompati juga.', 'Watch out for rocks! Jump those too.') },
+  sprint: { icon: '💨', text: t('Lari makin kencang!', 'Running faster now!') },
   twoStep: { icon: '🧠', text: t('Sekarang pikirkan dua langkah!', 'Now think in two steps!') },
   lineMore: { icon: '➕', text: t('Antreannya lebih panjang!', 'A longer line!') },
   lineBack: { icon: '🔄', text: t('Terbalik! Mulai dari ujung satunya.', 'Backwards! Start from the other end.') },

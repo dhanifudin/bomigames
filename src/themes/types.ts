@@ -1,10 +1,10 @@
-import type { Mission } from '../core/mission';
+import type { Glyph, Mission } from '../core/mission';
 import type { Pair, Pic, Question } from '../core/question';
 import type { Text } from '../core/i18n';
 import type { Band } from '../core/session';
 import type { LevelSpec } from './levels';
 
-export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange' | 'drag';
+export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange' | 'drag' | 'trace' | 'join' | 'run';
 
 export interface Game {
   /** Unique across worlds; stars are saved under it. */
@@ -23,6 +23,8 @@ export interface Game {
   pairs?: (spec: LevelSpec) => Pair[];
   /** Things to do by hand, for the games that are not questions. */
   missions?: (spec: LevelSpec) => Mission[];
+  /** Shapes to trace. */
+  glyphs?: (spec: LevelSpec) => Glyph[];
   /** Limits which collection items this game can mark. */
   covers?: (item: string) => boolean;
 }

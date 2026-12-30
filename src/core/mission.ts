@@ -88,3 +88,14 @@ export function solve(mission: Mission, placed: ReadonlyMap<string, string> = ne
   };
   return fill(0) ? plan : null;
 }
+
+/** A letter, number or word to trace with a finger. */
+export interface Glyph {
+  /** Collection item this is about. */
+  item: string;
+  prompt: Text;
+  clip?: string;
+  text: string;
+  arabic?: boolean;
+  praise: Text;
+}

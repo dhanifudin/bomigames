@@ -91,6 +91,11 @@ const GAMES: Game[] = [
     art: art('<circle cx="4" cy="45" r="24" fill="#ffc93c"/><circle cx="44" cy="45" r="8" fill="#a79c92"/><circle cx="68" cy="45" r="11" fill="#3b9fe0"/><circle cx="100" cy="45" r="15" fill="#d9643c"/>'),
   },
   {
+    id: 'space-run', mechanic: 'run', questions: (spec) => which(spec, t('Lompat ke', 'Jump for')), from: '4-5', color: '#c5e8b7',
+    title: t('Lari di Bulan', 'Moon Run'), blurb: t('Lompat ke planetnya', 'Jump for the planet'),
+    art: art('<path fill="#a8dc8f" d="M0 74h120v16H0z"/><circle cx="34" cy="56" r="16" fill="#ffc93c"/><circle cx="84" cy="24" r="17" fill="#fff"/><path d="M52 44q10-14 18-14M6 74h108" fill="none"/>'),
+  },
+  {
     id: 'space-fly', mechanic: 'fly', questions: (spec) => which(spec, t('Terbang ke', 'Fly to')), from: '4-5', color: '#b5e3f0',
     title: t('Roket Planet', 'Planet Rocket'), blurb: t('Terbang ke planetnya', 'Fly to the planet'),
     art: art('<path fill="#fff" d="M60 8c18 14 20 36 14 54H46C40 44 42 22 60 8z"/><circle cx="60" cy="34" r="8" fill="#8fd3f4"/><path fill="#e4475b" d="m46 48-14 22h16zm28 0 14 22H72z"/><path fill="#f4811f" d="m50 66 10 18 10-18z"/>'),

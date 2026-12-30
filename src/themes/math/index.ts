@@ -1,4 +1,5 @@
 import { t, type Text } from '../../core/i18n';
+import type { Glyph } from '../../core/mission';
 import type { Choice, Pair, Pic, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { art } from '../art';
@@ -119,7 +120,37 @@ function pairs(spec: LevelSpec): Pair[] {
   return makeNumbers(max, spec.count).map((n) => ({ id: itemFor(n), name: said(n), faces: [{ text: String(n) }, { dots: n }] }));
 }
 
+/** Numbers to write: the youngest trace what they hear, older children write the answer to a sum. */
+function writing(spec: LevelSpec): Glyph[] {
+  const done = (n: number) => t(`${n}! Tulisanmu bagus.`, `${n}! Nicely written.`);
+  if (spec.band === '4-5') {
+    const pool = [[1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]][spec.tier - 1];
+    return sample(pool, spec.count).map((n) => ({
+      item: itemFor(n), text: String(n), praise: done(n), prompt: t(`Tulis angka ${n}`, `Write the number ${n}`),
+    }));
+  }
+  return makeSums(spec.band, spec.tier, spec.count).map((sum) => ({
+    item: itemFor(Math.min(sum.a, sum.b)), text: String(answerOf(sum)), praise: done(answerOf(sum)),
+    prompt: t(`Tulis hasil ${spoken(sum).id}`, `Write the answer to ${spoken(sum).en}`),
+  }));
+}
+
 const GAMES: Game[] = [
+  {
+    id: 'math-run', mechanic: 'run', questions: (spec) => hunting(spec, t('Lompat ke', 'Jump for')), from: '4-5', color: '#c5e8b7',
+    title: t('Lari Angka', 'Number Run'), blurb: t('Lompat ke jawabannya', 'Jump for the answer'),
+    art: art('<path fill="#a8dc8f" d="M0 74h120v16H0z"/><circle cx="34" cy="56" r="16" fill="#ffc93c"/><circle cx="84" cy="24" r="17" fill="#fff"/><path d="M52 44q10-14 18-14M6 74h108" fill="none"/>'),
+  },
+  {
+    id: 'math-join', mechanic: 'join', pairs, from: '4-5', color: '#b7e3f4',
+    title: t('Sambung Garis', 'Join the Dots'), blurb: t('Tarik garis ke pasangannya', 'Draw a line to its partner'),
+    art: art('<g fill="#fff"><rect x="10" y="12" width="30" height="26" rx="7"/><rect x="10" y="52" width="30" height="26" rx="7"/><rect x="80" y="12" width="30" height="26" rx="7" fill="#ffc93c"/><rect x="80" y="52" width="30" height="26" rx="7" fill="#ffc93c"/></g><path d="M40 25 80 65M40 65l40-40" fill="none"/>'),
+  },
+  {
+    id: 'math-write', mechanic: 'trace', glyphs: writing, from: '4-5', color: '#ffd9a8',
+    title: t('Tulis Angka', 'Write Numbers'), blurb: t('Tulis dengan jarimu', 'Write with your finger'),
+    art: art('<rect x="14" y="14" width="64" height="64" rx="10" fill="#fff"/><path d="M34 34q14-12 22 0-2 10-22 30h26" fill="none"/><path fill="#ffc93c" d="m84 18 18 18-30 34-20 4 4-20z"/>'),
+  },
   {
     id: 'math-build', mechanic: 'drag', from: '4-5', color: '#a8dc8f',
     missions: (spec) => building(spec, THINGS.map((thing) => thing.picture), itemFor),

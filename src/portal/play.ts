@@ -21,6 +21,9 @@ const SCENES = {
   guess: () => import('../games/guess/scene'),
   arrange: () => import('../games/arrange/scene'),
   drag: () => import('../games/drag/scene'),
+  trace: () => import('../games/trace/scene'),
+  join: () => import('../games/join/scene'),
+  run: () => import('../games/run/scene'),
 };
 
 export function play(game: Game, level: number, band: Band, lang: Lang, stage: number): { node: HTMLElement; dispose(): void } {

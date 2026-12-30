@@ -68,6 +68,21 @@ async function play(page: Page, move: () => Point | null = rightMove) {
       await page.mouse.up();
       continue;
     }
+    // Games played by tracing say where the finger should go.
+    const strokes = await page.evaluate(() => {
+      const s = (window as any).__bomi;
+      return s?.traceStep && s.scene?.isActive() && !s.busy ? s.traceStep() : null;
+    }).catch(() => null);
+    const paper = strokes && await page.locator('.board canvas').boundingBox({ timeout: 3000 }).catch(() => null);
+    if (strokes && paper) {
+      for (const stroke of strokes as Point[][]) {
+        await page.mouse.move(paper.x + stroke[0].x, paper.y + stroke[0].y);
+        await page.mouse.down();
+        for (const p of stroke.slice(1)) await page.mouse.move(paper.x + p.x, paper.y + p.y);
+        await page.mouse.up();
+      }
+      continue;
+    }
     const point = await page.evaluate(move).catch(() => null);
     if (point) await tapBoard(page, point, 3000).catch(() => {});
     await page.waitForTimeout(150);
@@ -95,6 +110,9 @@ for (const [game, band] of [
   ['math-count', '6-7'], ['math-count', '8-10'], ['math-sum', '6-7'], ['math-sum', '8-10'], ['math-memory', '8-10'], ['math-fly', '8-10'],
   ['math-build', '4-5'], ['math-build', '6-7'], ['math-build', '8-10'], ['math-sort', '8-10'], ['logic-sort', '4-5'], ['logic-sort', '8-10'],
   ['animal-home', '4-5'], ['animal-feed', '6-7'],
+  ['math-run', '4-5'], ['math-run', '8-10'], ['space-run', '6-7'], ['flag-run', '4-5'],
+  ['math-join', '4-5'], ['math-join', '6-7'],
+  ['math-write', '4-5'], ['math-write', '8-10'],
   ['logic-next', '4-5'], ['logic-next', '8-10'], ['logic-odd', '6-7'], ['logic-balance', '8-10'], ['logic-mirror', '4-5'], ['logic-line', '8-10'],
   ['animal-match', '4-5'], ['animal-memory', '4-5'], ['animal-catch', '4-5'], ['animal-fly', '4-5'], ['animal-guess', '4-5'],
 ] as const) {
@@ -444,6 +462,7 @@ test('leaving a game removes its canvas', async ({ page }) => {
 });
 
 for (const [game, stage] of [
+  ['hijaiyah-write', 1], ['hijaiyah-write', 3], ['hijaiyah-write', 5],
   ['hijaiyah-match', 1], ['hijaiyah-match', 2], ['hijaiyah-match', 3], ['hijaiyah-memory', 1], ['hijaiyah-memory', 2], ['hijaiyah-memory', 3],
   ['hijaiyah-match', 4], ['hijaiyah-match', 5], ['hijaiyah-match', 6], ['hijaiyah-memory', 4], ['hijaiyah-memory', 6],
   ['hijaiyah-arrange', 4], ['hijaiyah-arrange', 5], ['hijaiyah-arrange', 6],
