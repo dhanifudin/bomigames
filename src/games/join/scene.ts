@@ -48,7 +48,7 @@ export default class Join extends BoardScene {
   private ask(): void {
     this.joined.clear();
     this.order = [shuffle(this.pairs), shuffle(this.pairs)];
-    this.host.prompt(UI.joinUp[this.host.lang]);
+    this.host.prompt(UI.joinUp[this.host.lang], undefined, undefined, this.host.lang);
     this.redraw();
   }
 

@@ -84,6 +84,7 @@ export const TWISTS: Record<string, { icon: string; text: Text }> = {
   fromMemory: { icon: '🧠', text: t('Lihat dulu, lalu tulis dari ingatan!', 'Look first, then write it from memory!') },
   rocks: { icon: '🪨', text: t('Awas batu! Lompati juga.', 'Watch out for rocks! Jump those too.') },
   sprint: { icon: '💨', text: t('Lari makin kencang!', 'Running faster now!') },
+  regrow: { icon: '🌿', text: t('Semak tumbuh lagi. Ingat isinya!', 'The bushes grow back. Remember what is inside!') },
   twoStep: { icon: '🧠', text: t('Sekarang pikirkan dua langkah!', 'Now think in two steps!') },
   lineMore: { icon: '➕', text: t('Antreannya lebih panjang!', 'A longer line!') },
   lineBack: { icon: '🔄', text: t('Terbalik! Mulai dari ujung satunya.', 'Backwards! Start from the other end.') },

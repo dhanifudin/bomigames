@@ -24,6 +24,7 @@ const SCENES = {
   trace: () => import('../games/trace/scene'),
   join: () => import('../games/join/scene'),
   run: () => import('../games/run/scene'),
+  explore: () => import('../games/explore/scene'),
 };
 
 export function play(game: Game, level: number, band: Band, lang: Lang, stage: number): { node: HTMLElement; dispose(): void } {
@@ -60,8 +61,9 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
     const text = el('h1', { class: 'ask' }, UI.loading[lang]);
     const picture = el('img', { alt: '', hidden: '' });
     let spoken = '';
+    let spokenIn: Lang = lang;
     let recorded: string | undefined;
-    const hear = button('hear', '', () => (recorded ? playClip(recorded) : speak(spoken, lang)));
+    const hear = button('hear', '', () => (recorded ? playClip(recorded) : speak(spoken, spokenIn)));
     hear.setAttribute('aria-label', UI.hear[lang]);
     hear.append(icon(SPEAKER));
     const board = el('div', { class: 'board' });
@@ -100,16 +102,17 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
       const size = () => [Math.max(1, Math.round(board.clientWidth * dpr)), Math.max(1, Math.round(board.clientHeight * dpr))];
       const host: GameHost = {
         lang, band, game, spec,
-        prompt(message, image, clip) {
+        prompt(message, image, clip, voice = game.voice ?? lang) {
+          spokenIn = voice;
           spoken = message;
           recorded = clip;
           text.textContent = message;
           picture.hidden = !image;
           if (image) picture.src = image;
           if (clip) playClip(clip);
-          else speak(message, lang);
+          else speak(message, voice);
         },
-        say: (message, clip) => (clip ? playClip(clip) : speak(message, lang)),
+        say: (message, clip, voice = game.voice ?? lang) => (clip ? playClip(clip) : speak(message, voice)),
         right(bonus) {
           session.right(bonus);
           refresh();

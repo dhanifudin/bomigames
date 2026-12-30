@@ -61,6 +61,28 @@ Planet pictures in `src/themes/space/art/` are drawn for this site. Facts in `sr
 
 The Puzzle World in `src/themes/logic/` trains what young olympiads ask (patterns, grouping, comparing, turning shapes, ordering from clues), told as small missions. `rules.ts` makes the puzzles afresh each time, with one right answer each, and `draw.ts` draws them as SVG. The age choice stands for TK, SD 1 and SD 2-3.
 
+## Play by doing
+
+Each world opens with an adventure path of hands-on games; the older tap
+games sit below it. The kinds of play, each one scene in `src/games/`:
+
+- `drag`: drag pieces into bins, to sort them or to fill a bin to an exact total, or into slots to spell a word.
+- `trace`: write a letter, number or word with a finger. Enough of the shape must be covered and strokes must stay near it; stroke order is not judged.
+- `join`: draw a line from each thing to its partner.
+- `run`: a runner that never stops; tap to jump for the right answer and over rocks.
+- `explore`: open bushes to see what hides there, then pick everything of one kind.
+
+A world supplies content only: `missions`, `glyphs`, `pairs`, `questions` or
+`hunts` on its games. `src/themes/levels.ts` holds each kind's ladder.
+
+## Science, Word World and English
+
+`src/themes/science/` sorts and hunts by a table of topics; every answer it
+accepts is listed in `docs/science-check.md` for a teacher to check.
+`src/themes/words/` holds one vocabulary with pictures and serves two worlds:
+Word World (Indonesian, by syllables) and English World, which always speaks
+English whatever the page language is.
+
 ## Add a country or animal
 
 Countries: add an entry in `src/data/countries.ts` and its code in `src/data/flags.ts`. Animals: add an entry in `src/themes/animals/data.ts` with its OpenMoji code, and check `rules.ts` so no fair answer is offered as wrong.

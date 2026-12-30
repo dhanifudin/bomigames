@@ -81,6 +81,7 @@ export default class Drag extends BoardScene {
 
   /** A piece fits its own bin, or a bin with a target that it does not overfill. */
   private fits(piece: Piece, bin: Bin): boolean {
+    if (bin.wants !== undefined) return !piece.home && piece.text === bin.wants;
     if (bin.target === undefined) return piece.home === bin.id;
     if (piece.home) return false;
     const without = new Map(this.placed);
@@ -121,7 +122,9 @@ export default class Drag extends BoardScene {
 
     // Bins above, the tray of loose pieces below.
     const binsH = (this.h - boardH) * (wide ? 0.5 : 0.46);
-    const binCols = wide ? bins.length : this.bestCols(bins.length, this.w, binsH, 1.3);
+    // Slots that spell something stay in one row, in reading order.
+    const row = wide || bins.every((b) => b.wants !== undefined);
+    const binCols = row ? bins.length : this.bestCols(bins.length, this.w, binsH, 1.3);
     const binCells = this.grid(bins.length, binCols, 0, boardH, this.w, binsH);
     this.boxes.clear();
     bins.forEach((bin, i) => {
@@ -157,7 +160,8 @@ export default class Drag extends BoardScene {
     g.lineStyle(4 * this.u, full ? GOOD : INK, 1).strokeRoundedRect(box.x - box.w / 2, box.y - box.h / 2, box.w, box.h, r);
 
     // The heading: a picture, a name, or the amount to reach.
-    const headH = Math.min(box.h * 0.36, 64 * this.u);
+    // A slot has no heading: the piece that belongs there fills it.
+    const headH = bin.wants !== undefined ? 0 : Math.min(box.h * 0.36, 64 * this.u);
     const headY = box.y - box.h / 2 + headH / 2 + 4 * this.u;
     const name = bin.label?.[this.host.lang];
     const goal = bin.target === undefined ? '' : bin.targetText ?? String(bin.target);
@@ -177,7 +181,7 @@ export default class Drag extends BoardScene {
     const cols = this.bestCols(inside.length, room.w, room.h, 1);
     const cells = this.grid(inside.length, cols, box.x - room.w / 2, box.y - box.h / 2 + headH + 6 * this.u, room.w, room.h);
     inside.forEach((piece, i) => {
-      const size = Math.min(cells[i].w * 0.9, cells[i].h * 0.9, 84 * this.u);
+      const size = Math.min(cells[i].w * 0.9, cells[i].h * 0.9, (bin.wants !== undefined ? 120 : 84) * this.u);
       // Pieces sorted into place stay there; pieces of a sum can be taken out again.
       this.drawPiece(piece, cells[i].x, cells[i].y, size, bin.target === undefined || this.done);
     });

@@ -1,3 +1,5 @@
+import { TOPICS } from '../../src/themes/science';
+import { WORDS as VOCABULARY } from '../../src/themes/words/data';
 import { astray, dense, route, touched } from '../../src/core/trace';
 import { complete, solve } from '../../src/core/mission';
 import { rupiah } from '../../src/themes/math/draw';
@@ -169,7 +171,7 @@ describe('levels', () => {
           if (!game.questions) continue;
           const questions = game.questions(spec);
           // Two words can start with the same letter; every other game asks about different things.
-          if (game.mechanic === 'arrange' || game.id.startsWith('math')) expect(questions, where).toHaveLength(spec.count);
+          if (game.mechanic === 'arrange' || game.id.startsWith('math') || game.id.startsWith('science')) expect(questions, where).toHaveLength(spec.count);
           // Space has only ten things to ask about, and an order question is about several of them.
           // Puzzles are made up afresh, so the same skill is asked again and again.
           else if (game.kind === 'order' || game.id.startsWith('logic')) expect(questions, where).toHaveLength(spec.count);
@@ -630,7 +632,7 @@ describe('missions to do by hand', () => {
                 expect(!!(p.picture || p.text || p.arabic), where).toBe(true);
               }
               // Sorting bins are never left empty.
-              for (const b of m.bins) if (b.target === undefined) expect(m.pieces.some((p) => p.home === b.id), `${where} ${b.id}`).toBe(true);
+              for (const b of m.bins) if (b.target === undefined && b.wants === undefined) expect(m.pieces.some((p) => p.home === b.id), `${where} ${b.id}`).toBe(true);
               const plan = solve(m);
               expect(plan, `${where} ${JSON.stringify(m.bins)} ${m.pieces.map((p) => p.value)}`).not.toBeNull();
               expect(complete(m, plan!), where).toBe(true);
@@ -728,12 +730,55 @@ describe('joining with lines', () => {
             const where = `${game.id} ${band} ${level}`;
             expect(pairs, where).toHaveLength(spec.choices);
             for (const side of [0, 1]) {
-              const shown = pairs.map((p) => JSON.stringify(p.faces?.[side] ?? p.id));
+              const shown = pairs.map((p) => JSON.stringify(p.faces?.[side] ?? p.key ?? p.id));
               expect(new Set(shown).size, `${where} ${shown}`).toBe(pairs.length);
             }
           }
         }
       }
     }
+  });
+});
+
+describe('exploring', () => {
+  it('hides exactly the things to find among others that do not belong', () => {
+    for (const game of GAMES.filter((g) => g.hunts)) {
+      const items = new Set(worldOfGame(game).items.map((i) => i.id));
+      for (const band of BANDS) {
+        for (let round = 0; round < 15; round++) {
+          for (let level = 1; level <= LEVEL_COUNT; level++) {
+            const spec = levelSpec(game, level, band);
+            const hunts = game.hunts!(spec);
+            const where = `${game.id} ${band} ${level}`;
+            expect(hunts, where).toHaveLength(spec.rounds);
+            for (const hunt of hunts) {
+              expect(items.has(hunt.item), hunt.item).toBe(true);
+              expect(hunt.things.filter((x) => x.wanted), where).toHaveLength(spec.finds);
+              expect(hunt.things.length, where).toBeGreaterThan(spec.finds + 1);
+              expect(new Set(hunt.things.map((x) => x.id)).size, where).toBe(hunt.things.length);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('science', () => {
+  it('never puts one thing in two groups of a topic', () => {
+    for (const topic of Object.values(TOPICS)) {
+      const ids = topic.groups.flatMap((g) => g.things.map((x) => x.id));
+      expect(new Set(ids).size, topic.id).toBe(ids.length);
+    }
+  });
+});
+
+describe('words', () => {
+  it('splits every Indonesian word into its syllables', () => {
+    for (const word of VOCABULARY) {
+      expect(word.syllables.join('')).toBe(word.id);
+      expect(word.picture.src, word.en).toBeTruthy();
+    }
+    expect(new Set(VOCABULARY.map((w) => w.en)).size).toBe(VOCABULARY.length);
   });
 });

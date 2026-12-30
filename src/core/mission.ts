@@ -28,6 +28,8 @@ export interface Bin {
   targetText?: string;
   /** Takes one piece only, like a slot. */
   single?: boolean;
+  /** A slot for whichever piece carries this text, as when spelling a word. */
+  wants?: string;
 }
 
 export interface Mission {
@@ -48,7 +50,9 @@ export interface Mission {
 /** Whether the pieces now in the bins complete the mission. */
 export function complete(mission: Mission, placed: ReadonlyMap<string, string>): boolean {
   const sorted = mission.pieces.every((p) => !p.home || placed.get(p.id) === p.home);
-  return sorted && mission.bins.every((bin) => bin.target === undefined || total(mission, placed, bin.id) === bin.target);
+  const spelled = mission.bins.every((bin) => bin.wants === undefined
+    || mission.pieces.some((p) => placed.get(p.id) === bin.id && p.text === bin.wants));
+  return sorted && spelled && mission.bins.every((bin) => bin.target === undefined || total(mission, placed, bin.id) === bin.target);
 }
 
 export const total = (mission: Mission, placed: ReadonlyMap<string, string>, bin: string): number =>
@@ -63,7 +67,16 @@ export function solve(mission: Mission, placed: ReadonlyMap<string, string> = ne
   for (const p of mission.pieces) {
     if (p.home && placed.get(p.id) !== p.home) plan.set(p.id, p.home);
   }
-  const free = mission.pieces.filter((p) => !p.home && !placed.has(p.id));
+  // Slots take any loose piece with their text.
+  const taken = new Set<string>();
+  for (const bin of mission.bins) {
+    if (bin.wants === undefined || mission.pieces.some((p) => placed.get(p.id) === bin.id)) continue;
+    const piece = mission.pieces.find((p) => !p.home && !placed.has(p.id) && !taken.has(p.id) && p.text === bin.wants);
+    if (!piece) return null;
+    taken.add(piece.id);
+    plan.set(piece.id, bin.id);
+  }
+  const free = mission.pieces.filter((p) => !p.home && !placed.has(p.id) && !taken.has(p.id));
   const bins = mission.bins.filter((b) => b.target !== undefined);
   const used = new Set<string>();
   const fill = (index: number): boolean => {
@@ -98,4 +111,24 @@ export interface Glyph {
   text: string;
   arabic?: boolean;
   praise: Text;
+}
+
+/** Something that may be found while exploring. */
+export interface Found {
+  id: string;
+  name: Text;
+  picture?: Pic;
+  /** One of the things the hunt is after. */
+  wanted: boolean;
+}
+
+/** A place to search for everything of one kind. */
+export interface Hunt {
+  /** Collection item this hunt is about. */
+  item: string;
+  prompt: Text;
+  things: Found[];
+  praise: Text;
+  /** Said after a wrong pick: what the hunt is after, once more. */
+  reveal: Text;
 }

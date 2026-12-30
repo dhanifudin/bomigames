@@ -7,7 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
-  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'faintGuide' | 'fromMemory' | 'rocks' | 'sprint' | 'orderBack'
+  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'faintGuide' | 'fromMemory' | 'rocks' | 'sprint' | 'regrow' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -57,6 +57,8 @@ export interface LevelSpec {
   small: boolean;
   /** Map shows the whole world instead of one continent. */
   world: boolean;
+  /** Things to find in each place explored. */
+  finds: number;
   /** Rocks to jump between the answers on a running track. */
   rocks: number;
   /** Boards in a level, for games played a board at a time. */
@@ -210,6 +212,15 @@ const DRAG = {
   twist: [undefined, 'more', 'new', 'bins', 'more', 'new', 'blind', 'boss'] as (Twist | undefined)[],
 };
 
+/** Exploring: things in a place, how many to find, places in a level, and when bushes grow back. */
+const EXPLORE = {
+  things: [6, 6, 8, 8, 9, 9, 12, 12],
+  finds: [2, 2, 3, 3, 3, 4, 4, 4],
+  rounds: [1, 2, 2, 2, 3, 3, 3, 3],
+  regrow: [Infinity, Infinity, Infinity, Infinity, 3000, 3000, 2200, 1600],
+  twist: [undefined, 'more', 'new', 'alike', 'regrow', 'new', 'more', 'boss'] as (Twist | undefined)[],
+};
+
 /** Running: seconds to cross the board, answers on the track, and rocks to jump. */
 const RUN = {
   speed: [3.4, 3.2, 3.0, 2.8, 2.6, 2.4, 2.2, 2.0],
@@ -258,7 +269,7 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
     lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
     names: false, hideAfter: 0, shuffles: 0, drift: false, reverse: false, preview: 0, missSwap: false, tries: 0,
     voiceOnly: false, backwards: false, places: 0, noFlag: false, small: false, world: false,
-    rocks: 0, rounds: 1, guide: 'bold', cover: 0, bins: 0, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
+    finds: 0, rocks: 0, rounds: 1, guide: 'bold', cover: 0, bins: 0, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
     gap: 0, stones: 0, wind: false, need: 1, basket: 1, clouds: 0, gateHide: false, threeParts: false,
     twist: boss ? 'boss' : undefined,
   };
@@ -280,6 +291,12 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       ...spec, twist: reverse ? 'orderBack' : band === '4-5' && level === 4 ? undefined : ORDER_TWIST[i], reverse,
       names: band !== '4-5' && level <= 3,
       choices: ORDER[band][i], count: ORDER_COUNT[i], seconds: 0,
+    };
+  }
+  if (game.mechanic === 'explore') {
+    return {
+      ...spec, twist: EXPLORE.twist[i], choices: EXPLORE.things[i], finds: EXPLORE.finds[i], rounds: EXPLORE.rounds[i],
+      count: EXPLORE.finds[i] * EXPLORE.rounds[i], peek: EXPLORE.regrow[i], lookalikes: similar, seconds: 0,
     };
   }
   if (game.mechanic === 'run') {

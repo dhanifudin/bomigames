@@ -10,8 +10,8 @@ export interface GameHost {
   game: Game;
   spec: LevelSpec;
   /** Shows the instruction above the board and reads it aloud. */
-  prompt(text: string, picture?: string, clip?: string): void;
-  say(text: string, clip?: string): void;
+  prompt(text: string, picture?: string, clip?: string, voice?: Lang): void;
+  say(text: string, clip?: string, voice?: Lang): void;
   /** Returns the current streak. `bonus` adds coins. */
   right(bonus?: number): number;
   /** Takes a heart. False when none are left. */

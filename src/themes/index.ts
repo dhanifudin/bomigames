@@ -5,10 +5,12 @@ import { HIJAIYAH_WORLD } from './hijaiyah';
 import { MATH_WORLD } from './math';
 import { SPACE_WORLD } from './space';
 import { LOGIC_WORLD } from './logic';
+import { SCIENCE_WORLD } from './science';
+import { BAHASA_WORLD, ENGLISH_WORLD } from './words';
 import { LEVEL_COUNT } from './ids';
 import type { Game, Item, Mechanic, World } from './types';
 
-export const WORLDS: World[] = [COUNTRY_WORLD, ANIMAL_WORLD, HIJAIYAH_WORLD, MATH_WORLD, SPACE_WORLD, LOGIC_WORLD];
+export const WORLDS: World[] = [COUNTRY_WORLD, ANIMAL_WORLD, HIJAIYAH_WORLD, MATH_WORLD, SPACE_WORLD, LOGIC_WORLD, SCIENCE_WORLD, BAHASA_WORLD, ENGLISH_WORLD];
 export const GAMES: Game[] = WORLDS.flatMap((w) => w.games);
 export const ITEMS: Item[] = WORLDS.flatMap((w) => w.items);
 
@@ -20,7 +22,7 @@ export const worldOfItem = (id: string): World | undefined => WORLDS.find((w) =>
 export const canPlay = (game: Game, band: Band): boolean => BANDS.indexOf(band) >= BANDS.indexOf(game.from);
 
 /** Kinds of play done by hand. Games of these kinds make up a world's adventure. */
-const HANDS: Mechanic[] = ['drag', 'trace', 'join', 'run'];
+const HANDS: Mechanic[] = ['drag', 'trace', 'join', 'run', 'explore'];
 export const isAdventure = (game: Game): boolean => HANDS.includes(game.mechanic);
 
 export interface Step { game: Game; level: number }

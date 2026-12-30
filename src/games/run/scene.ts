@@ -9,7 +9,7 @@ import { QuestionScene } from '../questions';
 const RUNNER = 0.2;
 const GROUND = 0.84;
 /** Milliseconds a jump lasts. */
-const AIR = 760;
+const AIR = 900;
 /** Board widths between one thing on the track and the next. */
 const GAP = 0.85;
 
@@ -110,7 +110,7 @@ export default class Run extends QuestionScene {
     const name = choice.name[this.host.lang];
     if (choice.arabic) box.add(this.arabic(0, 0, choice.arabic, s * 0.44, s * 0.8));
     else if (choice.picture) box.add(this.picture(choice.picture.src, 0, 0, s * 0.68, s * 0.68));
-    else box.add(this.label(0, 0, name, choice.big ? s * 0.42 : Math.min(s * 0.2, 24 * this.u), s * 0.82));
+    else box.add(this.label(0, 0, name, choice.big ? s * 0.42 : s * 0.26, s * 0.82));
     return box;
   }
 
@@ -171,7 +171,7 @@ export default class Run extends QuestionScene {
     for (const thing of this.things) {
       if (thing.gone || this.distance < thing.at) continue;
       thing.gone = true;
-      const high = this.height >= 0.45;
+      const high = this.height >= 0.35;
       if (thing.choice) {
         if (high) return this.resolve(thing.choice.id, thing.choice.id === this.item.answer);
         continue;
@@ -195,7 +195,7 @@ export default class Run extends QuestionScene {
     if (!next || this.jump >= 0 || this.outcome) return null;
     if (next.choice && next.choice.id !== this.item.answer) return null;
     const wait = (next.at - this.distance) * this.host.spec.speed * 1000;
-    return wait < AIR * 0.6 ? { x: this.w / 2 / this.u, y: this.h / 2 / this.u } : null;
+    return wait < AIR * 0.85 ? { x: this.w / 2 / this.u, y: this.h / 2 / this.u } : null;
   }
 
   targetList(): never[] { return []; }
