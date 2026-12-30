@@ -9,7 +9,8 @@
     "strict": true,
     "noUnusedLocals": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "sw.plugin.ts", "playwright.config.ts"]
 }

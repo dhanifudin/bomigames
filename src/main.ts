@@ -4,6 +4,7 @@ import '@fontsource/nunito/latin-800.css';
 import './style.css';
 import { unlockOnFirstTap } from './core/audio';
 import { UI } from './core/i18n';
+import { registerOffline } from './core/offline';
 import { load, save, unlocked } from './core/progress';
 import { button, el } from './portal/dom';
 import { home } from './portal/home';
@@ -58,3 +59,4 @@ function render(): void {
 unlockOnFirstTap();
 addEventListener('hashchange', render);
 render();
+registerOffline();
