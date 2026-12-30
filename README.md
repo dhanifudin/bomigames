@@ -1,6 +1,6 @@
 # BomiGames
 
-Country mini games for children aged 4 to 10, in Indonesian and English. Progress is stored only in the browser.
+Mini games for children aged 4 to 10 about countries, animals, numbers and the Hijaiyah letters, in Indonesian and English. Progress is stored only in the browser.
 
 ## Run
 
@@ -36,11 +36,22 @@ GitHub Pages has no fallback for unknown paths, so `routes.plugin.ts` writes a p
 
 ## Worlds
 
-Each world in `src/themes/<name>/` lists its games, what each game asks and what the passport collects. A game picks one game type: `quiz`, `memory`, `painter`, `catch`, `fly` or `guess`. Register a new world in `src/themes/index.ts`.
+Each world in `src/themes/<name>/` lists its games, what each game asks and what the passport collects. A game picks one game type: `quiz`, `memory`, `painter`, `catch`, `fly`, `guess` or `arrange`. Register a new world in `src/themes/index.ts`.
 
 ## Levels
 
 Every game has 8 levels, the last one a boss. `src/themes/levels.ts` sets what each level asks, per age band. Each level has a twist, announced before play. Countries and animals have a `tier` (1 to 3) that sets the level they first appear on. Hearts, timer, streak and stars are in `src/core/session.ts`.
+
+## Hijaiyah
+
+The Hijaiyah world has no age bands. A child picks one of six stages, and every stage is open: letters, harakat, joined shapes, long vowels and tanwin, sukun, tasydid. Words of the Quran never fall, fly or get crossed through.
+
+Both scripts below need `ffmpeg`, take a folder for downloads and a folder for a page to check the sounds with, and write into the repository:
+
+```bash
+python3 -I scripts/hijaiyah-audio.py DOWNLOADS SHEET   # letter names and vowel sounds
+python3 -I scripts/hijaiyah-words.py DOWNLOADS SHEET   # words for stages 4 to 6
+```
 
 ## Add a country or animal
 
@@ -48,4 +59,4 @@ Countries: add an entry in `src/data/countries.ts` and its code in `src/data/fla
 
 ## Credits
 
-Flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Animal, food and home pictures from [OpenMoji](https://openmoji.org), CC BY-SA 4.0.
+Flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Animal, food, home and counting pictures from [OpenMoji](https://openmoji.org), CC BY-SA 4.0. Arabic font [Scheherazade New](https://software.sil.org/scheherazade/) (OFL). Sources and licences of the recordings and of the Quran text ([Tanzil](https://tanzil.net)) are in [`public/audio/hijaiyah/CREDITS.txt`](public/audio/hijaiyah/CREDITS.txt).

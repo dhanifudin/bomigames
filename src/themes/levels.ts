@@ -15,6 +15,8 @@ export interface LevelSpec {
   level: number;
   /** Stage of study, for games chosen by stage; otherwise 0. */
   stage: number;
+  /** Age the numbers are chosen for. */
+  band: Band;
   twist?: Twist;
   /** Questions, memory pairs or flags to paint. */
   count: number;
@@ -184,7 +186,7 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
   const look = LOOK[band];
   const boss = level === LEVEL_COUNT;
   const spec: LevelSpec = {
-    level, stage: 0, boss, count: QUESTIONS[band][i], choices: CARDS[band][i],
+    level, stage: 0, band, boss, count: QUESTIONS[band][i], choices: CARDS[band][i],
     tier: level <= 2 ? 1 : level <= 5 ? 2 : 3,
     lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
     names: false, hideAfter: 0, shuffles: 0, drift: false, reverse: false, preview: 0, missSwap: false, tries: 0,

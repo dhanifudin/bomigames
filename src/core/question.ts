@@ -9,6 +9,8 @@ export interface Choice {
   picture?: Pic;
   /** Arabic text drawn large on the card. */
   arabic?: string;
+  /** The name is the whole card, written large: a number. */
+  big?: boolean;
   /** Words of the Quran: never crossed through. */
   sacred?: boolean;
   /** Also write the name under the picture. */
@@ -28,6 +30,8 @@ export interface Question {
   arabic?: string;
   /** Recording played as the question. */
   clip?: string;
+  /** Drawn above the answers: groups of one picture, some crossed out, and a sum. */
+  board?: { groups?: number[]; crossed?: number; picture?: Pic; text?: string };
   /** Letters to tap in order, for a building game. */
   pieces?: string[];
   answer: string;
@@ -57,4 +61,4 @@ export interface Pair {
   clip?: string;
 }
 
-export interface Face { arabic?: string; sound?: boolean }
+export interface Face { arabic?: string; sound?: boolean; text?: string; dots?: number }

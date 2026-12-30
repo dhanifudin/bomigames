@@ -57,8 +57,8 @@ export default class Catch extends QuestionScene {
   }
 
   private get size() {
-    const { picture, arabic } = this.item.choices[0];
-    const ratio = picture ? picture.w / picture.h : arabic ? 1.15 : 2;
+    const { picture, arabic, big } = this.item.choices[0];
+    const ratio = picture ? picture.w / picture.h : arabic || big ? 1.15 : 2;
     const width = Math.min(this.w / LANES * 0.9, this.h * 0.28 * ratio, 170 * this.u);
     return { width, height: width / ratio };
   }
@@ -101,7 +101,7 @@ export default class Catch extends QuestionScene {
     const { arabic } = thing.choice;
     card.add(arabic ? this.arabic(0, 0, arabic, height * 0.55, width * 0.9) : picture
       ? this.picture(picture.src, 0, 0, width * 0.84, height * 0.84)
-      : this.label(0, 0, name[this.host.lang], height * 0.4, width * 0.9));
+      : this.label(0, 0, name[this.host.lang], height * (thing.choice.big ? 0.55 : 0.4), width * 0.9));
     return card;
   }
 

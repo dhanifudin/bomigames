@@ -189,6 +189,19 @@ export abstract class BoardScene extends Phaser.Scene {
     return g;
   }
 
+  /** A number as that many dots, in rows of up to five or six. */
+  protected dots(count: number, width: number, height: number) {
+    const g = this.add.graphics();
+    const cols = count <= 3 ? count : count <= 4 ? 2 : count <= 9 ? 3 : 4;
+    const rows = Math.ceil(count / cols);
+    const step = Math.min(width / cols, height / rows);
+    g.fillStyle(INK, 1);
+    for (let i = 0; i < count; i++) {
+      g.fillCircle((i % cols - (cols - 1) / 2) * step, (Math.floor(i / cols) - (rows - 1) / 2) * step, step * 0.34);
+    }
+    return g;
+  }
+
   /** The pattern on the back of a face-down card. */
   protected cardBack(card: Card, height: number): void {
     const g = this.add.graphics();

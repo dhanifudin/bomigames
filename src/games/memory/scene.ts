@@ -62,7 +62,9 @@ export default class Memory extends BoardScene {
         this.cardBack(card, height);
       } else if (tile.pair.faces) {
         const face = tile.pair.faces[tile.kind === 'picture' ? 0 : 1];
-        card.add(face.arabic ? this.arabic(0, 0, face.arabic, height * 0.48, width * 0.9) : this.speaker(height * 0.6));
+        card.add(face.arabic ? this.arabic(0, 0, face.arabic, height * 0.48, width * 0.9)
+          : face.text ? this.label(0, 0, face.text, height * 0.4, width * 0.88)
+            : face.dots ? this.dots(face.dots, width * 0.84, height * 0.84) : this.speaker(height * 0.6));
       } else if (tile.kind === 'picture') {
         card.add(this.picture(tile.pair.picture!.src, 0, 0, width * 0.86, height * 0.86));
       } else {

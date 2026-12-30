@@ -87,7 +87,7 @@ export default class Fly extends QuestionScene {
         card.add(this.picture(choice.picture.src, 0, -height * 0.12, width * 0.82, height * 0.58));
         card.add(this.label(0, height * 0.33, name, Math.min(20 * this.u, height * 0.18), width * 0.92));
       } else {
-        card.add(this.label(0, 0, name, Math.min(26 * this.u, width * 0.2), width * 0.9));
+        card.add(this.label(0, 0, name, choice.big ? Math.min(height * 0.5, width * 0.45) : Math.min(26 * this.u, width * 0.2), width * 0.9));
       }
       if (this.outcome) {
         if (choice.id === this.outcome.id && !this.outcome.right) this.crack(card.x, card.y, Math.min(width, height));

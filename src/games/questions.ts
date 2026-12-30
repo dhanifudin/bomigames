@@ -24,7 +24,7 @@ export abstract class QuestionScene extends BoardScene {
   protected get item(): Question { return this.queue[0]; }
 
   preload(): void {
-    this.loadPics(this.queue.flatMap((q) => [q.picture, ...q.choices.map((c) => c.picture), ...(q.hints ?? []).map((h) => h.picture)]).filter((p): p is Pic => !!p));
+    this.loadPics(this.queue.flatMap((q) => [q.picture, q.board?.picture, ...q.choices.map((c) => c.picture), ...(q.hints ?? []).map((h) => h.picture)]).filter((p): p is Pic => !!p));
   }
 
   /** Puts the current question on screen and resets the board state. */
@@ -50,7 +50,7 @@ export abstract class QuestionScene extends BoardScene {
     const { choices, answer } = this.item;
     const pictures = !!choices[0].picture;
     let cols = choices.length > 3 ? 2 : 1;
-    const letters = !!choices[0].arabic;
+    const letters = !!choices[0].arabic || !!choices[0].big;
     // Words need wider cards than single letters.
     const shape = choices[0].sacred ? 1.7 : 1.15;
     if (letters) cols = this.bestCols(choices.length, width, height, shape);
@@ -78,8 +78,13 @@ export abstract class QuestionScene extends BoardScene {
   /** Picture, words or both on a card. */
   private face(card: Card, choice: Choice, width: number, height: number): void {
     const name = choice.name[this.host.lang];
+    if (choice.big) {
+      card.add(this.label(0, 0, name, height * 0.55, width * 0.9));
+      return;
+    }
     if (choice.arabic) {
-      card.add(this.arabic(0, 0, choice.arabic, height * 0.55, width * 0.9));
+      // Words carry marks high above and far below, so they are set a little smaller.
+      card.add(this.arabic(0, height * 0.04, choice.arabic, height * (choice.sacred ? 0.46 : 0.55), width * 0.9));
       return;
     }
     if (!choice.picture) {

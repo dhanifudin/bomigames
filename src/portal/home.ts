@@ -7,7 +7,7 @@ import { MASCOT } from './mascot';
 import { tallyText } from './passport';
 import { gameStars } from './world';
 
-const SOON = [t('Dunia Angka', 'Number World'), t('Dunia Antariksa', 'Space World')];
+const SOON = [t('Dunia Antariksa', 'Space World')];
 
 export function home(lang: Lang): HTMLElement {
   const data = load();

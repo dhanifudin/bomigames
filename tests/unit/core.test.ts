@@ -1,3 +1,4 @@
+import { answerOf, makeSums, written, wrongNumbers } from '../../src/themes/math/sums';
 import { existsSync } from 'node:fs';
 import { QURAN_WORDS } from '../../src/themes/hijaiyah/quran';
 import { nameClip, soundClip, wordClip } from '../../src/themes/hijaiyah/sounds';
@@ -154,12 +155,12 @@ describe('levels', () => {
           expect(spec.boss).toBe(spec.level === LEVEL_COUNT);
           if (game.pairs) {
             const pairs = game.pairs(spec);
-            expect(new Set(pairs.map((p) => p.id)).size, where).toBe(spec.count);
+            expect(new Set(pairs.map((p) => p.key ?? p.id)).size, where).toBe(spec.count);
           }
           if (!game.questions) continue;
           const questions = game.questions(spec);
           // Two words can start with the same letter; every other game asks about different things.
-          if (game.mechanic === 'arrange') expect(questions, where).toHaveLength(spec.count);
+          if (game.mechanic === 'arrange' || game.id.startsWith('math')) expect(questions, where).toHaveLength(spec.count);
           else expect(new Set(questions.map((q) => q.item)).size, where).toBe(spec.count);
           for (const q of questions) {
             expect(items.has(q.item), where).toBe(true);
@@ -448,5 +449,25 @@ describe('words of the Quran', () => {
       ...LETTERS.flatMap((l) => [nameClip(l), soundClip(l, 'a'), soundClip(l, 'i'), soundClip(l, 'u')]),
     ];
     for (const clip of clips) expect(existsSync(`public${clip}`), clip).toBe(true);
+  });
+});
+
+describe('sums', () => {
+  it('stays in range, never goes below zero and offers the right answer among wrong ones', () => {
+    for (const band of BANDS) {
+      for (const tier of [1, 2, 3] as const) {
+        for (const sum of makeSums(band, tier, 200)) {
+          const n = answerOf(sum);
+          expect(n, written(sum)).toBeGreaterThanOrEqual(band === '8-10' && sum.op !== '×' ? 6 : 0);
+          expect(n, written(sum)).toBeLessThanOrEqual(band === '4-5' ? 10 : band === '6-7' ? 20 : 100);
+          if (band !== '8-10') expect(sum.op).not.toBe('×');
+          for (const near of ['avoid', 'any', 'prefer'] as const) {
+            const wrong = wrongNumbers(n, 5, near, 20);
+            expect(new Set([n, ...wrong]).size, `${n} ${near}`).toBe(6);
+            expect(Math.min(...wrong)).toBeGreaterThanOrEqual(0);
+          }
+        }
+      }
+    }
   });
 });

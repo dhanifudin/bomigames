@@ -2,9 +2,10 @@ import { BANDS, type Band } from '../core/session';
 import { ANIMAL_WORLD } from './animals';
 import { COUNTRY_WORLD } from './countries';
 import { HIJAIYAH_WORLD } from './hijaiyah';
+import { MATH_WORLD } from './math';
 import type { Game, Item, World } from './types';
 
-export const WORLDS: World[] = [COUNTRY_WORLD, ANIMAL_WORLD, HIJAIYAH_WORLD];
+export const WORLDS: World[] = [COUNTRY_WORLD, ANIMAL_WORLD, HIJAIYAH_WORLD, MATH_WORLD];
 export const GAMES: Game[] = WORLDS.flatMap((w) => w.games);
 export const ITEMS: Item[] = WORLDS.flatMap((w) => w.items);
 

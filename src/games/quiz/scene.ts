@@ -1,7 +1,8 @@
+import type { Question } from '../../core/question';
 import * as Phaser from 'phaser';
 import type { GeoProjection } from 'd3-geo';
 import { COUNTRIES } from '../../data/countries';
-import type { Card } from '../base';
+import { INK, type Card } from '../base';
 import { QuestionScene } from '../questions';
 import { centreOf, drawMap, judgeTap } from './map';
 
@@ -99,7 +100,14 @@ export default class Quiz extends QuestionScene {
   draw(): void {
     if (this.onMap) return this.drawWorld();
     const picture = this.item.hidePicture ? undefined : this.item.picture;
-    const { arabic } = this.item;
+    const { arabic, board } = this.item;
+    if (board) {
+      // The thing to work out takes the upper part, the answers the lower.
+      const room = this.h * 0.46;
+      this.drawBoard(board, room);
+      this.answers(0, room, this.w, this.h - room);
+      return;
+    }
     if (arabic) {
       // The letter being asked about sits above the answers.
       const room = Math.min(this.h * 0.26, 150 * this.u);
@@ -112,6 +120,30 @@ export default class Quiz extends QuestionScene {
     if (picture && top) this.picture(picture.src, this.w / 2, top / 2, top * 1.34, top - 8 * this.u);
 
     this.answers(0, top, this.w, this.h - top);
+  }
+
+  /** Groups of pictures with a plus between them, and the sum in figures. */
+  private drawBoard({ groups = [], crossed = 0, picture, text }: NonNullable<Question['board']>, room: number): void {
+    const textH = !text ? 0 : groups.length ? room * 0.42 : room;
+    if (text) this.label(this.w / 2, room - textH / 2, `${text} = ?`, Math.min(textH * 0.55, 56 * this.u), this.w * 0.94);
+    if (!picture) return;
+    const areaH = room - textH;
+    const plusW = groups.length > 1 ? 30 * this.u : 0;
+    const areaW = (this.w - plusW) / groups.length;
+    groups.forEach((n, g) => {
+      const left = g * (areaW + plusW);
+      const cols = this.bestCols(n, areaW * 0.94, areaH, 1);
+      const size = Math.min((areaW * 0.94) / cols, areaH / Math.ceil(n / cols), 64 * this.u);
+      this.grid(n, cols, left + (areaW - size * cols) / 2, (areaH - size * Math.ceil(n / cols)) / 2, size * cols, size * Math.ceil(n / cols))
+        .forEach((cell, i) => {
+          const image = this.picture(picture.src, cell.x, cell.y, size * 0.92, size * 0.92);
+          if (i < n - crossed) return;
+          image.setAlpha(0.35);
+          this.add.graphics().lineStyle(4 * this.u, INK, 1)
+            .lineBetween(cell.x - size * 0.3, cell.y - size * 0.3, cell.x + size * 0.3, cell.y + size * 0.3);
+        });
+    });
+    if (plusW) this.label(areaW + plusW / 2, areaH / 2, '+', 40 * this.u, plusW);
   }
 
   private drawWorld(): void {
