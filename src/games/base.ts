@@ -9,6 +9,7 @@ export const GOOD = 0x1f9d63;
 export const SUN = 0xffc93c;
 export const BAD = 0xd4142a;
 export const FONT = '"Baloo 2", sans-serif';
+export const ARABIC = '"Scheherazade New", serif';
 
 export interface Target { id: string; x: number; y: number; correct: boolean }
 
@@ -164,6 +165,28 @@ export abstract class BoardScene extends Phaser.Scene {
     }).setOrigin(0.5);
     if (item.width > maxWidth) item.setScale(maxWidth / item.width);
     return item;
+  }
+
+  /** Arabic text, with room for the marks above and below the letters. */
+  protected arabic(x: number, y: number, text: string, size: number, maxWidth: number) {
+    const item = this.add.text(x, y, text, {
+      fontFamily: ARABIC, fontStyle: '700', fontSize: `${Math.round(size)}px`, color: '#17324d',
+      // Phaser takes the line height from this sample, so it needs deep tails and tall marks.
+      testString: 'أَعُخٍجِ', padding: { x: Math.round(size * 0.1), y: Math.round(size * 0.15) },
+    }).setOrigin(0.5);
+    if (item.width > maxWidth) item.setScale(maxWidth / item.width);
+    return item;
+  }
+
+  /** A loudspeaker, for a card that is only a sound. */
+  protected speaker(size: number) {
+    const g = this.add.graphics();
+    const s = size / 2;
+    g.fillStyle(INK, 1).fillPoints([[-0.8, -0.3], [-0.45, -0.3], [0, -0.75], [0, 0.75], [-0.45, 0.3], [-0.8, 0.3]]
+      .map(([x, y]) => ({ x: x * s, y: y * s })) as Phaser.Math.Vector2[], true);
+    g.lineStyle(s * 0.14, INK, 1);
+    for (const r of [0.35, 0.7]) g.beginPath().arc(s * 0.12, 0, s * r, -0.8, 0.8).strokePath();
+    return g;
   }
 
   /** The pattern on the back of a face-down card. */

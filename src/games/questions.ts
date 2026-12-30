@@ -33,8 +33,8 @@ export abstract class QuestionScene extends BoardScene {
   protected abstract show(choice: string | null, right: boolean, streak: number): void;
 
   protected prompt(): void {
-    const { prompt, picture } = this.item;
-    this.host.prompt(prompt[this.host.lang], this.item.hidePicture ? undefined : picture?.src);
+    const { prompt, picture, clip } = this.item;
+    this.host.prompt(prompt[this.host.lang], this.item.hidePicture ? undefined : picture?.src, clip);
   }
 
   /** Stops anything still moving or counting on the current question. */
@@ -50,14 +50,17 @@ export abstract class QuestionScene extends BoardScene {
     const { choices, answer } = this.item;
     const pictures = !!choices[0].picture;
     let cols = choices.length > 3 ? 2 : 1;
+    const letters = !!choices[0].arabic;
+    if (letters) cols = this.bestCols(choices.length, width, height, 1.15);
     if (pictures) cols = this.bestCols(choices.length, width, height, choices[0].picture!.w / choices[0].picture!.h);
     const cells = this.grid(choices.length, cols, left, top, width, height);
 
     choices.forEach((choice, i) => {
       const cell = cells[i];
       const ratio = choice.picture ? choice.picture.w / choice.picture.h : 0;
-      const w = choice.picture ? Math.min(cell.w * 0.86, cell.h * 0.82 * ratio) : Math.min(cell.w * 0.92, 420 * this.u);
-      const h = choice.picture ? w / ratio : Math.min(cell.h * 0.82, 96 * this.u);
+      const box = Math.min(cell.w * 0.9, cell.h * 0.86 * 1.15, 190 * this.u);
+      const w = letters ? box : choice.picture ? Math.min(cell.w * 0.86, cell.h * 0.82 * ratio) : Math.min(cell.w * 0.92, 420 * this.u);
+      const h = letters ? box / 1.15 : choice.picture ? w / ratio : Math.min(cell.h * 0.82, 96 * this.u);
       const faceDown = this.covered && !this.outcome;
       const card = this.card(choice.id, cell.x, cell.y, w, h, {
         fill: faceDown ? SUN : choice.picture ? 0xc3cfdb : 0xffffff,
@@ -73,6 +76,10 @@ export abstract class QuestionScene extends BoardScene {
   /** Picture, words or both on a card. */
   private face(card: Card, choice: Choice, width: number, height: number): void {
     const name = choice.name[this.host.lang];
+    if (choice.arabic) {
+      card.add(this.arabic(0, 0, choice.arabic, height * 0.55, width * 0.9));
+      return;
+    }
     if (!choice.picture) {
       card.add(this.label(0, 0, name, Math.min(height * 0.42, 30 * this.u), width * 0.9));
       return;
@@ -110,7 +117,8 @@ export abstract class QuestionScene extends BoardScene {
       const streak = this.host.right(this.bonus);
       if (!this.missed.has(q.item)) this.host.stamp(q.item);
       this.show(choice, true, streak);
-      this.host.say(q.praise[this.host.lang]);
+      // A recorded question is answered by hearing the recording once more.
+      this.host.say(q.praise[this.host.lang], q.clip);
       this.after(1200, () => this.advance(true, true));
       return;
     }
@@ -118,7 +126,7 @@ export abstract class QuestionScene extends BoardScene {
     const alive = this.host.wrong();
     this.show(choice, false, 0);
     this.jolt();
-    this.host.say(q.reveal[this.host.lang]);
+    this.host.say(q.reveal[this.host.lang], q.clip);
     this.after(2400, () => this.advance(false, alive));
   }
 

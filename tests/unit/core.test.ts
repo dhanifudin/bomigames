@@ -1,7 +1,8 @@
+import { LETTERS, WORDS } from '../../src/themes/hijaiyah/data';
 import { describe, expect, it } from 'vitest';
 import { gamesFor, isGold, missingForGold } from '../../src/core/collection';
 import { pickVoice } from '../../src/core/audio';
-import { addMarks, finishLevel, load, unlocked } from '../../src/core/progress';
+import { addMarks, finishLevel, load, track, unlocked } from '../../src/core/progress';
 import { looksAlike, makeQuestions } from '../../src/core/round';
 import { BANDS, heartsFor, Session, timerFor } from '../../src/core/session';
 import { routes, WORLD_GAMES } from '../../src/themes/ids';
@@ -138,7 +139,7 @@ describe('levels', () => {
   it('has unique game and item names across worlds', () => {
     expect(new Set(GAMES.map((g) => g.id)).size).toBe(GAMES.length);
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
-    for (const item of ITEMS) expect(item.picture.src, item.id).toBeTruthy();
+    for (const item of ITEMS) expect(item.picture?.src ?? item.glyph, item.id).toBeTruthy();
   });
 
   it('builds fair questions for every game, level and age', () => {
@@ -154,10 +155,20 @@ describe('levels', () => {
           }
           if (!game.questions) continue;
           const questions = game.questions(spec);
-          expect(new Set(questions.map((q) => q.item)).size, where).toBe(spec.count);
+          // Two words can start with the same letter; every other game asks about different things.
+          if (game.mechanic === 'arrange') expect(questions, where).toHaveLength(spec.count);
+          else expect(new Set(questions.map((q) => q.item)).size, where).toBe(spec.count);
           for (const q of questions) {
             expect(items.has(q.item), where).toBe(true);
             if (game.kind === 'map') continue;
+            if (q.pieces) {
+              // A word is built from letter tiles, with spare ones on harder levels.
+              const tiles = q.choices.map((c) => c.arabic);
+              expect(q.pieces.join(''), where).toBe(q.answer);
+              for (const piece of q.pieces) expect(tiles, where).toContain(piece);
+              expect(tiles.length, where).toBe(spec.choices + spec.decoys);
+              continue;
+            }
             const ids = q.choices.map((c) => c.id);
             expect(ids.length, where).toBeGreaterThanOrEqual(2);
             expect(ids.length, where).toBeLessThanOrEqual(spec.choices);
@@ -305,12 +316,12 @@ describe('progress', () => {
   });
 
   it.each(['not json', 'null', '5', '{"stamps":"x"}'])('survives damaged data %s', (raw) => {
-    expect(load(memory(raw))).toEqual({ stamps: [], marks: {}, lang: 'id', sound: true, band: null, coins: 0, stars: {} });
+    expect(load(memory(raw))).toEqual({ stamps: [], marks: {}, lang: 'id', sound: true, band: null, stage: null, coins: 0, stars: {} });
   });
 
   it('keeps stamps from the first version', () => {
     const old = memory('{"stamps":["id","jp"],"lang":"en","sound":false}');
-    expect(load(old)).toEqual({ stamps: ['id', 'jp'], marks: {}, lang: 'en', sound: false, band: null, coins: 0, stars: {} });
+    expect(load(old)).toEqual({ stamps: ['id', 'jp'], marks: {}, lang: 'en', sound: false, band: null, stage: null, coins: 0, stars: {} });
   });
 
   it('unlocks the next level and keeps the best stars', () => {
@@ -361,5 +372,50 @@ describe('collection', () => {
     expect(isGold(noReading, 'br', '4-5')).toBe(true);
     expect(isGold(noReading, 'br', '8-10')).toBe(false);
     expect(missingForGold(noReading, 'id', '6-7').map((g) => g.id)).toEqual(['flag-painter', 'capital-quiz', 'capital-rocket']);
+  });
+});
+
+describe('hijaiyah', () => {
+  const study = GAMES.filter((g) => g.stages);
+
+  it('has 28 letters, split over the three groups', () => {
+    expect(new Set(LETTERS.map((l) => l.char)).size).toBe(28);
+    expect([1, 2, 3].map((t) => LETTERS.filter((l) => l.tier === t).length)).toEqual([10, 9, 9]);
+  });
+
+  it('builds fair questions for every stage and level, without ages or timers', () => {
+    for (const game of study) {
+      for (const stage of game.stages!) {
+        for (let level = 1; level <= LEVEL_COUNT; level++) {
+          const spec = levelSpec(game, level, '8-10', stage);
+          expect(spec, game.id).toEqual(levelSpec(game, level, '4-5', stage));
+          expect(spec.seconds).toBe(0);
+          const where = `${game.id} stage ${stage} level ${level}`;
+          if (game.pairs) {
+            expect(new Set(game.pairs(spec).map((p) => p.id)).size, where).toBe(spec.count);
+            continue;
+          }
+          const questions = game.questions!(spec);
+          expect(questions, where).toHaveLength(spec.count);
+          for (const q of questions) {
+            if (q.pieces) continue;
+            expect(q.choices.filter((c) => c.id === q.answer), where).toHaveLength(1);
+            expect(new Set(q.choices.map((c) => c.arabic)).size, where).toBe(q.choices.length);
+            expect(q.choices.length, where).toBeGreaterThanOrEqual(2);
+          }
+        }
+      }
+    }
+  });
+
+  it('only builds words from letters that are taught', () => {
+    const chars = new Set(LETTERS.map((l) => l.char));
+    for (const word of WORDS) for (const c of word.text) expect(chars.has(c), word.text).toBe(true);
+  });
+
+  it('keeps each stage its own stars', () => {
+    const game = study[0];
+    expect([1, 2].map((s) => track(game, s))).toEqual([`${game.id}.s1`, `${game.id}.s2`]);
+    expect(track(GAMES[0], 2)).toBe(GAMES[0].id);
   });
 });

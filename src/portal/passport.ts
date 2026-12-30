@@ -40,7 +40,7 @@ export function stamp(item: Item, lang: Lang, onClick: () => void, fresh?: strin
     return mark;
   }));
   if (gold) node.append(el('span', { class: 'crown', 'aria-hidden': 'true' }, '👑'));
-  node.append(el('img', { src: item.picture.src, alt: '' }), el('span', {}, item.name[lang]), row);
+  node.append(item.picture ? el('img', { src: item.picture.src, alt: '' }) : el('span', { class: 'glyph', lang: 'ar' }, item.glyph!), el('span', {}, item.name[lang]), row);
   return node;
 }
 

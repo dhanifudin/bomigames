@@ -3,7 +3,7 @@ import type { Text } from '../core/i18n';
 import type { Band } from '../core/session';
 import type { LevelSpec } from './levels';
 
-export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess';
+export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange';
 
 export interface Game {
   /** Unique across worlds; stars are saved under it. */
@@ -12,6 +12,8 @@ export interface Game {
   kind?: 'capital' | 'map';
   title: Text;
   blurb: Text;
+  /** Set for games chosen by stage of study rather than by age. */
+  stages?: number[];
   /** Youngest age band that can play; some games need reading. */
   from: Band;
   color: string;
@@ -27,13 +29,19 @@ export interface Item {
   id: string;
   group: string;
   name: Text;
-  picture: Pic;
+  picture?: Pic;
+  /** Shown in place of a picture. */
+  glyph?: string;
   /** A sentence about it, such as its capital or home. */
   about: Text;
   fact: Text;
 }
 
+export interface Stage { id: number; title: Text; about: Text }
+
 export interface World {
+  /** A world with stages asks for one instead of an age. */
+  stages?: Stage[];
   id: string;
   title: Text;
   color: string;

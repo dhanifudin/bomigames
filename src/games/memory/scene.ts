@@ -1,5 +1,5 @@
 import type { Pair } from '../../core/question';
-import { chime } from '../../core/audio';
+import { chime, playClip } from '../../core/audio';
 import { UI } from '../../core/i18n';
 import { shuffle } from '../../core/random';
 import { BoardScene, SUN } from '../base';
@@ -23,12 +23,12 @@ export default class Memory extends BoardScene {
     this.pairs = host.game.pairs!(host.spec);
     this.tiles = shuffle(this.pairs.flatMap((pair): Tile[] => [
       { pair, kind: 'picture', state: 'down' },
-      { pair, kind: host.spec.names ? 'name' : 'picture', state: 'down' },
+      { pair, kind: host.spec.names || pair.faces ? 'name' : 'picture', state: 'down' },
     ]));
   }
 
   preload(): void {
-    this.loadPics(this.pairs.map((p) => p.picture));
+    this.loadPics(this.pairs.flatMap((p) => (p.picture ? [p.picture] : [])));
   }
 
   create(): void {
@@ -54,14 +54,17 @@ export default class Memory extends BoardScene {
       const height = width / 1.33;
       const down = tile.state === 'down' && !this.previewing;
       const card = this.card(`${i}`, cell.x, cell.y, width, height, {
-        fill: down ? SUN : tile.kind === 'picture' ? 0xc3cfdb : 0xffffff,
+        fill: down ? SUN : tile.kind === 'picture' && !tile.pair.faces ? 0xc3cfdb : 0xffffff,
         correct: false,
         onTap: down ? () => this.flip(i) : undefined,
       });
       if (down) {
         this.cardBack(card, height);
+      } else if (tile.pair.faces) {
+        const face = tile.pair.faces[tile.kind === 'picture' ? 0 : 1];
+        card.add(face.arabic ? this.arabic(0, 0, face.arabic, height * 0.48, width * 0.9) : this.speaker(height * 0.6));
       } else if (tile.kind === 'picture') {
-        card.add(this.picture(tile.pair.picture.src, 0, 0, width * 0.86, height * 0.86));
+        card.add(this.picture(tile.pair.picture!.src, 0, 0, width * 0.86, height * 0.86));
       } else {
         card.add(this.label(0, 0, tile.pair.name[this.host.lang], height * 0.24, width * 0.86));
       }
@@ -102,7 +105,8 @@ export default class Memory extends BoardScene {
     this.open.push(i);
     const knownBefore = new Set(this.seen);
     this.seen.add(i);
-    chime('flip');
+    if (tile.pair.clip) playClip(tile.pair.clip);
+    else chime('flip');
     this.redraw();
     if (this.open.length < 2) return;
 
@@ -116,7 +120,7 @@ export default class Memory extends BoardScene {
       const streak = this.host.right();
       this.redraw();
       this.celebrate(this.w / 2, this.h / 2, streak);
-      this.host.say(a.pair.name[this.host.lang]);
+      this.host.say(a.pair.name[this.host.lang], a.pair.clip);
       this.host.stamp(a.pair.id);
       const solved = this.tiles.every((t) => t.state === 'done');
       if (solved || (this.host.spec.tries && !this.triesLeft)) this.after(1400, () => this.host.finish());

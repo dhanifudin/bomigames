@@ -7,6 +7,8 @@ export interface Choice {
   /** Shown as the text of the card when there is no picture. */
   name: Text;
   picture?: Pic;
+  /** Arabic text drawn large on the card. */
+  arabic?: string;
   /** Also write the name under the picture. */
   caption?: boolean;
 }
@@ -20,6 +22,12 @@ export interface Question {
   prompt: Text;
   /** Shown with the prompt. */
   picture?: Pic;
+  /** Arabic text shown with the prompt, or the word to build. */
+  arabic?: string;
+  /** Recording played as the question. */
+  clip?: string;
+  /** Letters to tap in order, for a building game. */
+  pieces?: string[];
   answer: string;
   choices: Choice[];
   /** The prompt is shown without the picture. */
@@ -35,4 +43,14 @@ export interface Question {
 }
 
 /** A thing to pair up in a memory game. */
-export interface Pair { id: string; name: Text; picture: Pic }
+export interface Pair {
+  id: string;
+  name: Text;
+  picture?: Pic;
+  /** The two cards, when they differ from a picture and a name. */
+  faces?: [Face, Face];
+  /** Played when either card is turned. */
+  clip?: string;
+}
+
+export interface Face { arabic?: string; sound?: boolean }

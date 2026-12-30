@@ -1,11 +1,12 @@
 import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
+import '@fontsource/scheherazade-new/arabic-700.css';
 import './style.css';
 import { unlockOnFirstTap } from './core/audio';
 import { UI } from './core/i18n';
 import { registerOffline } from './core/offline';
-import { load, save, unlocked } from './core/progress';
+import { load, save, track, unlocked } from './core/progress';
 import { button, el } from './portal/dom';
 import { home } from './portal/home';
 import { passport } from './portal/passport';
@@ -28,12 +29,14 @@ function render(): void {
   // /world/<id>, /game/<id>, /play/<id>/<level>
   const [, route, id, number] = location.pathname.split('/');
   const found = findGame(id);
-  const game = found && data.band && canPlay(found, data.band) ? found : undefined;
+  // Study games need a chosen stage that they cover; the others need an age.
+  const open = found && (found.stages ? found.stages.includes(data.stage!) : data.band && canPlay(found, data.band));
+  const game = open ? found : undefined;
   const level = Number(number);
   if (route === 'play' && game && Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT
-    && unlocked(data.stars, game.id, level)) {
+    && unlocked(data.stars, track(game, data.stage), level)) {
     // A game has the whole screen; its own back button leads to the level map.
-    const view = play(game, level, data.band!, lang);
+    const view = play(game, level, data.band ?? '6-7', lang, game.stages ? data.stage! : 0);
     dispose = view.dispose;
     app.replaceChildren(view.node);
     scrollTo(0, 0);

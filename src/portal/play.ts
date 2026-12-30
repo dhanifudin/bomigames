@@ -1,6 +1,6 @@
-import { chime, hush, speak } from '../core/audio';
+import { chime, hush, playClip, speak } from '../core/audio';
 import { TWISTS, UI, type Lang } from '../core/i18n';
-import { addMarks, finishLevel, load } from '../core/progress';
+import { addMarks, finishLevel, load, track } from '../core/progress';
 import { isGold } from '../core/collection';
 import { heartsFor, Session, type Band } from '../core/session';
 import type { GameHost } from '../games/types';
@@ -19,9 +19,10 @@ const SCENES = {
   catch: () => import('../games/catch/scene'),
   fly: () => import('../games/fly/scene'),
   guess: () => import('../games/guess/scene'),
+  arrange: () => import('../games/arrange/scene'),
 };
 
-export function play(game: Game, level: number, band: Band, lang: Lang): { node: HTMLElement; dispose(): void } {
+export function play(game: Game, level: number, band: Band, lang: Lang, stage: number): { node: HTMLElement; dispose(): void } {
   const node = el('main', { class: 'play' });
   let cleanUp = () => {};
   let disposed = false;
@@ -34,8 +35,8 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
 
   const start = async () => {
     cleanUp();
-    const spec: LevelSpec = levelSpec(game, level, band);
-    const session = new Session(heartsFor(band, level), spec.count);
+    const spec: LevelSpec = levelSpec(game, level, band, stage);
+    const session = new Session(heartsFor(game.stages ? '6-7' : band, level), spec.count);
     const earned: string[] = [];
     const goldBefore = goldCodes();
     let over = false;
@@ -53,7 +54,8 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
     const text = el('h1', { class: 'ask' }, UI.loading[lang]);
     const picture = el('img', { alt: '', hidden: '' });
     let spoken = '';
-    const hear = button('hear', '', () => speak(spoken, lang));
+    let recorded: string | undefined;
+    const hear = button('hear', '', () => (recorded ? playClip(recorded) : speak(spoken, lang)));
     hear.setAttribute('aria-label', UI.hear[lang]);
     hear.append(icon(SPEAKER));
     const board = el('div', { class: 'board' });
@@ -84,6 +86,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
         import('phaser'),
         SCENES[game.mechanic]().then((m) => m.default),
         document.fonts.load('700 24px "Baloo 2"'),
+        ...(game.stages ? [document.fonts.load('700 48px "Scheherazade New"', 'بَ')] : []),
       ]);
       if (disposed || !board.isConnected) return;
 
@@ -91,14 +94,16 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
       const size = () => [Math.max(1, Math.round(board.clientWidth * dpr)), Math.max(1, Math.round(board.clientHeight * dpr))];
       const host: GameHost = {
         lang, band, game, spec,
-        prompt(message, image) {
+        prompt(message, image, clip) {
           spoken = message;
+          recorded = clip;
           text.textContent = message;
           picture.hidden = !image;
           if (image) picture.src = image;
-          speak(message, lang);
+          if (clip) playClip(clip);
+          else speak(message, lang);
         },
-        say: (message) => speak(message, lang),
+        say: (message, clip) => (clip ? playClip(clip) : speak(message, lang)),
         right(bonus) {
           session.right(bonus);
           refresh();
@@ -155,7 +160,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
 
   const finish = (session: Session, earned: string[], newGold: string[]) => {
     cleanUp();
-    finishLevel(`${game.id}:${level}`, session.stars, session.coins);
+    finishLevel(`${track(game, stage)}:${level}`, session.stars, session.coins);
     const won = session.won;
     chime(won ? 'win' : 'lose');
     const title = won ? UI.wellDone[lang] : (session.dead ? UI.outOfHearts : UI.outOfTries)[lang];
@@ -190,7 +195,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
 
   /** Says what is new on this level and waits for the player. */
   const intro = () => {
-    const { twist } = levelSpec(game, level, band);
+    const { twist } = levelSpec(game, level, band, stage);
     if (!twist) return void start();
     const { icon: sign, text } = TWISTS[twist];
     const back = el('a', { class: 'tool up', href: `/game/${game.id}`, 'aria-label': UI.map[lang] });

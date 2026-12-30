@@ -4,14 +4,14 @@ type Point = { x: number; y: number };
 type Band = '4-5' | '6-7' | '8-10';
 
 /** Opens the site as a player of a given age who has passed the earlier levels. */
-async function open(page: Page, path: string, { band = '4-5' as Band | null, passed = 0, marks = {} as Record<string, string[]> } = {}) {
+async function open(page: Page, path: string, { band = '4-5' as Band | null, passed = 0, marks = {} as Record<string, string[]>, stage = null as number | null } = {}) {
   // Levels already passed belong to the game named in the address.
   const game = path.split('/')[2];
-  const stars = Object.fromEntries(Array.from({ length: passed }, (_, i) => [`${game}:${i + 1}`, 1]));
+  const stars = Object.fromEntries(Array.from({ length: passed }, (_, i) => [`${stage ? `${game}.s${stage}` : game}:${i + 1}`, 1]));
   await page.addInitScript((save) => {
     localStorage.setItem('bomi-e2e', '1');
     if (!localStorage.getItem('bomigames.v1')) localStorage.setItem('bomigames.v1', save);
-  }, JSON.stringify({ stamps: Object.keys(marks), marks, lang: 'id', sound: true, band, coins: 0, stars }));
+  }, JSON.stringify({ stamps: Object.keys(marks), marks, lang: 'id', sound: true, band, stage, coins: 0, stars }));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -421,4 +421,32 @@ test('leaving a game removes its canvas', async ({ page }) => {
   await page.locator('.home-link').click();
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+for (const [game, stage] of [
+  ['hijaiyah-match', 1], ['hijaiyah-match', 2], ['hijaiyah-match', 3], ['hijaiyah-memory', 1], ['hijaiyah-memory', 2], ['hijaiyah-memory', 3],
+  ['hijaiyah-catch', 1], ['hijaiyah-catch', 2], ['hijaiyah-fly', 1], ['hijaiyah-fly', 2], ['hijaiyah-arrange', 3],
+] as const) {
+  for (const level of [1, 8]) {
+    test(`${game} stage ${stage} level ${level} can be won without choosing an age`, async ({ page }) => {
+      const errors = await open(page, `/play/${game}/${level}`, { band: null, stage, passed: level - 1 });
+      await play(page);
+      await expect(page.locator('.result.won')).toBeVisible();
+      const data = await saved(page);
+      expect(data.stars[`${game}.s${stage}:${level}`]).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
+test('hijaiyah asks for a stage instead of an age, and remembers it', async ({ page }) => {
+  await open(page, '/world/hijaiyah', { band: null });
+  await expect(page.locator('.age-pick')).toHaveCount(0);
+  await page.locator('.stage-pick[data-stage="3"]').click();
+  await expect(page.locator('[data-game="hijaiyah-arrange"]')).toBeVisible();
+  await expect(page.locator('[data-game="hijaiyah-catch"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.tool.stage')).toContainText('Jilid 3');
+  await page.locator('.tool.stage').click();
+  await expect(page.locator('.stage-pick')).toHaveCount(3);
 });

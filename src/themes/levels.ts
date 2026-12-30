@@ -6,13 +6,15 @@ import type { Game } from './types';
 export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
-  | 'voice' | 'neighbours' | 'backwards'
+  | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
 
 export interface LevelSpec {
   level: number;
+  /** Stage of study, for games chosen by stage; otherwise 0. */
+  stage: number;
   twist?: Twist;
   /** Questions, memory pairs or flags to paint. */
   count: number;
@@ -159,12 +161,30 @@ const FLY: (Twist | undefined)[] = [undefined, 'more', 'new', 'clouds', 'faster'
 const PAINT: (Twist | undefined)[] = [undefined, 'colours', 'new', 'model', 'stripes', 'manyColours', 'memory', 'boss'];
 const MAP: (Twist | undefined)[] = [undefined, 'litThree', 'litAll', 'unlit', 'noFlag', 'small', 'world', 'boss'];
 
-export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, band: Band): LevelSpec {
+/** Building a word: letters in it, spare letters and seconds the word stays up. */
+const BUILD: { twist?: Twist; letters: number; count: number; decoys: number; peek: number }[] = [
+  { letters: 2, count: 3, decoys: 0, peek: Infinity },
+  { twist: 'threeLetters', letters: 3, count: 4, decoys: 0, peek: Infinity },
+  { twist: 'spare', letters: 3, count: 4, decoys: 1, peek: Infinity },
+  { twist: 'more', letters: 3, count: 5, decoys: 2, peek: Infinity },
+  { twist: 'peekWord', letters: 3, count: 5, decoys: 2, peek: 5 },
+  { twist: 'fourLetters', letters: 4, count: 5, decoys: 2, peek: 5 },
+  { twist: 'memory', letters: 4, count: 6, decoys: 2, peek: 4 },
+  { twist: 'boss', letters: 4, count: 6, decoys: 3, peek: 3 },
+];
+
+export function levelSpec(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, age: Band, stage = game.stages?.[0] ?? 0): LevelSpec {
+  // Study stages are not split by age: everyone gets the same middle numbers and no timer.
+  if (game.stages) return { ...aged({ ...game, stages: undefined }, level, '6-7'), stage, seconds: 0, tricky: false };
+  return aged(game, level, age);
+}
+
+function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, band: Band): LevelSpec {
   const i = level - 1;
   const look = LOOK[band];
   const boss = level === LEVEL_COUNT;
   const spec: LevelSpec = {
-    level, boss, count: QUESTIONS[band][i], choices: CARDS[band][i],
+    level, stage: 0, boss, count: QUESTIONS[band][i], choices: CARDS[band][i],
     tier: level <= 2 ? 1 : level <= 5 ? 2 : 3,
     lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
     names: false, hideAfter: 0, shuffles: 0, drift: false, reverse: false, preview: 0, missSwap: false, tries: 0,
@@ -182,6 +202,10 @@ export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, 
       preview: level <= 2 ? look.preview[i] : 0, missSwap: level >= 6,
       tries: level >= 7 ? Math.ceil(count * look.tries) : 0, seconds: 0,
     };
+  }
+  if (game.mechanic === 'arrange') {
+    const { twist, letters, count, decoys, peek } = BUILD[i];
+    return { ...spec, twist, choices: letters, count, decoys, peek, seconds: 0 };
   }
   if (game.mechanic === 'painter') {
     return {

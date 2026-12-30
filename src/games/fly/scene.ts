@@ -81,6 +81,8 @@ export default class Fly extends QuestionScene {
       const name = choice.name[this.host.lang];
       if (this.blind && !this.outcome) {
         this.cardBack(card, height * 0.7);
+      } else if (choice.arabic) {
+        card.add(this.arabic(0, 0, choice.arabic, Math.min(height * 0.6, width * 0.6), width * 0.9));
       } else if (choice.picture) {
         card.add(this.picture(choice.picture.src, 0, -height * 0.12, width * 0.82, height * 0.58));
         card.add(this.label(0, height * 0.33, name, Math.min(20 * this.u, height * 0.18), width * 0.92));

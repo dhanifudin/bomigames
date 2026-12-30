@@ -7,6 +7,7 @@ export const LEVEL_COUNT = 8;
 export const WORLD_GAMES: Record<string, string[]> = {
   countries: ['flag-match', 'flag-memory', 'flag-painter', 'map-explorer', 'capital-quiz', 'flag-catch', 'capital-rocket'],
   animals: ['animal-match', 'animal-memory', 'animal-guess', 'animal-catch', 'animal-fly'],
+  hijaiyah: ['hijaiyah-match', 'hijaiyah-memory', 'hijaiyah-catch', 'hijaiyah-fly', 'hijaiyah-arrange'],
 };
 
 /** Every address apart from the front page, without the leading slash. */

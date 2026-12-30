@@ -57,8 +57,8 @@ export default class Catch extends QuestionScene {
   }
 
   private get size() {
-    const picture = this.item.choices[0].picture;
-    const ratio = picture ? picture.w / picture.h : 2;
+    const { picture, arabic } = this.item.choices[0];
+    const ratio = picture ? picture.w / picture.h : arabic ? 1.15 : 2;
     const width = Math.min(this.w / LANES * 0.9, this.h * 0.28 * ratio, 170 * this.u);
     return { width, height: width / ratio };
   }
@@ -88,7 +88,8 @@ export default class Catch extends QuestionScene {
     const card = this.card('reveal', this.w / 2, this.h * 0.4, width, height);
     const name = choice.name[this.host.lang];
     if (choice.picture) card.add(this.picture(choice.picture.src, 0, -height * 0.1, width * 0.86, height * 0.66));
-    card.add(this.label(0, choice.picture ? height * 0.36 : 0, name, 30 * this.u, width * 0.9));
+    if (choice.arabic) card.add(this.arabic(0, -height * 0.12, choice.arabic, height * 0.4, width * 0.9));
+    card.add(this.label(0, choice.picture || choice.arabic ? height * 0.36 : 0, name, 30 * this.u, width * 0.9));
     this.glow(card);
   }
 
@@ -97,7 +98,8 @@ export default class Catch extends QuestionScene {
     const { picture, name } = thing.choice;
     if (thing.choice === STONE) return this.stone(thing, height * 0.45);
     const card = this.card(thing.choice.id, thing.x * this.w, thing.y * this.h, width, height, { fill: picture ? 0xc3cfdb : 0xffffff });
-    card.add(picture
+    const { arabic } = thing.choice;
+    card.add(arabic ? this.arabic(0, 0, arabic, height * 0.55, width * 0.9) : picture
       ? this.picture(picture.src, 0, 0, width * 0.84, height * 0.84)
       : this.label(0, 0, name[this.host.lang], height * 0.4, width * 0.9));
     return card;

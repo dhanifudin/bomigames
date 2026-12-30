@@ -72,7 +72,37 @@ export function speak(text: string, lang: Lang): void {
   }
 }
 
+/** Recordings, fetched once. */
+const clips = new Map<string, Promise<AudioBuffer>>();
+let playing: AudioBufferSourceNode | undefined;
+let wanted = '';
+
+/** Plays a recording through the same audio the first tap opened. */
+export function playClip(url: string): void {
+  if (!unlocked || !load().sound || !('AudioContext' in globalThis)) return;
+  const audio = ctx ??= new AudioContext();
+  void audio.resume();
+  hush();
+  wanted = url;
+  let clip = clips.get(url);
+  if (!clip) {
+    clip = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url)))).then((b) => audio.decodeAudioData(b));
+    clips.set(url, clip);
+  }
+  clip.then((buffer) => {
+    // A newer request may have arrived while this one was loading.
+    if (wanted !== url) return;
+    playing = audio.createBufferSource();
+    playing.buffer = buffer;
+    playing.connect(audio.destination);
+    playing.start();
+  }).catch(() => clips.delete(url));
+}
+
 export function hush(): void {
+  wanted = '';
+  playing?.stop();
+  playing = undefined;
   clearTimeout(waiting);
   if (canSpeak()) speechSynthesis.cancel();
 }
