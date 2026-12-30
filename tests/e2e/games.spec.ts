@@ -78,10 +78,11 @@ for (const [game, band] of [
   ['flag-catch', '4-5'], ['capital-rocket', '6-7'],
   ['math-count', '4-5'], ['math-sum', '4-5'], ['math-memory', '6-7'], ['math-catch', '4-5'], ['math-fly', '6-7'],
   ['space-match', '4-5'], ['space-memory', '6-7'], ['space-guess', '4-5'], ['space-order', '6-7'], ['space-fly', '4-5'],
+  ['logic-next', '4-5'], ['logic-next', '8-10'], ['logic-odd', '6-7'], ['logic-balance', '8-10'], ['logic-mirror', '4-5'], ['logic-line', '8-10'],
   ['animal-match', '4-5'], ['animal-memory', '4-5'], ['animal-catch', '4-5'], ['animal-fly', '4-5'], ['animal-guess', '4-5'],
 ] as const) {
   for (const level of [1, 8]) {
-    test(`${game} level ${level} can be won and is saved`, async ({ page }) => {
+    test(`${game} level ${level} can be won and is saved (${band})`, async ({ page }) => {
       const errors = await open(page, `/play/${game}/${level}`, { band, passed: level - 1 });
       await play(page);
       await expect(page.locator('.result.won')).toBeVisible();

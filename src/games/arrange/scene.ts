@@ -65,18 +65,23 @@ export default class Arrange extends QuestionScene {
   }
 
   draw(): void {
-    const { pieces, choices, arabic } = this.item;
+    const { pieces, choices, arabic, board } = this.item;
     const planets = !arabic;
+    // Picture clues need more room than a word or the Sun.
+    const clues = board?.image;
     const missed = this.outcome && !this.outcome.right;
-    const wordH = this.h * 0.24;
+    const wordH = this.h * (clues ? 0.34 : 0.24);
     const of = (piece: string) => choices.find((c) => pieceOf(c) === piece)!;
     if (planets) {
       // The order is for the child to know. It is shown only after a mistake.
       if (missed) {
         const step = Math.min(this.w * 0.94 / pieces!.length, wordH * 0.8, 90 * this.u);
         pieces!.forEach((piece, i) => this.picture(of(piece).picture!.src, this.w / 2 + (i - (pieces!.length - 1) / 2) * step, wordH / 2, step * 0.9, step * 0.9));
+      } else if (clues) {
+        this.picture(clues.src, this.w / 2, wordH / 2, this.w * 0.97, wordH * 0.96);
       } else {
-        // The Sun marks the end to count from.
+        // The Sun or a flag marks the end to count from.
+        // Counting backwards starts at the other end.
         const x = this.host.spec.reverse ? this.w - wordH * 0.6 : wordH * 0.6;
         this.picture(this.item.board!.picture!.src, x, wordH / 2, wordH * 0.85, wordH * 0.85);
       }
@@ -88,18 +93,18 @@ export default class Arrange extends QuestionScene {
     }
 
     // Words fill from the right, the way they are read.
-    const slot = Math.min(this.w * (planets ? 0.96 : 0.9) / pieces!.length, this.h * 0.24, 110 * this.u);
+    const slot = Math.min(this.w * (planets ? 0.96 : 0.9) / pieces!.length, this.h * (clues ? 0.17 : 0.24), 110 * this.u);
     const left = (this.w - slot * pieces!.length) / 2;
     pieces!.forEach((piece, i) => {
       const x = left + slot * (planets ? i : pieces!.length - 1 - i) + slot / 2;
       const filled = i < this.placed || !!this.outcome;
-      const card = this.card(`slot-${i}`, x, this.h * 0.4, slot * 0.86, slot * 0.86, { fill: filled ? WHITE : 0xe3e8ef });
+      const card = this.card(`slot-${i}`, x, this.h * (clues ? 0.45 : 0.4), slot * 0.86, slot * 0.86, { fill: filled ? WHITE : 0xe3e8ef });
       if (filled && planets) card.add(this.picture(of(piece).picture!.src, 0, 0, slot * 0.7, slot * 0.7));
       else if (filled) card.add(this.arabic(0, 0, piece, slot * 0.45, slot * 0.7));
       else if (i === this.placed) card.add(this.add.circle(0, slot * 0.28, 5 * this.u, INK));
     });
 
-    const top = this.h * 0.54;
+    const top = this.h * (clues ? 0.56 : 0.54);
     const cols = this.bestCols(choices.length, this.w, this.h - top, 1);
     const cells = this.grid(choices.length, cols, 0, top, this.w, this.h - top);
     choices.forEach((choice, i) => {

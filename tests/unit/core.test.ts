@@ -1,3 +1,5 @@
+import { shuffle } from '../../src/core/random';
+import { digits, holds, lineClues, lopsided, numberPattern, oddOne, orders, shapeKey, turned } from '../../src/themes/logic/rules';
 import { PLANETS } from '../../src/themes/space/data';
 import { answerOf, makeSums, written, wrongNumbers } from '../../src/themes/math/sums';
 import { existsSync } from 'node:fs';
@@ -163,7 +165,8 @@ describe('levels', () => {
           // Two words can start with the same letter; every other game asks about different things.
           if (game.mechanic === 'arrange' || game.id.startsWith('math')) expect(questions, where).toHaveLength(spec.count);
           // Space has only ten things to ask about, and an order question is about several of them.
-          else if (game.kind === 'order') expect(questions, where).toHaveLength(spec.count);
+          // Puzzles are made up afresh, so the same skill is asked again and again.
+          else if (game.kind === 'order' || game.id.startsWith('logic')) expect(questions, where).toHaveLength(spec.count);
           else if (game.id.startsWith('space')) expect(new Set(questions.map((q) => q.item)).size, where).toBe(Math.min(spec.count, questions.length));
           else expect(new Set(questions.map((q) => q.item)).size, where).toBe(spec.count);
           for (const q of questions) {
@@ -172,6 +175,7 @@ describe('levels', () => {
             if (q.pieces) {
               // A word is built from letter tiles, with spare ones on harder levels.
               const tiles = q.choices.map((c) => c.arabic ?? c.id);
+              if (game.id.startsWith('logic')) expect(new Set(tiles).size, where).toBe(tiles.length);
               expect(q.pieces.join(''), where).toBe(q.answer);
               for (const piece of q.pieces) expect(tiles, where).toContain(piece);
               expect(tiles.length, where).toBe(spec.choices + spec.decoys);
@@ -186,7 +190,7 @@ describe('levels', () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it('never gets easier from one level to the next', () => {
     for (const game of GAMES) {
@@ -488,6 +492,67 @@ describe('planets', () => {
           expect(places).toHaveLength(spec.choices);
         }
       }
+    }
+  });
+});
+
+describe('puzzles', () => {
+  it('has one order only for every set of line clues', () => {
+    for (let i = 0; i < 200; i++) {
+      for (const n of [2, 3, 4, 5]) {
+        const order = shuffle(Array.from({ length: n }, (_, k) => k));
+        for (const hard of [false, true]) {
+          const clues = lineClues(order, hard);
+          expect(orders(n).filter((o) => clues.every((c) => holds(c, o)))).toEqual([order]);
+        }
+      }
+    }
+  });
+
+  it('has one intruder only', () => {
+    for (const band of BANDS) {
+      for (const tier of [1, 2, 3] as const) {
+        for (let i = 0; i < 200; i++) {
+          const { things, answer, why, with: k } = oddOne(band, tier, 4);
+          const value = (x: unknown): string | number => {
+            const n = x as number;
+            const f = x as { shape: string; color: string };
+            if (why === 'color') return f.color;
+            if (why === 'shape') return f.shape;
+            if (why === 'count') return n;
+            if (why === 'even') return n % 2;
+            if (why === 'times') return Number(n % k! === 0);
+            return digits(n);
+          };
+          const all = (things as unknown[]).map(value);
+          expect(all.filter((v) => v === all[answer]), `${band} ${tier} ${why} ${JSON.stringify(things)}`).toHaveLength(1);
+          expect(new Set(all.filter((_, j) => j !== answer)).size).toBe(1);
+        }
+      }
+    }
+  });
+
+  it('continues number patterns by their rule', () => {
+    for (let i = 0; i < 100; i++) {
+      for (const band of ['6-7', '8-10'] as const) {
+        for (const tier of [1, 2, 3] as const) {
+          const { cells, next } = numberPattern(band, tier);
+          const all = [...cells, next];
+          expect(Math.min(...all), `${band} ${tier} ${all}`).toBeGreaterThanOrEqual(0);
+          if (band === '6-7') expect(new Set(all.slice(1).map((n, j) => n - all[j])).size, `${all}`).toBe(1);
+          else if (tier === 1) expect(all.slice(1).every((n, j) => n === all[j] * 2)).toBe(true);
+          else if (tier === 2) expect(next - cells[4]).toBe(cells[4] - cells[2]);
+          else expect(next - cells[4]).toBe((cells[1] - cells[0]) * 5);
+        }
+      }
+    }
+  });
+
+  it('draws keys that only one turn can make', () => {
+    for (let i = 0; i < 100; i++) {
+      const cells = lopsided(4 + (i % 3));
+      const views = [0, 1, 2, 3].flatMap((q) => [shapeKey(turned(cells, q)), shapeKey(turned(cells, q, true))]);
+      expect(new Set(views).size).toBe(8);
     }
   });
 });

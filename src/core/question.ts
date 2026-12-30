@@ -31,7 +31,7 @@ export interface Question {
   /** Recording played as the question. */
   clip?: string;
   /** Drawn above the answers: groups of one picture, some crossed out, and a sum. */
-  board?: { groups?: number[]; crossed?: number; picture?: Pic; text?: string };
+  board?: { groups?: number[]; crossed?: number; picture?: Pic; text?: string; image?: Pic };
   /** Letters to tap in order, for a building game. */
   pieces?: string[];
   answer: string;

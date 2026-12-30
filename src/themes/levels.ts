@@ -7,7 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
-  | 'orderMore' | 'orderNoNames' | 'orderBack'
+  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -186,6 +186,10 @@ const ORDER: Record<Band, number[]> = {
 const ORDER_TWIST: (Twist | undefined)[] = [undefined, 'orderMore', 'new', 'orderNoNames', 'orderMore', 'new', 'orderMore', 'boss'];
 const ORDER_COUNT = [3, 3, 3, 4, 4, 4, 5, 5];
 
+/** Lining up by size or from clues. */
+const LINE = [2, 3, 3, 4, 4, 5, 5, 5];
+const LINE_TWIST: (Twist | undefined)[] = [undefined, 'lineMore', 'new', 'lineMore', 'lineBack', 'lineMore', 'lineBack', 'boss'];
+
 export function levelSpec(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, age: Band, stage = game.stages?.[0] ?? 0): LevelSpec {
   // Study stages are not split by age: everyone gets the same middle numbers and no timer.
   if (game.stages) return { ...aged({ ...game, stages: undefined }, level, '6-7'), stage, seconds: 0, tricky: false };
@@ -225,6 +229,9 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       names: band !== '4-5' && level <= 3,
       choices: ORDER[band][i], count: ORDER_COUNT[i], seconds: 0,
     };
+  }
+  if (game.kind === 'line') {
+    return { ...spec, twist: LINE_TWIST[i], choices: LINE[i], count: ORDER_COUNT[i], reverse: level === 5 || level === 7, seconds: 0 };
   }
   if (game.mechanic === 'arrange') {
     const { twist, letters, count, decoys, peek } = BUILD[i];
@@ -270,6 +277,14 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       world: level >= 7,
       // Finding a place takes longer than picking a card.
       seconds: spec.seconds && spec.seconds + 5,
+    };
+  }
+  // Finding the odd one needs at least two that agree, and time to think.
+  if (game.kind === 'odd') {
+    const hidden = level === 5 || level >= 7;
+    return {
+      ...spec, twist: TAP[i], choices: Math.min(CARDS[band][i] + 2, 6), lookalikes: similar, seconds: 0,
+      hideAfter: hidden ? look.hide : 0, drift: level === 6, shuffles: level >= 7 ? look.swaps + (boss ? 1 : 0) : 0,
     };
   }
   const reverse = game.kind === 'capital' && level === 5;

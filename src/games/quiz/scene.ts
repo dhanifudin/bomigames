@@ -101,10 +101,18 @@ export default class Quiz extends QuestionScene {
     if (this.onMap) return this.drawWorld();
     const picture = this.item.hidePicture ? undefined : this.item.picture;
     const { arabic, board } = this.item;
+    // On a phone held sideways a puzzle picture goes beside the answers, where it can be tall.
+    if (board?.image && this.w > this.h * 1.3) {
+      const room = this.w * 0.52;
+      this.picture(board.image.src, room / 2, this.h / 2, room * 0.96, this.h * 0.96);
+      this.answers(room, 0, this.w - room, this.h);
+      return;
+    }
     if (board) {
       // The thing to work out takes the upper part, the answers the lower.
       const room = this.h * 0.46;
-      this.drawBoard(board, room);
+      if (board.image) this.picture(board.image.src, this.w / 2, room / 2, this.w * 0.97, room * 0.94);
+      else this.drawBoard(board, room);
       this.answers(0, room, this.w, this.h - room);
       return;
     }

@@ -10,6 +10,7 @@ export const WORLD_GAMES: Record<string, string[]> = {
   hijaiyah: ['hijaiyah-match', 'hijaiyah-memory', 'hijaiyah-catch', 'hijaiyah-fly', 'hijaiyah-arrange'],
   math: ['math-count', 'math-sum', 'math-memory', 'math-catch', 'math-fly'],
   space: ['space-match', 'space-memory', 'space-guess', 'space-order', 'space-fly'],
+  logic: ['logic-next', 'logic-odd', 'logic-balance', 'logic-mirror', 'logic-line'],
 };
 
 /** Every address apart from the front page, without the leading slash. */

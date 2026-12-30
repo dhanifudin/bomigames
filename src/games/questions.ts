@@ -24,7 +24,7 @@ export abstract class QuestionScene extends BoardScene {
   protected get item(): Question { return this.queue[0]; }
 
   preload(): void {
-    this.loadPics(this.queue.flatMap((q) => [q.picture, q.board?.picture, ...q.choices.map((c) => c.picture), ...(q.hints ?? []).map((h) => h.picture)]).filter((p): p is Pic => !!p));
+    this.loadPics(this.queue.flatMap((q) => [q.picture, q.board?.picture, q.board?.image, ...q.choices.map((c) => c.picture), ...(q.hints ?? []).map((h) => h.picture)]).filter((p): p is Pic => !!p));
   }
 
   /** Puts the current question on screen and resets the board state. */

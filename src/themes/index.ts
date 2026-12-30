@@ -4,9 +4,10 @@ import { COUNTRY_WORLD } from './countries';
 import { HIJAIYAH_WORLD } from './hijaiyah';
 import { MATH_WORLD } from './math';
 import { SPACE_WORLD } from './space';
+import { LOGIC_WORLD } from './logic';
 import type { Game, Item, World } from './types';
 
-export const WORLDS: World[] = [COUNTRY_WORLD, ANIMAL_WORLD, HIJAIYAH_WORLD, MATH_WORLD, SPACE_WORLD];
+export const WORLDS: World[] = [COUNTRY_WORLD, ANIMAL_WORLD, HIJAIYAH_WORLD, MATH_WORLD, SPACE_WORLD, LOGIC_WORLD];
 export const GAMES: Game[] = WORLDS.flatMap((w) => w.games);
 export const ITEMS: Item[] = WORLDS.flatMap((w) => w.items);
 

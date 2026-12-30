@@ -21,7 +21,7 @@ export function gameStars(stars: Record<string, number>, game: Game): [earned: n
 function ageChooser(lang: Lang, onPick: (band: Band) => void): HTMLElement {
   speak(UI.pickAge[lang], lang);
   const picks = BANDS.map((band) => {
-    const b = button('level age-pick', `${band} ${UI.age[lang]}`, () => onPick(band));
+    const b = button('level age-pick', `${UI[({ '4-5': 'grade4', '6-7': 'grade6', '8-10': 'grade8' } as const)[band]][lang]} (${band} ${UI.age[lang]})`, () => onPick(band));
     b.dataset.band = band;
     return b;
   });
