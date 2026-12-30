@@ -19,6 +19,8 @@ export default class Catch extends QuestionScene {
   private bag: Choice[] = [];
   private basketX = 0.5;
   private basket?: Phaser.GameObjects.Graphics;
+  /** Right catches so far, carried above the basket. */
+  private counter?: Phaser.GameObjects.Text;
   private since = 9;
   private drops = 0;
   private got = 0;
@@ -51,6 +53,7 @@ export default class Catch extends QuestionScene {
     if (this.busy) return;
     this.basketX = Phaser.Math.Clamp(x, 0.1, 0.9);
     if (this.basket) this.basket.x = this.basketX * this.w;
+    if (this.counter?.active) this.counter.x = this.basketX * this.w;
   }
 
   private get size() {
@@ -70,9 +73,9 @@ export default class Catch extends QuestionScene {
     g.lineStyle(4 * this.u, INK, 1).strokePoints([{ x: -bw / 2, y: 0 }, { x: bw / 2, y: 0 }, { x: bw * 0.34, y: depth }, { x: -bw * 0.34, y: depth }] as Phaser.Math.Vector2[], true, true);
     g.lineBetween(-bw * 0.4, depth * 0.45, bw * 0.4, depth * 0.45).lineBetween(0, 0, 0, depth);
     this.basket = g;
-    if (this.host.spec.need > 1 && !this.outcome) {
-      this.label(this.w - 34 * this.u, 24 * this.u, `${this.got}/${this.host.spec.need}`, 28 * this.u, this.w);
-    }
+    this.counter = this.host.spec.need > 1 && !this.outcome
+      ? this.label(this.basketX * this.w, RIM * this.h - 18 * this.u, `${this.got}/${this.host.spec.need}`, 26 * this.u, this.w)
+      : undefined;
 
     if (this.outcome && !this.outcome.right) this.reveal();
   }
@@ -112,7 +115,10 @@ export default class Catch extends QuestionScene {
 
   /** Where a thing is across the board when it has fallen to y. */
   private xAt(thing: Pick<Falling, 'base' | 'phase'>, y: number): number {
-    return this.host.spec.wind ? thing.base + Math.sin(y * 7 + thing.phase) * SWAY : thing.base;
+    if (!this.host.spec.wind) return thing.base;
+    // The wind never carries anything past the edge of the board.
+    const edge = (this.size.width / 2 + 6 * this.u) / this.w;
+    return Phaser.Math.Clamp(thing.base + Math.sin(y * 7 + thing.phase) * SWAY, edge, 1 - edge);
   }
 
   private drop(): void {
@@ -133,6 +139,7 @@ export default class Catch extends QuestionScene {
     thing.view = this.thingCard(thing);
     this.falling.push(thing);
     if (this.basket) this.children.bringToTop(this.basket);
+    if (this.counter) this.children.bringToTop(this.counter);
   }
 
   private remove(thing: Falling): void {
