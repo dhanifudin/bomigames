@@ -38,6 +38,7 @@ export const UI = {
   moreHints: t('Petunjuk lagi', 'Another hint'),
   credit: t('Gambar hewan:', 'Animal pictures:'),
   soundCredit: t('Suara huruf hijaiyah:', 'Hijaiyah letter sounds:'),
+  textCredit: t('Teks Al-Quran:', 'Quran text:'),
   marks: t('tanda', 'marks'),
   missing: t('Masih kurang', 'Still to get'),
   again: t('Main lagi', 'Play again'),

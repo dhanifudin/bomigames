@@ -8,7 +8,8 @@ import type { Game, World } from '../types';
 import {
   ALIKE, byChar, HARAKAT, itemId, LETTERS, positions, shape, WORDS, type Harakat, type Letter, type Position,
 } from './data';
-import { nameClip, soundClip } from './sounds';
+import { baseLetter, QURAN_WORDS, type QuranWord } from './quran';
+import { nameClip, soundClip, wordClip } from './sounds';
 
 const KEYS = Object.keys(HARAKAT) as Harakat[];
 
@@ -84,7 +85,42 @@ function findShape(spec: LevelSpec): Question[] {
   });
 }
 
+/** The first stage that reads words of the Quran. */
+const WORD_STAGE = 4;
+
+/** A stage's words, shortest first, in three groups like the letters. */
+function wordPool(stage: number): (QuranWord & { tier: number })[] {
+  const words = QURAN_WORDS.filter((w) => w.stage === stage).sort((a, b) => a.pieces.length - b.pieces.length);
+  return words.map((w, i) => ({ ...w, tier: 1 + Math.floor((i * 3) / words.length) }));
+}
+
+const wordChoice = (w: QuranWord): Choice => ({ id: w.ref, name: t(w.text, w.text), arabic: w.text, sacred: true });
+
+/** Other words for one level: unlike ones at first, then ones that start or run the same. */
+function otherWords(right: QuranWord, pool: QuranWord[], count: number, spec: LevelSpec): QuranWord[] {
+  const rest = pool.filter((w) => w.text !== right.text);
+  const near = (w: QuranWord) => w.pieces[0][0] === right.pieces[0][0];
+  if (spec.lookalikes === 'avoid') return sample(rest.filter((w) => !near(w)), count);
+  if (spec.lookalikes === 'any') return sample(rest, count);
+  const twins = sample(rest.filter(near), count);
+  const length = sample(rest.filter((w) => !near(w) && w.pieces.length === right.pieces.length), count - twins.length);
+  const picked = [...twins, ...length];
+  return [...picked, ...sample(rest.filter((w) => !picked.includes(w)), count - picked.length)];
+}
+
+/** Hear a word of the Quran and tap it. */
+function hearWord(spec: LevelSpec): Question[] {
+  const pool = wordPool(spec.stage);
+  return drawAnswers(pool, spec.tier, spec.count).map((w) => ({
+    item: itemId(baseLetter(w.pieces[0])), answer: w.ref,
+    choices: shuffle([w, ...otherWords(w, pool.filter((o) => o.tier <= spec.tier), spec.choices - 1, spec)]).map(wordChoice),
+    prompt: t('Dengarkan, lalu ketuk katanya', 'Listen, then tap the word'),
+    clip: wordClip(w.ref), praise: t(w.text, w.text), reveal: t(w.text, w.text),
+  }));
+}
+
 function questions(spec: LevelSpec): Question[] {
+  if (spec.stage >= WORD_STAGE) return hearWord(spec);
   if (spec.stage === 2) return hearSound(spec);
   if (spec.stage === 3) return findShape(spec);
   return hearName(spec);
@@ -95,6 +131,7 @@ function questions(spec: LevelSpec): Question[] {
  * pair a letter with its sound, or in the shapes stage, with its joined shape.
  */
 function pairs(spec: LevelSpec): Pair[] {
+  if (spec.stage >= WORD_STAGE) return wordPairs(spec);
   const pool = inPlay(spec).map((letter) => ({ code: letter.id, letter }));
   // Look-alike groups are this world's own, so the drawing here only mixes them in by chance.
   const drawn = drawPairs(pool, spec.count, false);
@@ -109,6 +146,15 @@ function pairs(spec: LevelSpec): Pair[] {
       clip: spec.stage === 2 ? soundClip(l, vowel) : nameClip(l),
     };
   });
+}
+
+/** Two of the same word at first, later the word and its sound. */
+function wordPairs(spec: LevelSpec): Pair[] {
+  return drawAnswers(wordPool(spec.stage), spec.tier, spec.count).map((w) => ({
+    // A memory pair is marked by its id, which names the first letter.
+    id: itemId(baseLetter(w.pieces[0])), key: w.ref, name: t(w.text, w.text),
+    faces: [{ arabic: w.text }, spec.level >= 4 ? { sound: true } : { arabic: w.text }], clip: wordClip(w.ref),
+  }));
 }
 
 /** Whole look-alike groups first, so the board is full of near twins. */
@@ -131,7 +177,23 @@ const flyHunt = (spec: LevelSpec): Question[] =>
   hunt(spec).map((q) => ({ ...q, prompt: t('Terbang ke huruf yang kamu dengar!', 'Fly to the letter you hear!') }));
 
 /** Words long enough for the level, shortest first on early levels. */
+/** Put a word of the Quran back together from its letters and their marks. */
+function arrangeWord(spec: LevelSpec): Question[] {
+  const pool = wordPool(spec.stage);
+  return sample(pool.filter((w) => w.pieces.length === spec.choices), spec.count).map((w) => {
+    const others = [...new Set(pool.flatMap((o) => o.pieces))].filter((p) => !w.pieces.includes(p));
+    return {
+      item: itemId(baseLetter(w.pieces[0])), answer: w.ref, arabic: w.text, pieces: w.pieces,
+      choices: shuffle([...w.pieces, ...sample(others, spec.decoys)])
+        .map((piece, i) => ({ id: `${i}`, name: t(piece, piece), arabic: piece, sacred: true })),
+      prompt: t('Dengarkan, lalu susun katanya', 'Listen, then build the word'),
+      clip: wordClip(w.ref), praise: t(w.text, w.text), reveal: t(w.text, w.text),
+    };
+  });
+}
+
 function arrange(spec: LevelSpec): Question[] {
+  if (spec.stage >= WORD_STAGE) return arrangeWord(spec);
   const fits = WORDS.filter((w) => [...w.text].length === spec.choices);
   return sample(fits, spec.count).map((word) => {
     const pieces = [...word.text];
@@ -145,7 +207,7 @@ function arrange(spec: LevelSpec): Question[] {
   });
 }
 
-const STAGE_IDS = [1, 2, 3];
+const STAGE_IDS = [1, 2, 3, 4, 5, 6];
 
 const GAMES: Game[] = [
   {
@@ -169,8 +231,9 @@ const GAMES: Game[] = [
     art: art('<circle cx="60" cy="34" r="28" fill="#fff"/><path fill="#ffc93c" d="M46 68h28l-4 16H50z"/><path d="m40 54 10 14m30-14L70 68" fill="none"/><path d="M46 30q4 16 18 14t10-14" fill="none"/>'),
   },
   {
-    id: 'hijaiyah-arrange', mechanic: 'arrange', questions: arrange, stages: [3], from: '4-5', color: '#f7b7c3',
-    covers: (item) => LETTERS.some((l) => itemId(l) === item && WORDS.some((w) => w.text.startsWith(l.char))),
+    id: 'hijaiyah-arrange', mechanic: 'arrange', questions: arrange, stages: [3, 4, 5, 6], from: '4-5', color: '#f7b7c3',
+    covers: (item) => LETTERS.some((l) => itemId(l) === item
+      && (WORDS.some((w) => w.text.startsWith(l.char)) || QURAN_WORDS.some((w) => baseLetter(w.pieces[0]) === l))),
     title: t('Susun Huruf', 'Build a Word'), blurb: t('Ketuk dari kanan ke kiri', 'Tap from right to left'),
     art: art('<g fill="#fff"><rect x="8" y="26" width="32" height="38" rx="6"/><rect x="44" y="26" width="32" height="38" rx="6"/><rect x="80" y="26" width="32" height="38" rx="6" fill="#ffc93c"/></g><path d="M98 76H30m10-8-10 8 10 8" fill="none"/>'),
   },
@@ -184,6 +247,9 @@ export const HIJAIYAH_WORLD: World = {
     { id: 1, title: t('Jilid 1: Huruf', 'Stage 1: Letters'), about: t('Kenali 28 huruf', 'Know the 28 letters') },
     { id: 2, title: t('Jilid 2: Harakat', 'Stage 2: Vowels'), about: t('Fathah, kasrah, dhammah', 'Fathah, kasrah, dhammah') },
     { id: 3, title: t('Jilid 3: Sambung', 'Stage 3: Joining'), about: t('Di awal, tengah, akhir', 'Start, middle, end') },
+    { id: 4, title: t('Jilid 4: Mad & Tanwin', 'Stage 4: Long vowels'), about: t('Bacaan panjang dan tanwin', 'Long vowels and tanwin') },
+    { id: 5, title: t('Jilid 5: Sukun', 'Stage 5: Sukun'), about: t('Huruf mati', 'Letters without a vowel') },
+    { id: 6, title: t('Jilid 6: Tasydid', 'Stage 6: Tasydid'), about: t('Huruf ganda', 'Doubled letters') },
   ],
   groups: { 1: t('Alif sampai Ro', 'Alif to Ro'), 2: t('Zai sampai Ghoin', 'Zai to Ghoin'), 3: t('Fa sampai Ya', 'Fa to Ya') },
   items: LETTERS.map((l) => ({

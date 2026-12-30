@@ -425,6 +425,8 @@ test('leaving a game removes its canvas', async ({ page }) => {
 
 for (const [game, stage] of [
   ['hijaiyah-match', 1], ['hijaiyah-match', 2], ['hijaiyah-match', 3], ['hijaiyah-memory', 1], ['hijaiyah-memory', 2], ['hijaiyah-memory', 3],
+  ['hijaiyah-match', 4], ['hijaiyah-match', 5], ['hijaiyah-match', 6], ['hijaiyah-memory', 4], ['hijaiyah-memory', 6],
+  ['hijaiyah-arrange', 4], ['hijaiyah-arrange', 5], ['hijaiyah-arrange', 6],
   ['hijaiyah-catch', 1], ['hijaiyah-catch', 2], ['hijaiyah-fly', 1], ['hijaiyah-fly', 2], ['hijaiyah-arrange', 3],
 ] as const) {
   for (const level of [1, 8]) {
@@ -448,5 +450,5 @@ test('hijaiyah asks for a stage instead of an age, and remembers it', async ({ p
   await page.reload();
   await expect(page.locator('.tool.stage')).toContainText('Jilid 3');
   await page.locator('.tool.stage').click();
-  await expect(page.locator('.stage-pick')).toHaveCount(3);
+  await expect(page.locator('.stage-pick')).toHaveCount(6);
 });

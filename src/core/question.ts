@@ -9,6 +9,8 @@ export interface Choice {
   picture?: Pic;
   /** Arabic text drawn large on the card. */
   arabic?: string;
+  /** Words of the Quran: never crossed through. */
+  sacred?: boolean;
   /** Also write the name under the picture. */
   caption?: boolean;
 }
@@ -45,6 +47,8 @@ export interface Question {
 /** A thing to pair up in a memory game. */
 export interface Pair {
   id: string;
+  /** Tells pairs apart when two share an id. */
+  key?: string;
   name: Text;
   picture?: Pic;
   /** The two cards, when they differ from a picture and a name. */

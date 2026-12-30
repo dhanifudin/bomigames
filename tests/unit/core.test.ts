@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { QURAN_WORDS } from '../../src/themes/hijaiyah/quran';
+import { nameClip, soundClip, wordClip } from '../../src/themes/hijaiyah/sounds';
 import { LETTERS, WORDS } from '../../src/themes/hijaiyah/data';
 import { describe, expect, it } from 'vitest';
 import { gamesFor, isGold, missingForGold } from '../../src/core/collection';
@@ -392,7 +395,7 @@ describe('hijaiyah', () => {
           expect(spec.seconds).toBe(0);
           const where = `${game.id} stage ${stage} level ${level}`;
           if (game.pairs) {
-            expect(new Set(game.pairs(spec).map((p) => p.id)).size, where).toBe(spec.count);
+            expect(new Set(game.pairs(spec).map((p) => p.key ?? p.id)).size, where).toBe(spec.count);
             continue;
           }
           const questions = game.questions!(spec);
@@ -417,5 +420,33 @@ describe('hijaiyah', () => {
     const game = study[0];
     expect([1, 2].map((s) => track(game, s))).toEqual([`${game.id}.s1`, `${game.id}.s2`]);
     expect(track(GAMES[0], 2)).toBe(GAMES[0].id);
+  });
+});
+
+describe('words of the Quran', () => {
+  it('has enough of every length for each word stage, spelled from its pieces', () => {
+    expect(new Set(QURAN_WORDS.map((w) => w.ref)).size).toBe(QURAN_WORDS.length);
+    for (const w of QURAN_WORDS) expect(w.pieces.join(''), w.ref).toBe(w.text);
+    for (const stage of [4, 5, 6]) {
+      const lengths = QURAN_WORDS.filter((w) => w.stage === stage).map((w) => w.pieces.length);
+      expect(lengths.filter((n) => n === 3).length, `${stage}`).toBeGreaterThanOrEqual(5);
+      expect(lengths.filter((n) => n === 4).length, `${stage}`).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it('puts each word in the stage of its hardest mark', () => {
+    for (const w of QURAN_WORDS) {
+      expect(w.text.includes('\u0651'), w.ref).toBe(w.stage === 6);
+      if (w.stage === 5) expect(w.text, w.ref).toContain('\u0652');
+      if (w.stage === 4) expect(w.text, w.ref).not.toContain('\u0652');
+    }
+  });
+
+  it('has a recording for every clip a game can ask for', () => {
+    const clips = [
+      ...QURAN_WORDS.map((w) => wordClip(w.ref)),
+      ...LETTERS.flatMap((l) => [nameClip(l), soundClip(l, 'a'), soundClip(l, 'i'), soundClip(l, 'u')]),
+    ];
+    for (const clip of clips) expect(existsSync(`public${clip}`), clip).toBe(true);
   });
 });

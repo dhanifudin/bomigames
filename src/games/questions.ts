@@ -51,16 +51,18 @@ export abstract class QuestionScene extends BoardScene {
     const pictures = !!choices[0].picture;
     let cols = choices.length > 3 ? 2 : 1;
     const letters = !!choices[0].arabic;
-    if (letters) cols = this.bestCols(choices.length, width, height, 1.15);
+    // Words need wider cards than single letters.
+    const shape = choices[0].sacred ? 1.7 : 1.15;
+    if (letters) cols = this.bestCols(choices.length, width, height, shape);
     if (pictures) cols = this.bestCols(choices.length, width, height, choices[0].picture!.w / choices[0].picture!.h);
     const cells = this.grid(choices.length, cols, left, top, width, height);
 
     choices.forEach((choice, i) => {
       const cell = cells[i];
       const ratio = choice.picture ? choice.picture.w / choice.picture.h : 0;
-      const box = Math.min(cell.w * 0.9, cell.h * 0.86 * 1.15, 190 * this.u);
+      const box = Math.min(cell.w * 0.9, cell.h * 0.86 * shape, 190 * this.u * (shape / 1.15));
       const w = letters ? box : choice.picture ? Math.min(cell.w * 0.86, cell.h * 0.82 * ratio) : Math.min(cell.w * 0.92, 420 * this.u);
-      const h = letters ? box / 1.15 : choice.picture ? w / ratio : Math.min(cell.h * 0.82, 96 * this.u);
+      const h = letters ? box / shape : choice.picture ? w / ratio : Math.min(cell.h * 0.82, 96 * this.u);
       const faceDown = this.covered && !this.outcome;
       const card = this.card(choice.id, cell.x, cell.y, w, h, {
         fill: faceDown ? SUN : choice.picture ? 0xc3cfdb : 0xffffff,
@@ -94,8 +96,8 @@ export abstract class QuestionScene extends BoardScene {
     if (!this.outcome) return;
     const picked = choice.id === this.outcome.id;
     if (picked && !this.outcome.right) {
-      // The Saudi flag carries sacred text, so its cross goes in the corner, not across it.
-      if (choice.id === 'sa') this.crack(x + card.width / 2, y - card.height / 2, size * 0.5);
+      // Sacred text, as on the Saudi flag, gets its cross in the corner, not across it.
+      if (choice.sacred || choice.id === 'sa') this.crack(x + card.width / 2, y - card.height / 2, size * 0.5);
       else this.crack(x, y, size);
     }
     if (choice.id !== this.item.answer) {

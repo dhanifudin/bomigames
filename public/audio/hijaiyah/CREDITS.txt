@@ -12,3 +12,13 @@ Letter names (files nama-<letter>.mp3)
   Licence: GNU Free Documentation License 1.2 or later, no invariant sections;
   distributed here under 1.3 (LICENSE-GFDL-1.3.txt).
   Changes: cut into one file per letter, level evened, MP3.
+
+Words of the Quran (files kata-<surah>_<verse>_<word>.mp3)
+  "quran_word_by_word_audio" by QuranHive.
+  https://huggingface.co/datasets/quranhive/quran_word_by_word_audio
+  Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: mono MP3.
+
+Text of those words
+  Tanzil Project, https://tanzil.net, "simple" text, CC BY 3.0. Copyright (C) 2007-2026
+  Tanzil Project. The words are copied unchanged.

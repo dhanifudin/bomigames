@@ -96,7 +96,7 @@ export default class Memory extends BoardScene {
 
   /** Tile identities for browser tests. */
   peek(): string[] {
-    return this.tiles.map((t) => t.pair.id);
+    return this.tiles.map((t) => t.pair.key ?? t.pair.id);
   }
 
   private flip(i: number): void {
@@ -115,7 +115,7 @@ export default class Memory extends BoardScene {
     const b = this.tiles[second];
     this.open = [];
     if (this.host.spec.tries) this.triesLeft--;
-    if (a.pair.id === b.pair.id) {
+    if (a.pair === b.pair) {
       a.state = b.state = 'done';
       const streak = this.host.right();
       this.redraw();
@@ -127,7 +127,7 @@ export default class Memory extends BoardScene {
       return;
     }
     // Turning up a new card is exploring. It only costs a heart if the right card had been seen.
-    const partner = this.tiles.findIndex((t, n) => n !== first && t.pair.id === a.pair.id);
+    const partner = this.tiles.findIndex((t, n) => n !== first && t.pair === a.pair);
     const alive = knownBefore.has(partner) ? this.host.wrong() : true;
     if (knownBefore.has(partner)) this.fail(this.w / 2, this.h / 2, 90 * this.u);
     const out = this.host.spec.tries > 0 && this.triesLeft === 0;

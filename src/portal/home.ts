@@ -34,6 +34,8 @@ export function home(lang: Lang): HTMLElement {
       ', CC BY-SA 4.0'),
     el('p', { class: 'credit' },
       `${UI.soundCredit[lang]} `,
-      el('a', { href: '/audio/hijaiyah/CREDITS.txt', target: '_blank' }, 'CREDITS')),
+      el('a', { href: '/audio/hijaiyah/CREDITS.txt', target: '_blank' }, 'CREDITS'),
+      `. ${UI.textCredit[lang]} `,
+      el('a', { href: 'https://tanzil.net', rel: 'noopener', target: '_blank' }, 'Tanzil')),
   );
 }
