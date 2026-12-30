@@ -12,7 +12,7 @@ import { wrongFoods } from '../../src/themes/animals/rules';
 import { LEVEL_COUNT, levelSpec } from '../../src/themes/levels';
 import { COUNTRIES } from '../../src/data/countries';
 import { FLAG_SHAPES } from '../../src/games/painter/shapes';
-import { byNumeric, mainCentre, BOUNDS } from '../../src/games/quiz/geo';
+import { byNumeric, mainCentre, viewFor, BOUNDS, REGIONS } from '../../src/games/quiz/geo';
 
 const memory = (initial?: string) => {
   let value = initial ?? null;
@@ -66,6 +66,23 @@ describe('questions', () => {
     for (const q of makeQuestions(COUNTRIES, 4, { length: 24, preferLookalikes: true })) {
       if (q.answer.code === 'au') expect(q.choices.map((c) => c.code)).toContain('nz');
     }
+  });
+});
+
+describe('world map', () => {
+  it('has every country inside the part of the world shown for it', () => {
+    for (const c of COUNTRIES) {
+      const [west, south, east, north] = REGIONS[c.continent];
+      const [lon, lat] = mainCentre(byNumeric(c.numeric)!);
+      expect(lon > west && lon < east && lat > south && lat < north, c.code).toBe(true);
+    }
+  });
+
+  it('shows the whole world only where there is room for it', () => {
+    expect(viewFor('europe', true, 1000, 600)).toBe(BOUNDS.world);
+    expect(viewFor('europe', true, 320, 400)).toBe(REGIONS.europe);
+    expect(viewFor('europe', true, 740, 200)).toBe(REGIONS.europe);
+    expect(viewFor('europe', false, 320, 400)).toBe(BOUNDS.europe);
   });
 });
 

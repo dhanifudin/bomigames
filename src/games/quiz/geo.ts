@@ -28,3 +28,27 @@ export const BOUNDS: Record<Continent | 'world', [west: number, south: number, e
   oceania: [110, -48, 180, -8],
   world: [-180, -58, 180, 80],
 };
+
+type Bounds = (typeof BOUNDS)['world'];
+
+/**
+ * Parts of the world for screens too small to show all of it. They are fixed,
+ * so where the view sits says little about where the country is.
+ */
+const AMERICAS: Bounds = [-168, -56, -34, 72];
+const EUROPE_AFRICA: Bounds = [-20, -36, 55, 62];
+const ASIA_PACIFIC: Bounds = [25, -48, 180, 56];
+export const REGIONS: Record<Continent, Bounds> = {
+  northAmerica: AMERICAS, southAmerica: AMERICAS, europe: EUROPE_AFRICA, africa: EUROPE_AFRICA,
+  asia: ASIA_PACIFIC, oceania: ASIA_PACIFIC,
+};
+
+/** Below this many screen pixels per degree, small countries are specks on a world map. */
+const SPECKS = 1.7;
+
+/** What a map question shows on a board of this size, in screen pixels. */
+export function viewFor(continent: Continent, world: boolean, width: number, height: number): Bounds {
+  if (!world) return BOUNDS[continent];
+  const [west, south, east, north] = BOUNDS.world;
+  return Math.min(width / (east - west), height / (north - south)) < SPECKS ? REGIONS[continent] : BOUNDS.world;
+}

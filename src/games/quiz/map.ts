@@ -1,6 +1,6 @@
 import { geoContains, geoEquirectangular, geoPath, type GeoProjection } from 'd3-geo';
 import type { Country } from '../../data/countries';
-import { BOUNDS, WORLD, byNumeric, mainCentre } from './geo';
+import { WORLD, byNumeric, mainCentre, viewFor } from './geo';
 
 export interface MapOptions {
   width: number;
@@ -13,7 +13,7 @@ export interface MapOptions {
 }
 
 export function drawMap(ctx: CanvasRenderingContext2D, goal: Country, o: MapOptions): GeoProjection {
-  const [west, south, east, north] = BOUNDS[o.world ? 'world' : goal.continent];
+  const [west, south, east, north] = viewFor(goal.continent, o.world, o.width / o.unit, o.height / o.unit);
   const pad = 8 * o.unit;
   const projection = geoEquirectangular()
     .rotate([-(west + east) / 2, 0])
