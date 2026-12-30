@@ -1,26 +1,25 @@
 import * as Phaser from 'phaser';
 import { COUNTRIES, type Country } from '../../data/countries';
 import { flagUrl } from '../../data/flags';
-import { Attempt, ROUND_LENGTH } from '../../core/round';
 import { sample, shuffle } from '../../core/random';
 import { BoardScene, INK, SUN, type Card } from '../base';
 import type { GameHost } from '../types';
 import { FLAG_SHAPES, PAINTS, type ColorName } from './shapes';
 
-export default class FlagPainter extends BoardScene {
-  private flags: Country[] = sample(COUNTRIES.filter((c) => c.code in FLAG_SHAPES), ROUND_LENGTH);
+export default class Painter extends BoardScene {
+  private flags: Country[];
   private index = 0;
   private painted = new Set<number>();
   private brush?: ColorName;
   private palette: ColorName[] = [];
-  private attempt = new Attempt();
   private mistakes = 0;
-  private stamps: string[] = [];
+  private misses = 0;
   private showModel = true;
   private hideTimer?: Phaser.Time.TimerEvent;
 
   constructor(host: GameHost) {
     super(host);
+    this.flags = sample(COUNTRIES.filter((c) => c.code in FLAG_SHAPES), host.spec.count);
   }
 
   preload(): void {
@@ -35,19 +34,20 @@ export default class FlagPainter extends BoardScene {
 
   private get country(): Country { return this.flags[this.index]; }
   private get regions() { return FLAG_SHAPES[this.country.code]; }
+  private get hint(): boolean { return this.misses >= 2; }
 
   private setUp(): void {
     const needed = [...new Set(this.regions.map((r) => r.color))];
-    const extra = sample((Object.keys(PAINTS) as ColorName[]).filter((c) => !needed.includes(c)), 2);
+    const extra = sample((Object.keys(PAINTS) as ColorName[]).filter((c) => !needed.includes(c)), this.host.spec.decoys);
     this.palette = shuffle([...needed, ...extra]);
     this.painted.clear();
     this.brush = undefined;
-    this.attempt = new Attempt();
-    this.mistakes = 0;
-    this.showModel = this.host.level !== 'hard';
+    this.mistakes = this.misses = 0;
+    const { peek } = this.host.spec;
+    this.showModel = peek > 0;
     this.hideTimer?.remove();
-    if (this.host.level === 'medium') {
-      this.hideTimer = this.time.delayedCall(4000, () => { this.showModel = false; this.redraw(); });
+    if (peek > 0 && Number.isFinite(peek)) {
+      this.hideTimer = this.time.delayedCall(peek * 1000, () => { this.showModel = false; this.redraw(); });
     }
   }
 
@@ -81,43 +81,36 @@ export default class FlagPainter extends BoardScene {
         correct: wanted,
         onTap: () => { this.brush = color; this.redraw(); },
       });
-      if (this.attempt.needsHint && this.brush === color) this.glow(card);
-      if (this.brush === color) this.paint(card, size, size, PAINTS[color], SUN);
-      if (this.brush === color) card.setScale(1.15);
+      if (this.brush !== color) return;
+      if (this.hint) this.glow(card);
+      this.paint(card, size, size, PAINTS[color], SUN);
+      card.setScale(1.15);
     });
   }
 
   private drawFlag(x: number, y: number, w: number, h: number): void {
     const g = this.add.graphics();
+    const hasDisc = this.regions.some((r) => 'disc' in r);
+    const spot = (region: (typeof this.regions)[number]) => {
+      if ('disc' in region) return { cx: x + w / 2, cy: y + h / 2, zw: h * 0.6, zh: h * 0.6 };
+      const [rx, ry, rw, rh] = region.rect;
+      return { cx: x + (rx + rw / 2) * w, cy: y + (ry + rh / 2) * h, zw: rw * w, zh: rh * h };
+    };
+
     this.regions.forEach((region, i) => {
       const done = this.painted.has(i);
-      const fill = done ? PAINTS[region.color] : 0xe3e8ee;
-      let cx: number, cy: number;
-      if ('disc' in region) {
-        cx = x + w / 2; cy = y + h / 2;
-        g.fillStyle(fill, 1).fillCircle(cx, cy, h * 0.3).lineStyle(3 * this.u, INK, 1).strokeCircle(cx, cy, h * 0.3);
-      } else {
-        const [rx, ry, rw, rh] = region.rect;
-        cx = x + (rx + rw / 2) * w; cy = y + (ry + rh / 2) * h;
-        g.fillStyle(fill, 1).fillRect(x + rx * w, y + ry * h, rw * w, rh * h);
-        g.lineStyle(3 * this.u, INK, 1).strokeRect(x + rx * w, y + ry * h, rw * w, rh * h);
-        // Keep the tap point of the white field clear of the disc drawn on top of it.
-        if (this.regions.some((r) => 'disc' in r)) cx = x + w * 0.12;
-      }
-      if (!done) this.label(cx, cy, '?', 26 * this.u, w, '#8494a7');
+      g.fillStyle(done ? PAINTS[region.color] : 0xe3e8ee, 1).lineStyle(3 * this.u, INK, 1);
+      const { cx, cy, zw, zh } = spot(region);
+      if ('disc' in region) g.fillCircle(cx, cy, h * 0.3).strokeCircle(cx, cy, h * 0.3);
+      else g.fillRect(cx - zw / 2, cy - zh / 2, zw, zh).strokeRect(cx - zw / 2, cy - zh / 2, zw, zh);
+      // Keep the mark on a white field clear of the disc drawn on top of it.
+      if (!done) this.label(hasDisc && !('disc' in region) ? x + w * 0.12 : cx, cy, '?', 26 * this.u, w, '#8494a7');
     });
 
-    // One tap area for the whole flag, so the disc wins over the field below it.
+    // Tap areas come after all drawing, so the disc wins over the field below it.
     this.regions.forEach((region, i) => {
       if (this.painted.has(i)) return;
-      let cx: number, cy: number, zw: number, zh: number;
-      if ('disc' in region) {
-        cx = x + w / 2; cy = y + h / 2; zw = zh = h * 0.6;
-      } else {
-        const [rx, ry, rw, rh] = region.rect;
-        cx = x + (rx + rw / 2) * w; cy = y + (ry + rh / 2) * h; zw = rw * w; zh = rh * h;
-      }
-      const hasDisc = this.regions.some((r) => 'disc' in r);
+      const { cx, cy, zw, zh } = spot(region);
       const zone: Card = this.card(`region-${i}`, cx, cy, zw, zh, {
         correct: region.color === this.brush,
         onTap: () => this.fill(i, zone),
@@ -130,29 +123,33 @@ export default class FlagPainter extends BoardScene {
 
   private fill(i: number, zone: Card): void {
     const region = this.regions[i];
-    if (!this.brush || region.color !== this.brush) {
-      this.attempt.miss();
+    if (!this.brush) return this.wobble(zone);
+    if (region.color !== this.brush) {
       this.mistakes++;
-      this.wobble(zone);
-      if (this.attempt.needsHint) {
+      this.misses++;
+      const alive = this.host.wrong();
+      if (alive && this.hint) {
         this.brush = region.color;
         this.redraw();
       }
+      this.fail(zone.x, zone.y, Math.min(zone.width, zone.height, 120 * this.u));
+      if (!alive) this.after(1400, () => this.host.finish());
       return;
     }
     this.painted.add(i);
-    this.attempt = new Attempt();
+    this.misses = 0;
     this.redraw();
     if (this.painted.size < this.regions.length) return;
 
-    this.tick(this.w / 2, this.h / 2, 90 * this.u);
+    const streak = this.host.right();
+    this.celebrate(this.w / 2, this.h / 2, streak);
     this.host.say(this.country.name[this.host.lang]);
-    if (this.mistakes === 0) this.stamps.push(this.country.code);
+    if (this.mistakes === 0) this.host.stamp(this.country.code);
     this.after(1600, () => this.next());
   }
 
   private next(): void {
-    if (this.index === this.flags.length - 1) return this.host.onComplete({ stamps: this.stamps });
+    if (this.index === this.flags.length - 1) return this.host.finish();
     this.index++;
     this.setUp();
     this.redraw();

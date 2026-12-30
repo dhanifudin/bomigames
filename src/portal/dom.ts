@@ -14,3 +14,10 @@ export function button(className: string, label: string, onClick: () => void): H
   node.addEventListener('click', onClick);
   return node;
 }
+
+/** For our own SVG strings only; never pass user or saved data. */
+export function icon(svg: string, className = 'icon'): HTMLSpanElement {
+  const node = el('span', { class: className });
+  node.innerHTML = svg;
+  return node;
+}

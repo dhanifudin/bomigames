@@ -6,24 +6,24 @@ import { shuffle } from '../../core/random';
 import { BoardScene, INK, SUN } from '../base';
 import type { GameHost } from '../types';
 
-const PAIRS = { easy: 3, medium: 6, hard: 6 };
-
 interface Tile { country: Country; kind: 'flag' | 'name'; state: 'down' | 'up' | 'done' }
 
-export default class FlagMemory extends BoardScene {
+export default class Memory extends BoardScene {
   private countries: Country[] = [];
   private tiles: Tile[];
   private open: number[] = [];
+  /** Cards the player has already turned over. */
+  private seen = new Set<number>();
 
   constructor(host: GameHost) {
     super(host);
     for (const c of shuffle(COUNTRIES)) {
-      if (this.countries.length === PAIRS[host.level]) break;
+      if (this.countries.length === host.spec.count) break;
       if (!this.countries.some((other) => looksAlike(other.code, c.code))) this.countries.push(c);
     }
     this.tiles = shuffle(this.countries.flatMap((country): Tile[] => [
       { country, kind: 'flag', state: 'down' },
-      { country, kind: host.level === 'hard' ? 'name' : 'flag', state: 'down' },
+      { country, kind: host.spec.names ? 'name' : 'flag', state: 'down' },
     ]));
   }
 
@@ -38,8 +38,9 @@ export default class FlagMemory extends BoardScene {
 
   draw(): void {
     const n = this.tiles.length;
-    const wide = this.w > this.h;
-    const cols = n === 6 ? (wide ? 3 : 2) : wide ? 4 : 3;
+    // Try every column count and keep the one that gives the biggest cards.
+    const size = (cols: number) => Math.min(this.w / cols, (this.h / Math.ceil(n / cols)) * 1.33);
+    const cols = Array.from({ length: n }, (_, i) => i + 1).reduce((best, c) => (size(c) > size(best) ? c : best));
     const cells = this.grid(n, cols, 0, 0, this.w, this.h);
     this.tiles.forEach((tile, i) => {
       const cell = cells[i];
@@ -51,7 +52,6 @@ export default class FlagMemory extends BoardScene {
         correct: false,
         onTap: down ? () => this.flip(i) : undefined,
       });
-      card.setName(tile.country.code);
       if (down) {
         const g = this.add.graphics();
         g.lineStyle(3 * this.u, INK, 1).strokeCircle(0, 0, height * 0.28)
@@ -84,23 +84,34 @@ export default class FlagMemory extends BoardScene {
     const tile = this.tiles[i];
     tile.state = 'up';
     this.open.push(i);
+    const knownBefore = new Set(this.seen);
+    this.seen.add(i);
     chime('flip');
     this.redraw();
     if (this.open.length < 2) return;
 
-    const [a, b] = this.open.map((n) => this.tiles[n]);
+    const [first, second] = this.open;
+    const a = this.tiles[first];
+    const b = this.tiles[second];
     this.open = [];
-    const match = a.country.code === b.country.code;
-    if (match) {
+    if (a.country.code === b.country.code) {
       a.state = b.state = 'done';
-      chime('good');
-      this.host.say(a.country.name[this.host.lang]);
+      const streak = this.host.right();
       this.redraw();
-      if (this.tiles.every((t) => t.state === 'done')) {
-        this.after(1200, () => this.host.onComplete({ stamps: this.countries.map((c) => c.code) }));
-      }
-    } else {
-      this.after(1100, () => { a.state = b.state = 'down'; this.redraw(); });
+      this.celebrate(this.w / 2, this.h / 2, streak);
+      this.host.say(a.country.name[this.host.lang]);
+      this.host.stamp(a.country.code);
+      if (this.tiles.every((t) => t.state === 'done')) this.after(1400, () => this.host.finish());
+      return;
     }
+    // Turning up a new card is exploring. It only costs a heart if the right card had been seen.
+    const partner = this.tiles.findIndex((t, n) => n !== first && t.country.code === a.country.code);
+    const alive = knownBefore.has(partner) ? this.host.wrong() : true;
+    if (knownBefore.has(partner)) this.fail(this.w / 2, this.h / 2, 90 * this.u);
+    this.after(1100, () => {
+      if (!alive) return this.host.finish();
+      a.state = b.state = 'down';
+      this.redraw();
+    });
   }
 }

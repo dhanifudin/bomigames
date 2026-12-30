@@ -1,24 +1,21 @@
-import type * as Phaser from 'phaser';
-import type { Lang, Text } from '../core/i18n';
-import type { Level } from '../core/round';
+import type { Lang } from '../core/i18n';
+import type { Band } from '../core/session';
+import type { LevelSpec } from '../themes/countries/levels';
 
-export interface Result { stamps: string[] }
-
+/** What a board can ask of the page around it. */
 export interface GameHost {
   lang: Lang;
-  level: Level;
+  band: Band;
+  spec: LevelSpec;
   /** Shows the instruction above the board and reads it aloud. */
   prompt(text: string, picture?: string): void;
   say(text: string): void;
-  onComplete(result: Result): void;
-}
-
-export interface GameDefinition {
-  id: string;
-  title: Text;
-  blurb: Text;
-  minAge: number;
-  color: string;
-  art: string;
-  load(): Promise<new (host: GameHost) => Phaser.Scene>;
+  /** Returns the current streak. */
+  right(): number;
+  /** Takes a heart. False when none are left. */
+  wrong(): boolean;
+  stamp(code: string): void;
+  /** Share of the answering time left, or null when there is no timer. */
+  time(left: number | null): void;
+  finish(): void;
 }

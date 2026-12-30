@@ -47,47 +47,105 @@ button:active, a.tool:active, a.level:active { transform: translateY(3px); box-s
 .sticker:nth-child(even) { transform: rotate(1.4deg); }
 a.sticker:hover, a.sticker:focus-visible { transform: rotate(0) scale(1.03); }
 .sticker strong { font-size: 1.6rem; }
-.art svg { display: block; width: 9rem; max-width: 100%; }
+.art { display: block; width: 7rem; height: 7rem; }
 .age { background: var(--paper); border-radius: 999px; padding: 0 .75rem; }
 .soon { --tint: #e6edf3; border-style: dashed; border-color: #8494a7; box-shadow: none; min-height: 7rem; }
 
 .passport section { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 1rem; margin-bottom: 1rem; }
 .stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
 .stamp {
-  width: 7.5rem; height: 7.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: .25rem; padding: .5rem; border-radius: 50%; border: 4px double var(--stamp); background: var(--paper);
-  color: var(--stamp); font-size: .85rem; line-height: 1.05; transform: rotate(-6deg);
+  position: relative; width: 7rem; min-height: 10rem; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .25rem; padding: .4rem; border-radius: 30px; border: 4px double var(--stamp); background: var(--paper);
+  color: var(--stamp); font-size: .85rem; line-height: 1.05; transform: rotate(-4deg);
 }
-.stamp:nth-child(3n) { transform: rotate(5deg); }
+.stamp:nth-child(3n) { transform: rotate(3deg); }
+.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 6rem; }
+.mark { width: 30px; height: 24px; padding: 1px; border: 2px dashed #8494a7; border-radius: 6px; filter: grayscale(1); opacity: .35; }
+.mark svg { display: block; width: 100%; height: 100%; }
+.mark.got { border: 2px solid var(--ink); background: var(--paper); filter: none; opacity: 1; }
+.mark.new { animation: press .6s ease-out .4s backwards; outline: 3px solid var(--sun); }
+.stamp.gold { border: 6px solid #c98a00; background: #fff4c2; }
+.crown { position: absolute; top: -14px; font-size: 1.4rem; }
 .stamp img { width: 3.5rem; border: 2px solid var(--ink); }
 .stamp.empty { border: 3px dashed #62758a; color: #4d6075; transform: none; }
 .stamp.empty img { filter: grayscale(1); opacity: .25; }
 .detail { position: sticky; bottom: .5rem; background: var(--sun); border: 3px solid var(--ink); border-radius: 16px; padding: 1rem; font-size: 1.15rem; }
 .detail:empty { display: none; }
+.new-gold { position: static; }
 
 .levels, .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
-.levels .level { width: 12rem; min-height: 7rem; border-radius: 24px; font-size: 1.6rem; }
-.level span { color: var(--stamp); }
+.levels .level { width: 12rem; min-height: 5rem; border-radius: 24px; font-size: 1.5rem; }
+.icon { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: middle; flex: none; }
+.icon svg, .heart svg, .star svg, .mascot svg, .art svg { display: block; width: 100%; height: 100%; }
+.age { display: inline-flex; align-items: center; gap: .35rem; }
+.wallet { display: flex; justify-content: center; align-items: center; gap: .75rem; }
+
+.mascot { display: inline-block; width: 56px; height: 56px; flex: none; }
+.mascot.big { width: 7rem; height: 7rem; }
+.mascot .happy, .mascot .sad, .mascot[data-mood=happy] .idle, .mascot[data-mood=sad] .idle { display: none; }
+.mascot[data-mood=happy] .happy, .mascot[data-mood=sad] .sad { display: inline; }
+.mascot[data-mood=happy] { animation: hop .45s ease-out 2; }
+.mascot[data-mood=sad] { animation: shiver .3s linear 3; }
+.cheer { animation: hop .6s ease-out 4 !important; }
+.tumble { animation: tumble 1s ease-in forwards !important; }
+@keyframes hop { 50% { translate: 0 -14px; } }
+@keyframes shiver { 33% { translate: -6px 0; } 66% { translate: 6px 0; } }
+@keyframes tumble { 60% { rotate: 200deg; translate: 0 10px; } 100% { rotate: 168deg; } }
+
+/* The winding road through a world. */
+.path { list-style: none; padding: 0; margin: 0 auto; max-width: 20rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.path li { display: flex; justify-content: center; }
+.path li:nth-child(4n+1) { justify-content: flex-start; }
+.path li:nth-child(4n+3) { justify-content: flex-end; }
+.node {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; width: 6.5rem; height: 6.5rem;
+  border: 8px solid var(--paper); border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px var(--ink), 0 8px 0 3px #17324d33;
+  font-size: 1.8rem; font-family: "Baloo 2", system-ui, sans-serif; line-height: 1;
+}
+.node.boss { width: 8.5rem; height: 8.5rem; background: #c5b6f5; }
+.node.closed { background: #e6edf3; box-shadow: 0 0 0 3px #8494a7; }
+.node .stars { display: flex; background: var(--paper); border-radius: 99px; padding: 2px 5px; }
+.node .stars .icon { width: 1.1rem; height: 1.1rem; }
+.node .stars svg [fill="#ffc93c"] { fill: #f08c00; }
+
+.hud { display: flex; flex: none; align-items: center; gap: .5rem; height: 68px; }
+.hud .home-link { margin: 0; width: 64px; padding: 0; }
+.hearts { display: flex; flex: 1; justify-content: center; gap: 2px; min-width: 0; }
+.heart { width: 30px; height: 30px; min-width: 0; flex: 0 1 30px; }
+.heart.breaking { animation: break .7s ease-in; }
+@keyframes break { 0% { scale: 1.8; } 40% { rotate: -25deg; } 100% { rotate: 0deg; scale: 1; } }
+.purse { display: inline-flex; align-items: center; gap: .25rem; font-size: 1.2rem; font-family: "Baloo 2", system-ui, sans-serif; }
+.meter { flex: none; height: 12px; border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); overflow: hidden; margin-bottom: 2px; }
+.meter i { display: block; height: 100%; width: 100%; }
+.timer i { background: #1f9d63; }
+.timer.low i { background: repeating-linear-gradient(45deg, #d4142a 0 8px, #ff8a95 8px 16px); }
+.bosshp i { background: #8a63d2; transition: width .4s; }
+
+.score { display: flex; justify-content: center; gap: .5rem; }
+.star { width: 4rem; height: 4rem; animation: press .5s ease-out backwards; }
+.star:nth-child(2) { animation-delay: .2s; } .star:nth-child(3) { animation-delay: .4s; }
+.level.next { background: var(--sun); }
+.up { flex-direction: row; gap: .5rem; margin-top: 1.5rem; }
 /* A game fills exactly one screen: the board cannot be scrolled, so nothing may sit below it. */
 #app:has(.play) { display: flex; flex-direction: column; height: 100dvh; }
 .play { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; padding-bottom: .5rem; overflow: auto; }
 .notice { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: .75rem 1rem; }
 /* Fixed height: a longer question must not resize or shift the board mid-game. */
-.prompt { display: flex; flex: none; height: 6rem; align-items: center; justify-content: center; gap: .75rem; }
+.prompt { display: flex; flex: none; height: 5rem; align-items: center; justify-content: center; gap: .75rem; }
 .prompt h1 { min-width: 0; font-size: clamp(1.2rem, 4.5vw, 2.2rem); }
 .prompt img { width: 3.5rem; border: 2px solid var(--ink); }
 .hear { flex: none; width: 64px; padding: 0; }
 .board { flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
 .board canvas { display: block; }
-.result { margin: auto; }
+.result { margin: auto; padding-top: .5rem; width: 100%; }
 .result .actions { margin-top: 1.5rem; }
 .fresh .stamp { animation: press .5s ease-out backwards; }
 @keyframes press { from { scale: 2; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transform: none !important; } }
 @media (max-height: 500px) {
   .bar { padding-block: .25rem; }
-  .prompt { height: 4.25rem; }
-  .levels .level { min-height: 5rem; }
+  .hud { height: 64px; }
+  .prompt { height: 4rem; }
 }
 @media (max-width: 360px) {
   .bar { gap: .25rem; padding-inline: .25rem; flex-wrap: nowrap; }

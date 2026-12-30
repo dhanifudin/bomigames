@@ -6,6 +6,7 @@ export const INK = 0x17324d;
 export const WHITE = 0xffffff;
 export const GOOD = 0x1f9d63;
 export const SUN = 0xffc93c;
+export const BAD = 0xd4142a;
 export const FONT = '"Baloo 2", sans-serif';
 
 export interface Target { id: string; x: number; y: number; correct: boolean }
@@ -32,6 +33,77 @@ export abstract class BoardScene extends Phaser.Scene {
   get h(): number { return this.scale.height; }
 
   abstract draw(): void;
+
+  /** Seconds for the current question; 0 means no timer. */
+  private limit = 0;
+  private left = 0;
+  private onTimeout?: () => void;
+
+  protected startTimer(seconds: number, onTimeout: () => void): void {
+    this.limit = this.left = seconds * 1000;
+    this.onTimeout = onTimeout;
+    this.host.time(seconds ? 1 : null);
+  }
+
+  protected stopTimer(): void {
+    this.limit = 0;
+  }
+
+  update(_: number, delta: number): void {
+    if (!this.limit || this.busy) return;
+    this.left = Math.max(0, this.left - delta);
+    this.host.time(this.left / this.limit);
+    if (this.left > 0) return;
+    this.limit = 0;
+    this.onTimeout?.();
+  }
+
+  protected get calm(): boolean {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** Crack and cross over a wrong choice, plus a jolt of the whole board. */
+  protected crack(x: number, y: number, size: number) {
+    const g = this.add.graphics({ x, y });
+    g.lineStyle(3 * this.u, INK, 1).beginPath().moveTo(-size * 0.1, -size * 0.5).lineTo(size * 0.08, -size * 0.2)
+      .lineTo(-size * 0.12, size * 0.05).lineTo(size * 0.1, size * 0.28).lineTo(-size * 0.04, size * 0.5).strokePath();
+    const r = size * 0.24;
+    g.fillStyle(BAD, 1).fillCircle(0, 0, r);
+    g.lineStyle(r * 0.28, WHITE, 1).lineBetween(-r * 0.45, -r * 0.45, r * 0.45, r * 0.45).lineBetween(-r * 0.45, r * 0.45, r * 0.45, -r * 0.45);
+    return g;
+  }
+
+  protected jolt(): void {
+    chime('bad');
+    if (!this.calm) this.cameras.main.shake(300, 0.012);
+  }
+
+  protected fail(x: number, y: number, size: number): void {
+    this.jolt();
+    const mark = this.crack(x, y, size);
+    this.tweens.add({ targets: mark, alpha: 0, delay: 700, duration: 400, onComplete: () => mark.destroy() });
+  }
+
+  /** Tick, confetti and the streak bonus. */
+  protected celebrate(x: number, y: number, streak: number): void {
+    this.tick(x, y, 56 * this.u, streak);
+    if (this.calm) return;
+    const colors = [SUN, 0xe4475b, 0x1667b7, GOOD, 0x8fd3f4];
+    const count = streak >= 3 ? 36 : 16;
+    for (let i = 0; i < count; i++) {
+      const bit = this.add.rectangle(x, y, 9 * this.u, 14 * this.u, colors[i % colors.length]);
+      const angle = (Math.PI * 2 * i) / count;
+      const reach = (90 + Math.random() * 90) * this.u;
+      this.tweens.add({
+        targets: bit, x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach + 60 * this.u,
+        angle: 360, alpha: 0, duration: 800, ease: 'Cubic.easeOut', onComplete: () => bit.destroy(),
+      });
+    }
+    if (streak >= 3) {
+      const text = this.label(x, y - 56 * this.u, `x2  ${streak}!`, 34 * this.u, this.w, '#c4304a').setStroke('#ffffff', 8 * this.u);
+      this.tweens.add({ targets: text, y: text.y - 40 * this.u, alpha: 0, delay: 300, duration: 700, onComplete: () => text.destroy() });
+    }
+  }
 
   protected start(): void {
     const redraw = () => this.redraw();
@@ -60,6 +132,7 @@ export abstract class BoardScene extends Phaser.Scene {
     const face = this.add.graphics();
     const card = this.add.container(x, y, [face]) as Card;
     card.face = face;
+    card.name = id;
     this.paint(card, width, height, fill);
     card.setSize(width, height);
     if (onTap) {
@@ -112,12 +185,13 @@ export abstract class BoardScene extends Phaser.Scene {
   }
 
   /** A tick, so success never depends on colour alone. */
-  protected tick(x: number, y: number, size = 56 * this.u): void {
+  protected tick(x: number, y: number, size = 56 * this.u, streak = 0) {
     const g = this.add.graphics({ x, y });
     g.fillStyle(GOOD, 1).fillCircle(0, 0, size / 2);
     g.lineStyle(size * 0.12, WHITE, 1).beginPath()
       .moveTo(-size * 0.24, 0).lineTo(-size * 0.06, size * 0.18).lineTo(size * 0.25, -size * 0.16).strokePath();
-    chime('good');
+    chime('good', streak);
+    return g;
   }
 
   protected after(ms: number, done: () => void): void {
@@ -130,8 +204,10 @@ export abstract class BoardScene extends Phaser.Scene {
     const rows = Math.ceil(count / cols);
     const cw = width / cols;
     const ch = height / rows;
+    // A short last row sits in the middle instead of hugging the left.
+    const short = rows * cols - count;
     return Array.from({ length: count }, (_, i) => ({
-      x: left + cw * (i % cols) + cw / 2,
+      x: left + cw * (i % cols) + cw / 2 + (Math.floor(i / cols) === rows - 1 ? (short * cw) / 2 : 0),
       y: top + ch * Math.floor(i / cols) + ch / 2,
       w: cw, h: ch,
     }));

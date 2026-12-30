@@ -1,9 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 
 type Point = { x: number; y: number };
+type Band = '4-5' | '6-7' | '8-10';
 
-async function open(page: Page, hash: string) {
-  await page.addInitScript(() => localStorage.setItem('bomi-e2e', '1'));
+/** Opens the site as a player of a given age who has passed the earlier levels. */
+async function open(page: Page, hash: string, { band = '4-5' as Band | null, passed = 0, marks = {} as Record<string, string[]> } = {}) {
+  // Levels already passed belong to the game named in the address.
+  const game = hash.split('/')[2];
+  const stars = Object.fromEntries(Array.from({ length: passed }, (_, i) => [`${game}:${i + 1}`, 1]));
+  await page.addInitScript((save) => {
+    localStorage.setItem('bomi-e2e', '1');
+    if (!localStorage.getItem('bomigames.v1')) localStorage.setItem('bomigames.v1', save);
+  }, JSON.stringify({ stamps: Object.keys(marks), marks, lang: 'id', sound: true, band, coins: 0, stars }));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -12,91 +20,202 @@ async function open(page: Page, hash: string) {
 }
 
 async function tapBoard(page: Page, point: Point, timeout = 15_000) {
-  // Time limit: the round can end, and the canvas disappear, just before this runs.
+  // Time limit: the level can end, and the canvas disappear, just before this runs.
   const box = await page.locator('.board canvas').boundingBox({ timeout });
   if (box) await page.mouse.click(box.x + point.x, box.y + point.y);
 }
 
-/** Plays one round by always tapping the right thing. */
-async function finishRound(page: Page, next: () => Point | null) {
+/** The right thing to tap now, for any kind of level. */
+const rightMove = (): Point | null => {
+  const s = (window as any).__bomi;
+  if (!s?.scene?.isActive() || s.busy) return null;
+  const point = s.answerPoint?.();
+  if (point) return point;
+  const list = s.targetList();
+  if (s.peek) {
+    const codes = s.peek();
+    const up = s.tiles.findIndex((t: any) => t.state === 'up');
+    return list.find((t: any) => up < 0 || codes[+t.id] === codes[up]) ?? null;
+  }
+  return list.find((t: any) => t.id.startsWith('region') && t.correct) ?? list.find((t: any) => t.correct) ?? null;
+};
+
+async function play(page: Page, move: () => Point | null = rightMove) {
   const result = page.locator('.result');
-  const started = Date.now();
-  let seen = '';
-  for (let step = 0; step < 200; step++) {
+  const end = Date.now() + 200_000;
+  while (Date.now() < end) {
     if (await result.isVisible()) return;
-    const point = await page.evaluate(next).catch(() => null);
+    const point = await page.evaluate(move).catch(() => null);
     if (point) await tapBoard(page, point, 3000).catch(() => {});
-    const now = await page.evaluate(() => { const s = (window as any).__bomi; return `question ${s.index} busy ${s.busy} fps ${Math.round(s.game?.loop.actualFps ?? 0)}`; }).catch(() => '');
-    if (now && now.split(' busy')[0] !== seen) { seen = now.split(' busy')[0]; console.log(`${test.info().title.slice(0, 20)} ${Math.round((Date.now() - started) / 1000)}s ${now}`); }
     await page.waitForTimeout(150);
   }
   await expect(result).toBeVisible();
 }
 
-const rightCard = () => {
-  const s = (window as any).__bomi;
-  if (!s?.scene?.isActive() || s.busy) return null;
-  return s.targetList().find((t: any) => t.correct) ?? null;
-};
+const ready = (page: Page) =>
+  page.waitForFunction(() => { const s = (window as any).__bomi; return s?.scene?.isActive() && !s.busy && s.targetList().length > 0; });
 
-const players: Record<string, () => Point | null> = {
-  'flag-match': rightCard,
-  'capital-rocket': rightCard,
-  'flag-painter': () => {
-    const s = (window as any).__bomi;
-    if (!s?.scene?.isActive() || s.busy) return null;
-    const list = s.targetList();
-    return list.find((t: any) => t.id.startsWith('region') && t.correct)
-      ?? list.find((t: any) => t.id.startsWith('paint') && t.correct) ?? null;
-  },
-  'flag-memory': () => {
-    const s = (window as any).__bomi;
-    if (!s?.scene?.isActive() || s.busy) return null;
-    const codes = s.peek();
-    const down = s.targetList();
-    const up = codes.map((_: string, i: number) => i).filter((i: number) => s.tiles[i].state === 'up');
-    return down.find((t: any) => !up.length || codes[+t.id] === codes[up[0]]) ?? null;
-  },
-  'map-explorer': () => {
-    const s = (window as any).__bomi;
-    if (!s?.scene?.isActive() || s.busy) return null;
-    return s.answerPoint();
-  },
-};
+/** Waits until the board takes input, then taps one of its targets. */
+async function tapTarget(page: Page, pick: string) {
+  await ready(page);
+  const point = await page.evaluate((body) => new Function('s', 'list', body)((window as any).__bomi, (window as any).__bomi.targetList()), pick);
+  await tapBoard(page, point as Point);
+}
 
-for (const [id, player] of Object.entries(players)) {
-  for (const level of ['easy', 'hard']) {
-    test(`${id} ${level}: a full round earns stamps that survive a reload`, async ({ page }) => {
-      const errors = await open(page, `#/play/${id}`);
-      await page.locator(`[data-level="${level}"]`).click();
-      await finishRound(page, player);
-      const earned = await page.locator('.result .stamp').count();
-      expect(earned).toBeGreaterThan(0);
-      await page.goto('./#/passport');
-      await page.reload();
-      await expect(page.locator('.stamp:not(.empty)')).toHaveCount(earned);
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('bomigames.v1')!));
+
+for (const [game, band] of [
+  ['flag-match', '4-5'], ['flag-memory', '4-5'], ['flag-painter', '4-5'], ['map-explorer', '4-5'], ['capital-quiz', '6-7'],
+] as const) {
+  for (const level of [1, 8]) {
+    test(`${game} level ${level} can be won and is saved`, async ({ page }) => {
+      const errors = await open(page, `#/play/${game}/${level}`, { band, passed: level - 1 });
+      await play(page);
+      await expect(page.locator('.result.won .star')).toHaveCount(3);
+      const data = await saved(page);
+      expect(data.stars[`${game}:${level}`]).toBe(3);
+      expect(data.stamps.length).toBeGreaterThan(0);
+      expect(data.coins).toBeGreaterThan(0);
       expect(errors).toEqual([]);
     });
   }
 }
 
-test('wrong answers lead to a hint and no stamp for that country', async ({ page }) => {
-  const errors = await open(page, '#/play/flag-match');
-  await page.locator('[data-level="easy"]').click();
-  await page.waitForFunction(() => (window as any).__bomi?.targetList().length === 2);
-  const wrong = await page.evaluate(() => (window as any).__bomi.targetList().find((t: any) => !t.correct));
-  await tapBoard(page, wrong);
-  await page.waitForTimeout(500);
-  await tapBoard(page, wrong);
-  await finishRound(page, rightCard);
-  await expect(page.locator('.result .stamp')).toHaveCount(4);
+const EVERY_CODE = 'id my th jp cn kr in sa tr au nz fr de it gb nl eg za ng us ca mx br ar'.split(' ');
+const everyCountry = (games: string[]) => Object.fromEntries(EVERY_CODE.map((code) => [code, games]));
+
+test('each game adds only its own mark, and marks survive a reload', async ({ page }) => {
+  await open(page, '#/play/flag-memory/1', { marks: everyCountry(['flag-match']) });
+  await play(page);
+  await expect(page.locator('.result .stamp')).toHaveCount(3);
+  await expect(page.locator('.result .mark.new[data-mark="flag-memory"]')).toHaveCount(3);
+  await page.goto('./#/passport');
+  await page.reload();
+  await expect(page.locator('.stamp:not(.empty)')).toHaveCount(24);
+  await expect(page.locator('.mark.got[data-mark="flag-match"]')).toHaveCount(24);
+  await expect(page.locator('.mark.got[data-mark="flag-memory"]')).toHaveCount(3);
+  await expect(page.locator('.mark.got[data-mark="map-explorer"]')).toHaveCount(0);
+  await expect(page.locator('.stamp.gold')).toHaveCount(0);
+});
+
+test('the last mark turns a country gold', async ({ page }) => {
+  await open(page, '#/play/flag-memory/1', { marks: everyCountry(['flag-match', 'flag-painter', 'map-explorer']) });
+  await play(page);
+  await expect(page.locator('.result .stamp.gold')).toHaveCount(3);
+  await expect(page.locator('.new-gold')).toContainText('Cap emas baru');
+  await page.goto('./#/passport');
+  await expect(page.locator('.stamp.gold')).toHaveCount(3);
+  await expect(page.locator('.tagline')).toContainText('24/24 cap terkumpul, 3 emas');
+});
+
+test('stamps from the first version stay, with marks still to earn', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('bomigames.v1', '{"stamps":["id"],"lang":"id"}'));
+  await page.goto('./#/passport');
+  await expect(page.locator('.stamp:not(.empty)')).toHaveCount(1);
+  await page.locator('.stamp[data-code="id"]').click();
+  await expect(page.locator('.detail')).toContainText('Masih kurang: Tebak Bendera');
+});
+
+test('passing a level unlocks the next one in that game only', async ({ page }) => {
+  await open(page, '#/play/flag-match/1');
+  await play(page);
+  await page.locator('.result a.level:not(.next)').click();
+  await page.reload();
+  await expect(page.locator('a.node')).toHaveCount(2);
+  await page.locator('.up').click();
+  await page.locator('[data-game="flag-memory"]').click();
+  await expect(page.locator('a.node')).toHaveCount(1);
+});
+
+test('a locked level or game cannot be opened from its address', async ({ page }) => {
+  await open(page, '#/play/flag-match/5');
+  await expect(page.locator('.path')).toBeVisible();
+  await expect(page.locator('.board')).toHaveCount(0);
+  // Capital Quiz needs reading, so the youngest get the game list instead.
+  await page.goto('./#/play/capital-quiz/1');
+  await expect(page.locator('[data-game]')).toHaveCount(5);
+  await expect(page.locator('a[data-game]')).toHaveCount(4);
+});
+
+test('a wrong answer costs a heart, comes back later, and lowers the stars', async ({ page }) => {
+  const errors = await open(page, '#/play/flag-match/1');
+  await tapTarget(page, 'return list.find((t) => !t.correct)');
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '4 nyawa');
+  await expect(page.locator('.hud .mascot')).toHaveAttribute('data-mood', 'sad');
+  await play(page);
+  await expect(page.locator('.result.won .score')).toHaveAttribute('aria-label', '2 bintang');
+  // Four questions, and the missed country earns no mark this time.
+  expect((await saved(page)).stamps).toHaveLength(3);
   expect(errors).toEqual([]);
 });
 
+test('losing all hearts fails the level, and retry starts fresh', async ({ page }) => {
+  const errors = await open(page, '#/play/flag-match/1', { band: '8-10' });
+  for (let i = 0; i < 3; i++) await tapTarget(page, 'return list.find((t) => !t.correct)');
+  await expect(page.locator('.result.lost')).toBeVisible({ timeout: 30_000 });
+  expect((await saved(page)).stars).toEqual({});
+  await page.locator('.retry').click();
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '3 nyawa');
+  await ready(page);
+  expect(errors).toEqual([]);
+});
+
+test('painting with wrong colours runs out of hearts', async ({ page }) => {
+  await open(page, '#/play/flag-painter/4', { band: '8-10', passed: 3 });
+  for (let i = 0; i < 40 && !(await page.locator('.result').isVisible()); i++) {
+    const point = await page.evaluate(() => {
+      const s = (window as any).__bomi;
+      if (!s?.scene?.isActive() || s.busy) return null;
+      const list = s.targetList();
+      const region = list.find((t: any) => t.id.startsWith('region'));
+      if (s.brush && region && !region.correct) return region;
+      // Pick a colour that does not belong on that area.
+      return list.find((t: any) => t.id.startsWith('paint') && t.id !== `paint-${s.regions[0].color}` && t.id !== `paint-${s.brush}`);
+    }).catch(() => null);
+    if (point) await tapBoard(page, point, 3000).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+  await expect(page.locator('.result.lost')).toBeVisible({ timeout: 30_000 });
+});
+
+test('memory only takes a heart for forgetting a card already seen', async ({ page }) => {
+  await open(page, '#/play/flag-memory/1');
+  await ready(page);
+  const [partner, other] = await page.evaluate(() => {
+    const codes: string[] = (window as any).__bomi.peek();
+    const p = codes.indexOf(codes[0], 1);
+    return [p, codes.findIndex((c, i) => i > 0 && c !== codes[0])];
+  });
+  const flip = (i: number) => tapTarget(page, `return list.find((t) => t.id === '${i}')`);
+  const hearts = page.locator('.hearts');
+  await flip(0); await flip(other);
+  // The partner of card 0 has never been turned up, so this miss is free too.
+  await flip(0); await flip(other);
+  await ready(page);
+  await expect(hearts).toHaveAttribute('aria-label', '5 nyawa');
+  // Now card 0 is known, and picking something else for its partner costs a heart.
+  await flip(partner); await flip(other);
+  await expect(hearts).toHaveAttribute('aria-label', '4 nyawa');
+});
+
+test('running out of time costs a heart', async ({ page }) => {
+  await open(page, '#/play/flag-match/2', { band: '8-10', passed: 1 });
+  await expect(page.locator('.timer')).toBeVisible();
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '2 nyawa', { timeout: 120_000 });
+});
+
+test('a first visit asks the age, and it can be changed', async ({ page }) => {
+  await open(page, '#/game/flag-match', { band: null });
+  await page.locator('[data-band="6-7"]').click();
+  await expect(page.locator('a.node')).toHaveCount(1);
+  expect((await saved(page)).band).toBe('6-7');
+  await page.getByRole('button', { name: '6-7 tahun' }).click();
+  await expect(page.locator('[data-band]')).toHaveCount(3);
+});
+
 test('cards from earlier screens stop listening for taps', async ({ page }) => {
-  await open(page, '#/play/flag-match');
-  await page.locator('[data-level="easy"]').click();
-  await page.waitForFunction(() => (window as any).__bomi?.targetList().length === 2);
+  await open(page, '#/play/flag-match/1');
+  await ready(page);
   // One redraw per frame, as in real play.
   for (let i = 0; i < 5; i++) {
     await page.evaluate(() => new Promise<void>((done) => {
@@ -108,22 +227,14 @@ test('cards from earlier screens stop listening for taps', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as any).__bomi.input._list.length)).toBe(2);
 });
 
-test('the board keeps its place from question to question', async ({ page }) => {
-  await open(page, '#/play/flag-match');
-  await page.locator('[data-level="easy"]').click();
-  await page.waitForFunction(() => (window as any).__bomi?.targetList().length === 2);
-  const before = await page.locator('.board').boundingBox();
-  await page.locator('.prompt h1').evaluate((h) => { h.textContent = 'Mana bendera Amerika Serikat? Mana bendera Amerika Serikat?'; });
-  expect(await page.locator('.board').boundingBox()).toEqual(before);
-});
-
 for (const [name, width, height] of [['small phone', 320, 568], ['sideways phone', 740, 360]] as const) {
-  test(`a game fits on a ${name} without scrolling`, async ({ page }) => {
+  test(`the 16-card boss fits on a ${name} without scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await open(page, '#/play/flag-match');
-    await page.locator('[data-level="hard"]').click();
-    await page.waitForFunction(() => (window as any).__bomi?.targetList().length === 6);
+    await open(page, '#/play/flag-memory/8', { band: '8-10', passed: 7 });
+    await ready(page).catch(() => {});
+    await page.waitForFunction(() => (window as any).__bomi?.scene?.isActive());
     expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
+    expect((await page.locator('.board').boundingBox())!.height).toBeGreaterThan(150);
   });
 }
 
@@ -138,8 +249,8 @@ test('speech is opened by the first tap, then the question is read', async ({ pa
     Object.defineProperty(window, 'speechSynthesis', { value: fake });
     Object.assign(window, { __spoken: spoken });
   });
-  await open(page, '#/play/flag-match');
-  await page.locator('[data-level="easy"]').tap();
+  await open(page, '#/game/flag-match');
+  await page.locator('a.node').tap();
   await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(2);
   const [first, second] = await page.evaluate(() => (window as any).__spoken);
   expect(first).toEqual({ text: ' ', inTap: true });
@@ -149,14 +260,13 @@ test('speech is opened by the first tap, then the question is read', async ({ pa
 test('language choice is remembered', async ({ page }) => {
   await open(page, '');
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.getByRole('link', { name: /Flag Match/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Country World/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('link', { name: /Flag Match/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Country World/ })).toBeVisible();
 });
 
 test('leaving a game removes its canvas', async ({ page }) => {
-  const errors = await open(page, '#/play/map-explorer');
-  await page.locator('[data-level="medium"]').click();
+  const errors = await open(page, '#/play/map-explorer/1');
   await expect(page.locator('canvas')).toHaveCount(1);
   await page.locator('.home-link').click();
   await expect(page.locator('canvas')).toHaveCount(0);

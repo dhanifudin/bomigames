@@ -1,44 +1,84 @@
-import { chime, hush, speak, voiceProblem } from '../core/audio';
+import { chime, hush, speak } from '../core/audio';
 import { UI, type Lang } from '../core/i18n';
-import { addStamps, load } from '../core/progress';
-import type { Level } from '../core/round';
+import { addMarks, finishLevel, load } from '../core/progress';
+import { isGold } from '../core/collection';
+import { heartsFor, Session, type Band } from '../core/session';
 import { COUNTRIES } from '../data/countries';
-import type { GameDefinition, GameHost } from '../games/types';
-import { button, el } from './dom';
+import type { GameHost } from '../games/types';
+import { LEVEL_COUNT, levelSpec, type GameId, type LevelSpec } from '../themes/countries/levels';
+import { button, el, icon } from './dom';
+import { BACK, COIN, HEART, HEART_LOST, SPEAKER, STAR, STAR_EMPTY } from './icons';
+import { MASCOT } from './mascot';
 import { stamp } from './passport';
 
-export function play(game: GameDefinition, lang: Lang): { node: HTMLElement; dispose(): void } {
+const SCENES = {
+  quiz: () => import('../games/quiz/scene'),
+  memory: () => import('../games/memory/scene'),
+  painter: () => import('../games/painter/scene'),
+};
+
+export function play(game: GameId, level: number, band: Band, lang: Lang): { node: HTMLElement; dispose(): void } {
   const node = el('main', { class: 'play' });
   let cleanUp = () => {};
   let disposed = false;
+  let moodTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const chooseLevel = () => {
-    const levels = (['easy', 'medium', 'hard'] as Level[]).map((level, i) => {
-      const b = button('level', UI[level][lang], () => void start(level));
-      b.dataset.level = level;
-      b.append(el('span', { 'aria-hidden': 'true' }, '★'.repeat(i + 1)));
-      return b;
-    });
-    node.replaceChildren(el('h1', {}, game.title[lang]), el('p', { class: 'tagline' }, UI.pickLevel[lang]),
-      el('div', { class: 'levels' }, ...levels));
-    const problem = load().sound ? voiceProblem(lang) : null;
-    if (problem) node.append(el('p', { class: 'notice' }, UI[problem === 'unsupported' ? 'noSpeech' : 'noVoice'][lang]));
+  const goldCodes = () => {
+    const data = load();
+    return data.stamps.filter((code) => isGold(data.marks[code] ?? [], code, band));
   };
 
-  const start = async (level: Level) => {
+  const start = async () => {
+    cleanUp();
+    const spec: LevelSpec = levelSpec(game, level, band);
+    const session = new Session(heartsFor(band), spec.count);
+    const earned: string[] = [];
+    const goldBefore = goldCodes();
+    let over = false;
+
+    const back = el('a', { class: 'tool home-link', href: `#/game/${game}`, 'aria-label': UI.map[lang] });
+    back.append(icon(BACK));
+    const hearts = el('div', { class: 'hearts', role: 'img' });
+    const coins = el('span', { class: 'purse' });
+    const mascot = icon(MASCOT, 'mascot');
+    mascot.dataset.mood = 'idle';
+    const timer = el('div', { class: 'meter timer', hidden: '' }, el('i', {}));
+    const boss = el('div', { class: 'meter bosshp', 'aria-label': UI.boss[lang] }, el('i', {}));
+    boss.hidden = !spec.boss;
+
     const text = el('h1', { class: 'ask' }, UI.loading[lang]);
     const picture = el('img', { alt: '', hidden: '' });
     let spoken = '';
     const hear = button('hear', '', () => speak(spoken, lang));
     hear.setAttribute('aria-label', UI.hear[lang]);
-    hear.innerHTML = '<svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/></svg>';
+    hear.append(icon(SPEAKER));
     const board = el('div', { class: 'board' });
-    node.replaceChildren(el('div', { class: 'prompt' }, picture, text, hear), board);
+
+    const refresh = (broken = false) => {
+      hearts.setAttribute('aria-label', `${session.hearts} ${UI.hearts[lang]}`);
+      hearts.replaceChildren(...Array.from({ length: session.maxHearts }, (_, i) =>
+        icon(i < session.hearts ? HEART : HEART_LOST, `heart${broken && i === session.hearts ? ' breaking' : ''}`)));
+      coins.replaceChildren(icon(COIN), String(session.coins));
+      (boss.firstChild as HTMLElement).style.width = `${100 * (1 - session.solved / session.goal)}%`;
+    };
+    const mood = (value: 'happy' | 'sad') => {
+      clearTimeout(moodTimer);
+      mascot.dataset.mood = value;
+      moodTimer = setTimeout(() => { mascot.dataset.mood = 'idle'; }, value === 'sad' ? 2400 : 1400);
+    };
+
+    refresh();
+    node.replaceChildren(
+      el('div', { class: 'hud' }, back, hearts, coins, mascot),
+      boss, timer,
+      el('div', { class: 'prompt' }, picture, text, hear),
+      board,
+    );
 
     try {
       const [Phaser, Scene] = await Promise.all([
         import('phaser'),
-        game.load(),
+        SCENES[spec.mechanic]().then((m) => m.default),
         document.fonts.load('700 24px "Baloo 2"'),
       ]);
       if (disposed || !board.isConnected) return;
@@ -46,7 +86,7 @@ export function play(game: GameDefinition, lang: Lang): { node: HTMLElement; dis
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const size = () => [Math.max(1, Math.round(board.clientWidth * dpr)), Math.max(1, Math.round(board.clientHeight * dpr))];
       const host: GameHost = {
-        lang, level,
+        lang, band, spec,
         prompt(message, image) {
           spoken = message;
           text.textContent = message;
@@ -55,7 +95,30 @@ export function play(game: GameDefinition, lang: Lang): { node: HTMLElement; dis
           speak(message, lang);
         },
         say: (message) => speak(message, lang),
-        onComplete: ({ stamps }) => finish(addStamps(stamps)),
+        right() {
+          session.right();
+          refresh();
+          mood('happy');
+          return session.combo;
+        },
+        wrong() {
+          session.wrong();
+          refresh(true);
+          mood('sad');
+          return !session.dead;
+        },
+        stamp: (code) => { earned.push(...addMarks(game, [code])); },
+        time(left) {
+          timer.hidden = left === null;
+          if (left === null) return;
+          (timer.firstChild as HTMLElement).style.width = `${left * 100}%`;
+          timer.classList.toggle('low', left < 0.3);
+        },
+        finish: () => {
+          if (over) return;
+          over = true;
+          finish(session, earned, goldCodes().filter((c) => !goldBefore.includes(c)));
+        },
       };
       const scene = new Scene(host);
       const [width, height] = size();
@@ -86,23 +149,41 @@ export function play(game: GameDefinition, lang: Lang): { node: HTMLElement; dis
     }
   };
 
-  const finish = (added: string[]) => {
+  const finish = (session: Session, earned: string[], newGold: string[]) => {
     cleanUp();
-    chime('win');
-    const earned = COUNTRIES.filter((c) => added.includes(c.code));
-    speak(UI.wellDone[lang], lang);
-    node.replaceChildren(
-      el('div', { class: 'result' },
-        el('h1', {}, UI.wellDone[lang]),
-        el('p', { class: 'tagline' }, earned.length ? UI.newStamps[lang] : UI.noStamps[lang]),
-        el('div', { class: 'stamps fresh' }, ...earned.map((c) => stamp(c, lang, () => speak(c.name[lang], lang)))),
-        el('div', { class: 'actions' },
-          button('level', UI.again[lang], chooseLevel),
-          el('a', { class: 'level', href: '#/passport' }, UI.passport[lang])),
-      ),
-    );
+    finishLevel(`${game}:${level}`, session.stars, session.coins);
+    const won = session.won;
+    chime(won ? 'win' : 'lose');
+    const title = won ? UI.wellDone[lang] : UI.outOfHearts[lang];
+    speak(title, lang);
+    const mascot = icon(MASCOT, `mascot big ${won ? 'cheer' : 'tumble'}`);
+    mascot.dataset.mood = won ? 'happy' : 'sad';
+    const stamps = COUNTRIES.filter((c) => earned.includes(c.code));
+    const actions = el('div', { class: 'actions' });
+    if (won && level < LEVEL_COUNT) actions.append(el('a', { class: 'level next', href: `#/play/${game}/${level + 1}` }, UI.next[lang]));
+    const again = button('level retry', won ? UI.again[lang] : UI.tryAgain[lang], () => void start());
+    actions.append(again, el('a', { class: 'level', href: `#/game/${game}` }, UI.map[lang]));
+
+    const result = el('div', { class: `result ${won ? 'won' : 'lost'}` }, mascot, el('h1', {}, title));
+    if (won) {
+      result.append(
+        el('div', { class: 'score', role: 'img', 'aria-label': `${session.stars} ${UI.stars[lang]}` },
+          ...[1, 2, 3].map((n) => icon(n <= session.stars ? STAR : STAR_EMPTY, 'star'))),
+        el('p', { class: 'age' }, icon(COIN), `+${session.coins} ${UI.coins[lang]}`),
+      );
+    }
+    if (stamps.length) {
+      result.append(el('p', { class: 'tagline' }, UI.newStamps[lang]),
+        el('div', { class: 'stamps fresh' }, ...stamps.map((c) => stamp(c, lang, () => speak(c.name[lang], lang), game))));
+    }
+    const golds = COUNTRIES.filter((c) => newGold.includes(c.code));
+    if (golds.length) {
+      result.append(el('p', { class: 'detail new-gold' }, `${UI.newGold[lang]} ${golds.map((c) => c.name[lang]).join(', ')}`));
+    }
+    result.append(actions);
+    node.replaceChildren(result);
   };
 
-  chooseLevel();
-  return { node, dispose: () => { disposed = true; hush(); cleanUp(); } };
+  void start();
+  return { node, dispose: () => { disposed = true; clearTimeout(moodTimer); hush(); cleanUp(); } };
 }

@@ -77,9 +77,10 @@ export function hush(): void {
   if (canSpeak()) speechSynthesis.cancel();
 }
 
-const TUNES = { good: [523, 659, 784], bad: [220, 196], flip: [440], win: [523, 659, 784, 1047] };
+const TUNES = { good: [523, 659, 784], bad: [220, 196], flip: [440], win: [523, 659, 784, 1047], lose: [392, 330, 262, 196] };
 
-export function chime(name: keyof typeof TUNES): void {
+/** A streak raises the pitch by one semitone per step. */
+export function chime(name: keyof typeof TUNES, streak = 0): void {
   if (!unlocked || !load().sound || !('AudioContext' in globalThis)) return;
   ctx ??= new AudioContext();
   void ctx.resume();
@@ -88,7 +89,7 @@ export function chime(name: keyof typeof TUNES): void {
     const osc = ctx!.createOscillator();
     const gain = ctx!.createGain();
     osc.type = 'triangle';
-    osc.frequency.value = freq;
+    osc.frequency.value = freq * 2 ** (Math.min(streak, 8) / 12);
     gain.gain.setValueAtTime(0.18, at);
     gain.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
     osc.connect(gain).connect(ctx!.destination);

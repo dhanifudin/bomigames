@@ -1,9 +1,22 @@
+import { GAMES, type GameId } from '../themes/countries/levels';
 import type { Lang } from './i18n';
+import { BANDS, type Band } from './session';
 
-export interface Save { stamps: string[]; lang: Lang; sound: boolean }
+export interface Save {
+  stamps: string[];
+  /** Games that have marked each country. */
+  marks: Record<string, GameId[]>;
+  lang: Lang;
+  sound: boolean;
+  band: Band | null;
+  coins: number;
+  /** Best stars per level, keyed "theme:number". */
+  stars: Record<string, number>;
+}
 
+// The key stays the same so stamps from the first version carry over.
 const KEY = 'bomigames.v1';
-const fresh = (): Save => ({ stamps: [], lang: 'id', sound: true });
+const fresh = (): Save => ({ stamps: [], marks: {}, lang: 'id', sound: true, band: null, coins: 0, stars: {} });
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -11,14 +24,27 @@ const defaultStore = (): Store | undefined => {
   try { return globalThis.localStorage; } catch { return undefined; }
 };
 
+function readMarks(raw: unknown): Save['marks'] {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(Object.entries(raw).flatMap(([code, list]) => {
+    const games = Array.isArray(list) ? GAMES.map((g) => g.id).filter((id) => list.includes(id)) : [];
+    return games.length ? [[code, games]] : [];
+  }));
+}
+
 export function load(store: Store | undefined = defaultStore()): Save {
   try {
     const raw = JSON.parse(store?.getItem(KEY) ?? 'null');
     if (!raw || typeof raw !== 'object') return fresh();
+    const stars = raw.stars && typeof raw.stars === 'object' ? Object.entries(raw.stars) : [];
     return {
       stamps: Array.isArray(raw.stamps) ? [...new Set<string>(raw.stamps.filter((s: unknown) => typeof s === 'string'))] : [],
+      marks: readMarks(raw.marks),
       lang: raw.lang === 'en' ? 'en' : 'id',
       sound: raw.sound !== false,
+      band: BANDS.includes(raw.band) ? raw.band : null,
+      coins: Number.isInteger(raw.coins) && raw.coins > 0 ? raw.coins : 0,
+      stars: Object.fromEntries(stars.filter(([, v]) => v === 1 || v === 2 || v === 3)) as Record<string, number>,
     };
   } catch {
     return fresh();
@@ -29,10 +55,22 @@ export function save(data: Save, store: Store | undefined = defaultStore()): voi
   try { store?.setItem(KEY, JSON.stringify(data)); } catch { /* private mode or full storage */ }
 }
 
-/** Saves stamps and returns only the ones that are new. */
-export function addStamps(codes: readonly string[], store: Store | undefined = defaultStore()): string[] {
+/** Marks countries for one game and returns those that did not have its mark yet. */
+export function addMarks(game: GameId, codes: readonly string[], store: Store | undefined = defaultStore()): string[] {
   const data = load(store);
-  const added = [...new Set(codes)].filter((c) => !data.stamps.includes(c));
-  if (added.length) save({ ...data, stamps: [...data.stamps, ...added] }, store);
+  const added = [...new Set(codes)].filter((c) => !data.marks[c]?.includes(game));
+  if (!added.length) return added;
+  const marks = { ...data.marks };
+  for (const code of added) marks[code] = [...(marks[code] ?? []), game];
+  save({ ...data, marks, stamps: [...new Set([...data.stamps, ...added])] }, store);
   return added;
 }
+
+export function finishLevel(key: string, stars: number, coins: number, store: Store | undefined = defaultStore()): void {
+  const data = load(store);
+  const best = Math.max(data.stars[key] ?? 0, stars);
+  save({ ...data, coins: data.coins + coins, stars: best ? { ...data.stars, [key]: best } : data.stars }, store);
+}
+
+export const unlocked = (stars: Record<string, number>, theme: string, level: number): boolean =>
+  level === 1 || (stars[`${theme}:${level - 1}`] ?? 0) > 0;

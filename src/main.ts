@@ -4,12 +4,13 @@ import '@fontsource/nunito/latin-800.css';
 import './style.css';
 import { unlockOnFirstTap } from './core/audio';
 import { UI } from './core/i18n';
-import { load, save } from './core/progress';
-import { GAMES } from './games/registry';
+import { load, save, unlocked } from './core/progress';
 import { button, el } from './portal/dom';
 import { home } from './portal/home';
 import { passport } from './portal/passport';
 import { play } from './portal/play';
+import { gameList, levelMap } from './portal/world';
+import { canPlay, GAMES, LEVEL_COUNT } from './themes/countries/levels';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 let dispose = () => {};
@@ -21,16 +22,24 @@ function render(): void {
   const { lang } = data;
   document.documentElement.lang = lang;
 
-  const [, route, id] = location.hash.split('/');
-  const game = GAMES.find((g) => g.id === id);
-  let page: HTMLElement;
-  if (route === 'play' && game) {
-    const view = play(game, lang);
-    page = view.node;
+  // #/world/countries, #/game/<id>, #/play/<id>/<level>
+  const [, route, id, number] = location.hash.split('/');
+  const found = GAMES.find((g) => g.id === id);
+  const game = found && data.band && canPlay(found, data.band) ? found : undefined;
+  const level = Number(number);
+  if (route === 'play' && game && Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT
+    && unlocked(data.stars, game.id, level)) {
+    // A game has the whole screen; its own back button leads to the level map.
+    const view = play(game.id, level, data.band!, lang);
     dispose = view.dispose;
-  } else {
-    page = route === 'passport' ? passport(lang) : home(lang);
+    app.replaceChildren(view.node);
+    scrollTo(0, 0);
+    return;
   }
+  const page = route === 'game' || route === 'play'
+    ? game ? levelMap(game, lang, render) : gameList(lang, render)
+    : route === 'world' ? gameList(lang, render)
+    : route === 'passport' ? passport(lang) : home(lang);
 
   const toggle = (label: string, change: Partial<typeof data>) =>
     button('tool', label, () => { save({ ...load(), ...change }); render(); });
