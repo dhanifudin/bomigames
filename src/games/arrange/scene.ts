@@ -34,10 +34,10 @@ export default class Arrange extends QuestionScene {
 
   /** Shows the word for as long as the level allows. */
   private flash(): void {
-    this.showWord = true;
-    this.hideTimer?.remove();
     const { peek } = this.host.spec;
-    if (peek === Infinity) return;
+    this.showWord = peek > 0;
+    this.hideTimer?.remove();
+    if (peek === Infinity || peek === 0) return;
     this.hideTimer = this.time.delayedCall(peek * 1000, () => { this.showWord = false; this.redraw(); });
   }
 
@@ -60,6 +60,7 @@ export default class Arrange extends QuestionScene {
   private tile(choice: Choice, size: number) {
     if (choice.arabic) return [this.arabic(0, 0, choice.arabic, size * 0.55, size * 0.85)];
     const { src } = choice.picture!;
+    if (!this.host.spec.names) return [this.picture(src, 0, 0, size * 0.82, size * 0.82)];
     return [this.picture(src, 0, -size * 0.11, size * 0.68, size * 0.68), this.label(0, size * 0.34, choice.name[this.host.lang], size * 0.17, size * 0.92)];
   }
 
@@ -69,15 +70,20 @@ export default class Arrange extends QuestionScene {
     const missed = this.outcome && !this.outcome.right;
     const wordH = this.h * 0.24;
     const of = (piece: string) => choices.find((c) => pieceOf(c) === piece)!;
-    if (this.showWord || missed) {
-      if (arabic) this.arabic(this.w / 2, wordH / 2, arabic, wordH * 0.78, this.w * 0.9);
-      else {
-        // The answer as a row of small pictures, for as long as the level allows.
+    if (planets) {
+      // The order is for the child to know. It is shown only after a mistake.
+      if (missed) {
         const step = Math.min(this.w * 0.94 / pieces!.length, wordH * 0.8, 90 * this.u);
         pieces!.forEach((piece, i) => this.picture(of(piece).picture!.src, this.w / 2 + (i - (pieces!.length - 1) / 2) * step, wordH / 2, step * 0.9, step * 0.9));
+      } else {
+        // The Sun marks the end to count from.
+        const x = this.host.spec.reverse ? this.w - wordH * 0.6 : wordH * 0.6;
+        this.picture(this.item.board!.picture!.src, x, wordH / 2, wordH * 0.85, wordH * 0.85);
       }
+    } else if (this.showWord || missed) {
+      this.arabic(this.w / 2, wordH / 2, arabic, wordH * 0.78, this.w * 0.9);
     } else {
-      // The word is gone; a card with its speaker says it was there.
+      // The word is not written; a card with a speaker says to listen.
       this.card('gone', this.w / 2, wordH / 2, wordH * 0.9, wordH * 0.7, { fill: SUN }).add(this.speaker(wordH * 0.4));
     }
 

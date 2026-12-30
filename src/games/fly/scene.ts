@@ -10,7 +10,7 @@ const CLOUD_AT = [0.45, 0.75];
 const BLIND = 0.55;
 
 /** x is a share of the board; `at` is the share of the flight when it arrives. */
-interface Cloud { x: number; at: number; gone: boolean; view?: Phaser.GameObjects.Graphics }
+interface Cloud { x: number; at: number; gone: boolean; hit?: boolean; view?: Phaser.GameObjects.Graphics }
 
 export default class Fly extends QuestionScene {
   /** Height of the row of gates, and the flyer's place across the board. */
@@ -43,7 +43,13 @@ export default class Fly extends QuestionScene {
     this.blind = false;
     // The first cloud heads for wherever the flyer is, so it has to move.
     this.clouds = CLOUD_AT.slice(0, this.host.spec.clouds)
-      .map((at, i) => ({ x: i ? 1 - this.flyerX : this.flyerX, at, gone: false }));
+      .map((at, i) => ({ x: i ? this.otherLane() : this.flyerX, at, gone: false }));
+  }
+
+  /** Where the second cloud falls: well away from the first. */
+  private otherLane(): number {
+    if (Math.abs(this.flyerX - 0.5) >= 0.2) return 1 - this.flyerX;
+    return this.flyerX < 0.5 ? 0.82 : 0.18;
   }
 
   protected show(_: string | null, right: boolean, streak: number): void {
@@ -100,7 +106,8 @@ export default class Fly extends QuestionScene {
     this.flyer = this.drawFlyer();
     for (const cloud of this.clouds) {
       cloud.view = undefined;
-      if (!cloud.gone && !this.outcome) cloud.view = this.drawCloud(cloud);
+      // A dodged cloud is still on its way down.
+      if (!cloud.hit && !this.outcome && this.cloudY(cloud) < this.h + this.cloudSize) cloud.view = this.drawCloud(cloud);
     }
   }
 
@@ -129,13 +136,18 @@ export default class Fly extends QuestionScene {
 
   /** Moves the clouds and takes a heart for flying into one. */
   private drift(): void {
+    // Faint while passing over a gate, so that the gate can still be read.
+    const gatesEnd = this.gateY + this.gateSize / 2;
     for (const cloud of this.clouds) {
-      if (cloud.gone) continue;
-      cloud.view?.setY(this.cloudY(cloud));
-      if (this.row < cloud.at) continue;
+      const y = this.cloudY(cloud);
+      cloud.view?.setY(y).setAlpha(y - this.cloudSize < gatesEnd ? 0.45 : 1);
+      // Each cloud can only be flown into once, as it passes.
+      if (cloud.gone || this.row < cloud.at) continue;
       cloud.gone = true;
       if (Math.abs(cloud.x - this.flyerX) * this.w > this.cloudSize * 1.8) continue;
+      cloud.hit = true;
       cloud.view?.destroy();
+      cloud.view = undefined;
       const alive = this.host.wrong();
       this.fail(this.flyerX * this.w, FLYER * this.h, 80 * this.u);
       if (!alive) this.after(1400, () => this.host.finish());

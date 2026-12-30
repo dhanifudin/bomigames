@@ -7,7 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
-  | 'orderMore' | 'orderPeek' | 'orderShort' | 'orderBack'
+  | 'orderMore' | 'orderNoNames' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -166,23 +166,24 @@ const MAP: (Twist | undefined)[] = [undefined, 'litThree', 'litAll', 'unlit', 'n
 
 /** Building a word: letters in it, spare letters and seconds the word stays up. */
 const BUILD: { twist?: Twist; letters: number; count: number; decoys: number; peek: number }[] = [
+  // The word is written out only on the first two levels; after that it is heard.
   { letters: 2, count: 3, decoys: 0, peek: Infinity },
   { twist: 'threeLetters', letters: 3, count: 4, decoys: 0, peek: Infinity },
-  { twist: 'spare', letters: 3, count: 4, decoys: 1, peek: Infinity },
-  { twist: 'more', letters: 3, count: 5, decoys: 2, peek: Infinity },
-  { twist: 'peekWord', letters: 3, count: 5, decoys: 2, peek: 5 },
-  { twist: 'fourLetters', letters: 4, count: 5, decoys: 2, peek: 5 },
-  { twist: 'memory', letters: 4, count: 6, decoys: 2, peek: 4 },
-  { twist: 'boss', letters: 4, count: 6, decoys: 3, peek: 3 },
+  { twist: 'peekWord', letters: 3, count: 4, decoys: 0, peek: 0 },
+  { twist: 'spare', letters: 3, count: 4, decoys: 1, peek: 0 },
+  { twist: 'more', letters: 3, count: 5, decoys: 2, peek: 0 },
+  { twist: 'fourLetters', letters: 4, count: 5, decoys: 2, peek: 0 },
+  { twist: 'more', letters: 4, count: 6, decoys: 3, peek: 0 },
+  { twist: 'boss', letters: 4, count: 6, decoys: 4, peek: 0 },
 ];
 
-/** Lining up planets: how many, seconds the right order stays up, per age. */
-const ORDER: Record<Band, { planets: number[]; peek: number[] }> = {
-  '4-5': { planets: [2, 3, 3, 3, 3, 4, 4, 4], peek: [Infinity, Infinity, Infinity, 8, 7, 6, 5, 4] },
-  '6-7': { planets: [2, 3, 3, 4, 4, 5, 5, 6], peek: [Infinity, Infinity, Infinity, 6, 5, 4, 4, 3] },
-  '8-10': { planets: [3, 4, 4, 5, 5, 6, 7, 8], peek: [Infinity, Infinity, 6, 5, 4, 3, 3, 2] },
+/** Lining up planets: how many to place, per age. The right order is never shown first. */
+const ORDER: Record<Band, number[]> = {
+  '4-5': [2, 3, 3, 3, 4, 4, 5, 6],
+  '6-7': [2, 3, 3, 4, 5, 5, 6, 7],
+  '8-10': [3, 4, 4, 5, 6, 6, 7, 8],
 };
-const ORDER_TWIST: (Twist | undefined)[] = [undefined, 'orderMore', 'new', 'orderPeek', 'orderShort', 'orderMore', 'orderShort', 'boss'];
+const ORDER_TWIST: (Twist | undefined)[] = [undefined, 'orderMore', 'new', 'orderNoNames', 'orderMore', 'new', 'orderMore', 'boss'];
 const ORDER_COUNT = [3, 3, 3, 4, 4, 4, 5, 5];
 
 export function levelSpec(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, age: Band, stage = game.stages?.[0] ?? 0): LevelSpec {
@@ -219,8 +220,10 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
     // The youngest are never asked to count backwards.
     const reverse = band !== '4-5' && level === 7;
     return {
-      ...spec, twist: reverse ? 'orderBack' : ORDER_TWIST[i], reverse,
-      choices: ORDER[band].planets[i], count: ORDER_COUNT[i], peek: ORDER[band].peek[i], seconds: 0,
+      // The youngest never have names to read, so theirs are not taken away.
+      ...spec, twist: reverse ? 'orderBack' : band === '4-5' && level === 4 ? undefined : ORDER_TWIST[i], reverse,
+      names: band !== '4-5' && level <= 3,
+      choices: ORDER[band][i], count: ORDER_COUNT[i], seconds: 0,
     };
   }
   if (game.mechanic === 'arrange') {

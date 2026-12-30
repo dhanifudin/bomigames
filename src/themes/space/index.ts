@@ -7,6 +7,8 @@ import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
 import { BODIES, PLANETS, type Body } from './data';
 
+const SUN = BODIES.find((b) => b.id === 'sun')!.picture;
+
 const coded = BODIES.map((b) => ({ code: b.id, tier: b.tier, b }));
 
 const choice = (b: Body): Choice => ({ id: b.id, name: b.name, picture: b.picture });
@@ -52,7 +54,7 @@ function order(spec: LevelSpec): Question[] {
     const pieces = set.map((p) => p.id);
     return {
       item: sample(pieces, 1)[0], answer: pieces.join(''), pieces,
-      choices: shuffle(set).map(choice),
+      choices: shuffle(set).map(choice), board: { picture: SUN },
       prompt: spec.reverse
         ? t('Urutkan dari yang paling jauh dari Matahari', 'Put them in order, farthest from the Sun first')
         : t('Urutkan dari yang paling dekat Matahari', 'Put them in order, nearest the Sun first'),

@@ -454,3 +454,30 @@ test('hijaiyah asks for a stage instead of an age, and remembers it', async ({ p
   await page.locator('.tool.stage').click();
   await expect(page.locator('.stage-pick')).toHaveCount(6);
 });
+
+test('planet order does not show the answer before a mistake', async ({ page }) => {
+  await open(page, '/play/space-order/1', { band: '6-7' });
+  await ready(page);
+  // Above the slots there is only the Sun to count from.
+  const above = () => page.evaluate(() => {
+    const s = (window as any).__bomi;
+    return s.children.list.filter((c: any) => c.type === 'Image' && c.y < s.scale.height * 0.24).length;
+  });
+  expect(await above()).toBe(1);
+});
+
+test('a dodged cloud falls on and leaves the screen', async ({ page }) => {
+  await open(page, '/play/animal-fly/4', { band: '6-7', passed: 3 });
+  await ready(page);
+  const cloud = () => page.evaluate(() => {
+    const s = (window as any).__bomi;
+    const c = s.clouds[0];
+    // Keep to the far side from the cloud.
+    if (!c.gone) s.move(c.x < 0.5 ? 0.95 : 0.05);
+    return { gone: c.gone, hit: !!c.hit, y: c.view?.y ?? null, row: s.row };
+  });
+  await expect.poll(async () => (await cloud()).gone, { timeout: 90_000, intervals: [100] }).toBe(true);
+  const first = await cloud();
+  expect(first.hit).toBe(false);
+  await expect.poll(async () => { const now = await cloud(); return now.y === null || now.y > first.y!; }, { timeout: 60_000 }).toBe(true);
+});
