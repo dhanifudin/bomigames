@@ -23,7 +23,7 @@ test('can be installed and plays without a connection', async ({ page, context }
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const game of ['animal-guess', 'flag-painter', 'map-explorer']) {
+  for (const game of ['animal-guess', 'flag-painter', 'map-explorer', 'logic-maze', 'math-line', 'science-sort', 'bahasa-write']) {
     await page.evaluate(() => { delete (window as any).__bomi; });
     await page.goto(`/play/${game}/1`);
     // The scene exists before Phaser has set it up, so look for its canvas and picture of the board.

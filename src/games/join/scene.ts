@@ -59,7 +59,9 @@ export default class Join extends BoardScene {
     this.from = end;
     const spot = this.spots.get(this.name(end))!;
     this.pointer = { x: spot.x, y: spot.y };
-    if (end.pair.clip) playClip(end.pair.clip);
+    // A written word stays silent when a speaker is its partner: reading it is the task.
+    const silent = end.pair.faces?.[1]?.sound && end.side === 0;
+    if (end.pair.clip && !silent) playClip(end.pair.clip);
     else chime('flip');
   }
 
@@ -85,7 +87,9 @@ export default class Join extends BoardScene {
     if (!pair || this.joined.has(pair)) return;
     if (pair !== from.pair) {
       const alive = this.host.wrong();
-      this.fail(x, y, 70 * this.u);
+      // Words of the Quran are never crossed out.
+      if (this.host.game.stages) this.cameras.main.shake(160, 0.005);
+      else this.fail(x, y, 70 * this.u);
       if (!alive) this.after(1100, () => this.host.finish());
       return;
     }

@@ -44,13 +44,16 @@ Every game has 8 levels, the last one a boss. `src/themes/levels.ts` sets what e
 
 ## Hijaiyah
 
-The Hijaiyah world has no age bands. A child picks one of six stages, and every stage is open: letters, harakat, joined shapes, long vowels and tanwin, sukun, tasydid. Words of the Quran never fall, fly or get crossed through.
+The Hijaiyah world has no age bands. A child picks one of nine stages, and every stage is open: letters, harakat, joined shapes, long vowels and tanwin, sukun, tasydid, long words, short verses, and basic tajwid. Words of the Quran never fall, fly or get crossed through; in the verse and tajwid games a wrong move only shakes the word and costs nothing.
+
+Stages 7 to 9 were picked by a script, and the tajwid rules found by pattern. `docs/hijaiyah-check.md` lists every word, verse and rule for an ustadz to check before release.
 
 Both scripts below need `ffmpeg`, take a folder for downloads and a folder for a page to check the sounds with, and write into the repository:
 
 ```bash
 python3 -I scripts/hijaiyah-audio.py DOWNLOADS SHEET   # letter names and vowel sounds
 python3 -I scripts/hijaiyah-words.py DOWNLOADS SHEET   # words for stages 4 to 6
+python3 -I scripts/hijaiyah-more.py DOWNLOADS SHEET    # stages 7 to 9; run after the one above
 ```
 
 ## Space
@@ -71,9 +74,12 @@ games sit below it. The kinds of play, each one scene in `src/games/`:
 - `join`: draw a line from each thing to its partner.
 - `run`: a runner that never stops; tap to jump for the right answer and over rocks.
 - `explore`: open bushes to see what hides there, then pick everything of one kind.
+- `maze`: cross a field of squares, stepping only on those that keep a rule (even numbers, multiples, primes).
+
+A world may tell a short tale along its path (`story` on the world): the line shown moves on as steps are won.
 
 A world supplies content only: `missions`, `glyphs`, `pairs`, `questions` or
-`hunts` on its games. `src/themes/levels.ts` holds each kind's ladder.
+`hunts` or `mazes` on its games. `src/themes/levels.ts` holds each kind's ladder.
 
 ## Science, Word World and English
 

@@ -5,7 +5,7 @@ import type { Pic } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import type { LevelSpec } from '../levels';
 import { cluster, COLORS, SHAPES, type Color } from '../logic/draw';
-import { rupiah } from './draw';
+import { numberLine, rupiah } from './draw';
 
 const pick = (from: number, to: number) => from + Math.floor(Math.random() * (to - from + 1));
 const one = <T>(list: readonly T[]): T => sample(list, 1)[0];
@@ -154,5 +154,35 @@ export function sorting(spec: LevelSpec, item: (n: number) => string): Mission[]
     const numbers = distinct(spec.bins, hard ? 12 : 5, hard ? 48 : 18);
     return sortBy(t('Hitung dulu, lalu masukkan ke jawabannya!', 'Work each one out, then drop it on its answer!'), answers(numbers),
       (bin) => ({ text: working(Number(bin.id), hard) }), numbers[0]);
+  });
+}
+
+/** Steps along a number line, by age and tier: the youngest count on by ones. */
+const STEPS: Record<LevelSpec['band'], number[][]> = {
+  '4-5': [[1], [1], [2]],
+  '6-7': [[2, 5, 10], [5, 10], [3, 4]],
+  '8-10': [[25, 50, 100], [6, 7, 8, 9], [15, 125, 250]],
+};
+
+/** A number line with gaps: drag each number onto its letter. */
+export function numberLines(spec: LevelSpec, item: (n: number) => string): Mission[] {
+  return Array.from({ length: spec.count }, (): Mission => {
+    const step = one(STEPS[spec.band][spec.tier - 1]);
+    const start = step * pick(spec.band === '4-5' && spec.tier === 1 ? 0 : 1, spec.band === '4-5' ? 6 : 9)
+      + (spec.deep && spec.band !== '4-5' ? pick(1, step - 1) : 0);
+    const ticks = 7;
+    const gaps = sample(Array.from({ length: ticks }, (_, i) => i), Math.min(5, spec.bins + 1)).sort((a, b) => a - b);
+    const rest = Array.from({ length: ticks }, (_, i) => i).filter((i) => !gaps.includes(i));
+    // Later only two numbers stay on the line, so the step has to be worked out.
+    const kept = spec.tier === 3 || spec.deep ? sample(rest, 2) : rest;
+    const value = (i: number) => start + i * step;
+    const letter = (i: number) => 'ABCDE'[gaps.indexOf(i)];
+    return {
+      item: item(step), ...DONE,
+      prompt: t('Angka mana yang hilang? Seret ke hurufnya!', 'Which numbers are missing? Drag each to its letter!'),
+      board: numberLine(Array.from({ length: ticks }, (_, i) => (gaps.includes(i) ? letter(i) : kept.includes(i) ? value(i) : null))),
+      bins: gaps.map((i) => ({ id: letter(i), single: true, label: numbered(letter(i)) })),
+      pieces: shuffle(gaps).map((i) => ({ id: `n${value(i)}`, text: String(value(i)), home: letter(i) })),
+    };
   });
 }

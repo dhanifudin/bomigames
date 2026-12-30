@@ -30,11 +30,7 @@ export default class Run extends QuestionScene {
   private tufts?: Phaser.GameObjects.Graphics;
 
   create(): void {
-    this.input.on('pointerdown', () => {
-      if (this.busy || this.jump >= 0) return;
-      this.jump = 0;
-      chime('flip');
-    });
+    this.input.on('pointerdown', () => this.leap());
     this.lay();
     this.start();
     this.prompt();
@@ -62,6 +58,13 @@ export default class Run extends QuestionScene {
     });
   }
 
+  /** One jump. Public so that browser tests on slow machines can jump on time. */
+  leap(): void {
+    if (this.busy || this.jump >= 0) return;
+    this.jump = 0;
+    chime('flip');
+  }
+
   protected show(_: string | null, right: boolean, streak: number): void {
     this.jump = -1;
     this.redraw();
@@ -70,7 +73,7 @@ export default class Run extends QuestionScene {
 
   private get size(): number { return Math.min(this.h * 0.3, this.w * 0.26, 132 * this.u); }
   private get body(): number { return Math.min(this.h * 0.09, 34 * this.u); }
-  private get leap(): number { return Math.min(this.h * GROUND - this.body * 2 - this.size * 0.62, this.size * 1.5); }
+  private get reach(): number { return Math.min(this.h * GROUND - this.body * 2 - this.size * 0.62, this.size * 1.5); }
 
   /** How high off the ground the runner is, as a share of a full jump. */
   private get height(): number {
@@ -95,7 +98,7 @@ export default class Run extends QuestionScene {
       thing.view = undefined;
       if (thing.gone && thing.choice) continue;
       thing.view = thing.choice ? this.bubble(thing.choice) : this.rock();
-      thing.view.setPosition(this.thingX(thing), thing.choice ? ground - this.body - this.leap : ground);
+      thing.view.setPosition(this.thingX(thing), thing.choice ? ground - this.body - this.reach : ground);
     }
     this.runner = this.drawRunner();
     this.place();
@@ -141,7 +144,7 @@ export default class Run extends QuestionScene {
   /** Puts everything where the distance run and the jump say it is. */
   private place(): void {
     const ground = this.h * GROUND;
-    this.runner?.setY(ground - this.body - this.height * this.leap);
+    this.runner?.setY(ground - this.body - this.height * this.reach);
     for (const thing of this.things) thing.view?.setX(this.thingX(thing));
     this.tufts?.setX(-((this.distance * this.w) % (this.w * 0.17)));
   }

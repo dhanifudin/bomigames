@@ -214,6 +214,12 @@ const GAMES: Game[] = [
 
 export const ANIMAL_WORLD: World = {
   id: 'animals', title: t('Dunia Hewan', 'Animal World'), color: '#a8dc8f',
+  story: [
+    t("Hewan-hewan tersesat dari rumahnya. Antar mereka pulang!", "The animals have wandered from home. Take them back!"),
+    t("Beberapa hewan sudah pulang. Yang lain masih menunggu.", "Some animals are home. Others are still waiting."),
+    t("Hutan mulai ramai lagi!", "The forest is getting lively again!"),
+    t("Semua hewan sudah di rumah. Terima kasih, penjaga hutan!", "Every animal is home. Thank you, forest keeper!"),
+  ],
   art: art('<g fill="#1f5c56"><ellipse cx="60" cy="60" rx="24" ry="20"/><circle cx="28" cy="40" r="10"/><circle cx="46" cy="20" r="10"/><circle cx="74" cy="20" r="10"/><circle cx="92" cy="40" r="10"/></g>'),
   games: GAMES,
   groups: Object.fromEntries(Object.entries(HOMES).map(([id, home]) => [id, home.name])),

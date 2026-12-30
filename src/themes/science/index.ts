@@ -241,6 +241,12 @@ const GAMES: Game[] = [
 
 export const SCIENCE_WORLD: World = {
   id: 'science', title: t('Dunia Sains', 'Science World'), color: '#bfe8c9',
+  story: [
+    t("Profesor Bomi kehilangan catatan percobaannya. Bantu dia mencarinya!", "Professor Bomi has lost the notes from the lab. Help find them!"),
+    t("Satu halaman ketemu! Laboratorium mulai rapi lagi.", "One page found! The lab is getting tidy again."),
+    t("Tinggal sedikit lagi. Percobaan besar sudah menunggu.", "Not far now. The big experiment is waiting."),
+    t("Semua catatan kembali. Kamu ilmuwan sejati!", "Every note is back. You are a real scientist!"),
+  ],
   art: art('<path fill="#fff" d="M48 10h24v24l22 40q4 8-6 8H32q-10 0-6-8l22-40z"/><path fill="#8fd3f4" d="M38 58h44l12 16q4 8-6 8H32q-10 0-6-8z"/><path d="M44 10h32" fill="none"/><circle cx="56" cy="68" r="4" fill="#fff"/>'),
   games: GAMES,
   groups: { 1: t('Percobaan', 'Experiments') },

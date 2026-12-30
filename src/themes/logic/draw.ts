@@ -133,3 +133,31 @@ export function clueCard(list: Clue[], things: Figure[]): Pic {
   });
   return pic(cols * 320, Math.ceil(list.length / cols) * 120, body.join(''));
 }
+
+/** A square puzzle grid with some numbers filled in and one square asked about. */
+export function gridPic(cells: (number | null)[], n: number, ask: number, boxed: boolean): Pic {
+  const c = 100;
+  const body = cells.map((value, i) => {
+    const [x, y] = [(i % n) * c + 6, Math.floor(i / n) * c + 6];
+    const fill = i === ask ? '#ffc93c' : '#fff';
+    return `<rect x="${x}" y="${y}" width="${c}" height="${c}" fill="${fill}" stroke="${INK}" stroke-width="3"/>`
+      + (i === ask ? words(x + c / 2, y + c / 2 + 4, 60, '?') : value ? words(x + c / 2, y + c / 2 + 4, 60, value) : '');
+  });
+  const half = (n / 2) * c + 6;
+  const lines = boxed ? `<path d="M${half} 6V${n * c + 6}M6 ${half}H${n * c + 6}" stroke="${INK}" stroke-width="9"/>` : '';
+  return pic(n * c + 12, n * c + 12, body.join('') + lines
+    + `<rect x="6" y="6" width="${n * c}" height="${n * c}" fill="none" stroke="${INK}" stroke-width="9"/>`);
+}
+
+/** A board with a hole in it, the squares that are left drawn in one colour. */
+export function holed(width: number, height: number, hole: readonly Cell[], color: Color): Pic {
+  const gone = new Set(hole.map(String));
+  const body: string[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      body.push(`<rect x="${x * 60 + 6}" y="${y * 60 + 6}" width="60" height="60" fill="${gone.has(String([x, y])) ? '#fff' : COLORS[color]}" stroke="${INK}" stroke-width="${gone.has(String([x, y])) ? 0 : 3}"/>`);
+    }
+  }
+  return pic(width * 60 + 12, height * 60 + 12, body.join('')
+    + `<rect x="6" y="6" width="${width * 60}" height="${height * 60}" fill="none" stroke="${INK}" stroke-width="7"/>`);
+}

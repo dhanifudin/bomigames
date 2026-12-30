@@ -63,7 +63,7 @@ function frame(world: World, lang: Lang, redraw: () => void, title: string, body
 
 /** The road through a world: one hands-on mission after another, each opened by the one before. */
 function adventure(world: World, data: Save, band: Band, lang: Lang): HTMLElement[] {
-  const path = pathOf(world);
+  const path = pathOf(world, data.stage);
   if (!path.length) return [];
   const starsAt = ({ game, level }: { game: Game; level: number }) => data.stars[`${track(game, data.stage)}:${level}`] ?? 0;
   const nodes = path.map((step, i) => {
@@ -86,7 +86,14 @@ function adventure(world: World, data: Save, band: Band, lang: Lang): HTMLElemen
     else if (open && twist) node.append(el('span', { class: 'sign', title: TWISTS[twist].text[lang], 'aria-hidden': 'true' }, TWISTS[twist].icon));
     return el('li', {}, node);
   });
-  return [el('h2', {}, UI.adventure[lang]), el('ol', { class: 'path adventure' }, ...nodes), el('h2', {}, UI.arcade[lang])];
+  // The tale moves on as steps are won, and ends when the last one is.
+  const won = path.filter((step) => starsAt(step) > 0).length;
+  const tale = world.story?.[won === path.length ? world.story.length - 1 : Math.floor((won / path.length) * (world.story.length - 1))];
+  return [
+    el('h2', {}, UI.adventure[lang]),
+    ...(tale ? [el('p', { class: 'tale' }, tale[lang])] : []),
+    el('ol', { class: 'path adventure' }, ...nodes), el('h2', {}, UI.arcade[lang]),
+  ];
 }
 
 export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElement {

@@ -173,3 +173,15 @@ h3 { margin: 0 0 .5rem; }
 .node.step.closed { background: #e6edf3; }
 .node.step .art { width: 3.6rem; height: 2.7rem; }
 .node.step .sign { position: absolute; top: -.6rem; right: -.6rem; font-size: 1.4rem; }
+
+/* The tale told along an adventure path. */
+.world .tale {
+  margin: 0 auto 1rem;
+  max-width: 34rem;
+  padding: 0.7rem 1rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background: #fff;
+  border: 3px solid var(--ink, #17324d);
+  font-weight: 700;
+  line-height: 1.35;
+}

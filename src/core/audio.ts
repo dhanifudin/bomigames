@@ -127,3 +127,35 @@ export function chime(name: keyof typeof TUNES, streak = 0): void {
     osc.stop(at + 0.2);
   });
 }
+
+/** Plays recordings one after another, a short breath apart. */
+export function playClips(urls: readonly string[]): void {
+  if (!unlocked || !load().sound || !('AudioContext' in globalThis) || !urls.length) return;
+  const audio = ctx ??= new AudioContext();
+  void audio.resume();
+  hush();
+  const key = urls.join(' ');
+  wanted = key;
+  const loaded = urls.map((url) => {
+    let clip = clips.get(url);
+    if (!clip) {
+      clip = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url)))).then((b) => audio.decodeAudioData(b));
+      clips.set(url, clip);
+    }
+    return clip;
+  });
+  Promise.all(loaded).then((buffers) => {
+    if (wanted !== key) return;
+    let at = audio.currentTime + 0.05;
+    const sources = buffers.map((buffer) => {
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      source.start(at);
+      at += buffer.duration + 0.12;
+      return source;
+    });
+    // Hushing stops the one in `playing`; it stands for the whole row.
+    playing = { stop: () => sources.forEach((source) => source.stop()) } as AudioBufferSourceNode;
+  }).catch(() => urls.forEach((url) => clips.delete(url)));
+}

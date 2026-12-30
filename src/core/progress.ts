@@ -45,7 +45,7 @@ export function load(store: Store | undefined = defaultStore()): Save {
       lang: raw.lang === 'en' ? 'en' : 'id',
       sound: raw.sound !== false,
       band: BANDS.includes(raw.band) ? raw.band : null,
-      stage: Number.isInteger(raw.stage) && raw.stage >= 1 && raw.stage <= 6 ? raw.stage : null,
+      stage: Number.isInteger(raw.stage) && raw.stage >= 1 && raw.stage <= 9 ? raw.stage : null,
       coins: Number.isInteger(raw.coins) && raw.coins > 0 ? raw.coins : 0,
       stars: Object.fromEntries(stars.filter(([, v]) => v === 1 || v === 2 || v === 3)) as Record<string, number>,
     };

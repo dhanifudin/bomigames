@@ -14,7 +14,9 @@ async function open(page: Page, path: string, { band = '4-5' as Band | null, pas
   }, JSON.stringify({ stamps: Object.keys(marks), marks, lang: 'id', sound: true, band, stage, coins: 0, stars }));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // This machine has no sound card; Chromium says so now and then when a long test plays many sounds.
+  const noDevice = 'The AudioContext encountered an error from the audio device';
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith(noDevice)) errors.push(m.text()); });
   await page.goto(path || '/');
   if (path.startsWith('/play/')) await start(page);
   return errors;
@@ -84,7 +86,26 @@ async function play(page: Page, move: () => Point | null = rightMove) {
       continue;
     }
     const point = await page.evaluate(move).catch(() => null);
-    if (point) await tapBoard(page, point, 3000).catch(() => {});
+    if (point) {
+      await tapBoard(page, point, 3000).catch(() => {});
+      // A bush that was just opened grows back soon: pick what it showed straight away.
+      const again = await page.evaluate(() => {
+        const s = (window as any).__bomi;
+        return s?.spots instanceof Map && s.scene?.isActive() && !s.busy ? s.answerPoint() : null;
+      }).catch(() => null);
+      if (again && again.x === point.x && again.y === point.y) await tapBoard(page, again, 3000).catch(() => {});
+      // Running games need jumps timed to a tenth of a second, which taps sent from
+      // here miss when frames are slow. After one real tap the page jumps for itself.
+      await page.evaluate(() => {
+        const w = window as any;
+        if (!w.__bomi?.leap || w.__leaper) return;
+        w.__leaper = setInterval(() => {
+          const s = w.__bomi;
+          // The scene may be torn down between two ticks.
+          try { if (s?.leap && s.scene?.isActive() && s.answerPoint()) s.leap(); } catch { /* gone */ }
+        }, 30);
+      }).catch(() => {});
+    }
     await page.waitForTimeout(150);
   }
   await expect(result).toBeVisible();
@@ -114,6 +135,9 @@ for (const [game, band] of [
   ['bahasa-write', '6-7'], ['bahasa-run', '8-10'], ['bahasa-build', '4-5'], ['bahasa-build', '8-10'], ['bahasa-join', '6-7'], ['bahasa-explore', '4-5'],
   ['english-run', '4-5'], ['english-build', '6-7'], ['english-explore', '8-10'],
   ['animal-explore', '4-5'], ['space-build', '6-7'],
+  ['logic-maze', '4-5'], ['logic-maze', '8-10'], ['logic-square', '4-5'], ['logic-square', '8-10'], ['logic-fit', '6-7'],
+  ['flag-continent', '6-7'], ['flag-explore', '8-10'], ['capital-join', '6-7'],
+  ['math-line', '4-5'], ['math-line', '8-10'],
   ['math-run', '4-5'], ['math-run', '8-10'], ['space-run', '6-7'], ['flag-run', '4-5'],
   ['math-join', '4-5'], ['math-join', '6-7'],
   ['math-write', '4-5'], ['math-write', '8-10'],
@@ -468,6 +492,7 @@ test('leaving a game removes its canvas', async ({ page }) => {
 
 for (const [game, stage] of [
   ['hijaiyah-write', 1], ['hijaiyah-write', 3], ['hijaiyah-write', 5],
+  ['hijaiyah-read', 4], ['hijaiyah-read', 7], ['hijaiyah-match', 7], ['hijaiyah-arrange', 7], ['hijaiyah-verse', 8], ['hijaiyah-tajwid', 9],
   ['hijaiyah-match', 1], ['hijaiyah-match', 2], ['hijaiyah-match', 3], ['hijaiyah-memory', 1], ['hijaiyah-memory', 2], ['hijaiyah-memory', 3],
   ['hijaiyah-match', 4], ['hijaiyah-match', 5], ['hijaiyah-match', 6], ['hijaiyah-memory', 4], ['hijaiyah-memory', 6],
   ['hijaiyah-arrange', 4], ['hijaiyah-arrange', 5], ['hijaiyah-arrange', 6],
@@ -533,9 +558,9 @@ test('an adventure opens one step at a time and leads on to the next', async ({ 
   await start(page);
   await play(page);
   await expect(page.locator('.result.won')).toBeVisible();
-  await expect(page.locator('.result .next')).toHaveAttribute('href', '/play/math-sort/1');
+  await expect(page.locator('.result .next')).toHaveAttribute('href', '/play/math-line/1');
   await page.locator('.result a.level:not(.next)').click();
-  await expect(page.locator('.adventure .node').nth(1)).toHaveAttribute('href', '/play/math-sort/1');
+  await expect(page.locator('.adventure .node').nth(1)).toHaveAttribute('href', '/play/math-line/1');
 });
 
 test('a wrong drop costs a heart and the piece goes back', async ({ page }) => {

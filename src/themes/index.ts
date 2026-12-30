@@ -23,21 +23,21 @@ export const canPlay = (game: Game, band: Band): boolean => BANDS.indexOf(band) 
 
 /** Kinds of play done by hand. Games of these kinds make up a world's adventure. */
 /** In the order a path brings them in: calm hands-on games first, the running game last. */
-const HANDS: Mechanic[] = ['drag', 'explore', 'trace', 'join', 'run'];
+const HANDS: Mechanic[] = ['drag', 'explore', 'trace', 'join', 'maze', 'run'];
 export const isAdventure = (game: Game): boolean => HANDS.includes(game.mechanic);
 
 export interface Step { game: Game; level: number }
 
 /** A world's adventure: the first level of each of its hands-on games, then the second, and so on. */
-export function pathOf(world: World): Step[] {
-  const games = world.games.filter(isAdventure)
+export function pathOf(world: World, stage?: number | null): Step[] {
+  const games = world.games.filter((g) => isAdventure(g) && (!g.stages || g.stages.includes(stage ?? g.stages[0])))
     .sort((a, b) => HANDS.indexOf(a.mechanic) - HANDS.indexOf(b.mechanic));
   return Array.from({ length: LEVEL_COUNT }, (_, i) => games.map((game) => ({ game, level: i + 1 }))).flat();
 }
 
 /** Where an adventure goes after a step, if anywhere. */
-export function stepAfter(game: Game, level: number): Step | undefined {
-  const path = pathOf(worldOfGame(game));
+export function stepAfter(game: Game, level: number, stage?: number | null): Step | undefined {
+  const path = pathOf(worldOfGame(game), stage);
   const at = path.findIndex((s) => s.game === game && s.level === level);
   return at < 0 ? undefined : path[at + 1];
 }

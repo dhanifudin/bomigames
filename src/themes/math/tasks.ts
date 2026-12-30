@@ -7,7 +7,7 @@ import type { Choice, Pic, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import type { LevelSpec } from '../levels';
 import type { Cell } from '../logic/draw';
-import { cake, clock, coins, rupiah, scatter, SIDES, tiles, type Polygon } from './draw';
+import { barChart, cake, clock, coins, ruler, rupiah, scatter, SIDES, tiles, type Polygon } from './draw';
 import { wrongNumbers } from './sums';
 
 export interface Task {
@@ -224,10 +224,39 @@ function squares(spec: LevelSpec): Task {
   return counted(spec, total, t('Jebakan! Ada berapa persegi semuanya, besar dan kecil?', 'A trick! How many squares are there, big and small?'), { board: { image: tiles(cells) } });
 }
 
+/** How long is the pencil? Later it does not start at zero. */
+function pencil(spec: LevelSpec): Task {
+  const from = spec.band === '6-7' && spec.tier < 3 ? 0 : pick(1, 5);
+  const length = pick(2, 12 - from);
+  return counted(spec, length, t('Berapa sentimeter panjang pensil ini?', 'How many centimetres long is this pencil?'),
+    { board: { image: ruler(from, from + length) }, check: `${from + length} - ${from}` });
+}
+
+const BARS: [string, string][] = [['merah', 'red'], ['biru', 'blue'], ['kuning', 'yellow'], ['hijau', 'green']];
+
+/** Read a bar chart: one bar, then two compared, then all of them on a scale that skips. */
+function chart(spec: LevelSpec): Task {
+  const young = spec.band === '4-5';
+  const scale = spec.band === '8-10' ? one(spec.deep ? [5, 10] : [2, 5]) : spec.band === '6-7' && spec.deep ? 2 : 1;
+  const values = sample([1, 2, 3, 4, 5, 6, 7], young ? 3 : 4).map((n) => n * scale);
+  const board = { board: { image: barChart(values, scale) } };
+  const [a, b] = sample(values.map((_, i) => i), 2).sort((x, y) => values[y] - values[x]);
+  if (young) {
+    return counted(spec, values[a], t(`Batang ${BARS[a][0]} tingginya berapa?`, `How tall is the ${BARS[a][1]} bar?`), board);
+  }
+  if (spec.band === '6-7' || !spec.deep) {
+    return counted(spec, values[a] - values[b],
+      t(`Batang ${BARS[a][0]} lebih tinggi berapa daripada batang ${BARS[b][0]}?`, `How much taller is the ${BARS[a][1]} bar than the ${BARS[b][1]} bar?`),
+      { ...board, check: `${values[a]} - ${values[b]}` });
+  }
+  return counted(spec, values.reduce((x, y) => x + y, 0), t('Berapa jumlah semua batang?', 'What do all the bars add up to?'),
+    { ...board, check: values.join(' + ') });
+}
+
 /** Something to look at and work out, for the child's age. */
 export function lookTask(spec: LevelSpec, cluster: (count: number) => Pic, counting: () => Task): Task {
-  if (spec.band === '4-5') return spec.tier === 1 ? counting() : spec.tier === 2 ? compare(spec, cluster) : findShape(spec, 10);
-  if (spec.band === '6-7') return spec.tier === 1 ? findShape(spec, 15) : spec.tier === 2 ? tellTime(spec, spec.level >= 5 ? 30 : 60) : corners(spec);
-  if (spec.tier === 1) return tellTime(spec, 5);
-  return (spec.tier === 2 ? one([measure, slices]) : one([measure, slices, squares]))(spec);
+  if (spec.band === '4-5') return spec.tier === 1 ? counting() : spec.tier === 2 ? compare(spec, cluster) : one([() => findShape(spec, 10), () => chart(spec)])();
+  if (spec.band === '6-7') return spec.tier === 1 ? findShape(spec, 15) : spec.tier === 2 ? one([() => tellTime(spec, spec.level >= 5 ? 30 : 60), () => pencil(spec)])() : one([corners, pencil, chart])(spec);
+  if (spec.tier === 1) return one([() => tellTime(spec, 5), () => pencil(spec), () => chart(spec)])();
+  return (spec.tier === 2 ? one([measure, slices, chart]) : one([measure, slices, squares, chart]))(spec);
 }

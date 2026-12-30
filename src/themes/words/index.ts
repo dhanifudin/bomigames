@@ -56,8 +56,24 @@ function world(tongue: Tongue, id: string, title: World['title'], color: string,
   };
 }
 
-export const BAHASA_WORLD = world(TONGUES.id, 'bahasa', t('Dunia Kata', 'Word World'), '#ffd3a8',
-  art('<rect x="14" y="14" width="92" height="62" rx="10" fill="#fff"/><path d="M30 62 42 30l12 32M35 50h14M66 30v32h10q10 0 10-9t-10-9H66m0-14h8q8 0 8 7t-8 7" fill="none"/>'));
+export const BAHASA_WORLD: World = {
+  ...world(TONGUES.id, 'bahasa', t('Dunia Kata', 'Word World'), '#ffd3a8',
+    art('<rect x="14" y="14" width="92" height="62" rx="10" fill="#fff"/><path d="M30 62 42 30l12 32M35 50h14M66 30v32h10q10 0 10-9t-10-9H66m0-14h8q8 0 8 7t-8 7" fill="none"/>')),
+  story: [
+    t('Buku cerita Bomi kosong! Huruf-hurufnya terbang entah ke mana.', 'Bomi\'s storybook is empty! Its letters have flown away.'),
+    t('Halaman pertama terisi lagi. Ayo kumpulkan kata lainnya!', 'The first page is filled again. Let\'s gather more words!'),
+    t('Bukunya makin tebal. Ceritanya hampir lengkap.', 'The book is getting thicker. The story is nearly whole.'),
+    t('Buku cerita penuh lagi. Kamu jago membaca!', 'The storybook is full again. You are a fine reader!'),
+  ],
+};
 
-export const ENGLISH_WORLD = world(TONGUES.en, 'english', t('Dunia Inggris', 'English World'), '#b9dcf7',
-  art('<path fill="#fff" d="M14 16h72q10 0 10 10v28q0 10-10 10H50L30 80V64H24q-10 0-10-10z"/><path d="M30 34h40M30 46h28" fill="none"/><circle cx="96" cy="66" r="14" fill="#ffc93c"/>'));
+export const ENGLISH_WORLD: World = {
+  ...world(TONGUES.en, 'english', t('Dunia Inggris', 'English World'), '#b9dcf7',
+    art('<path fill="#fff" d="M14 16h72q10 0 10 10v28q0 10-10 10H50L30 80V64H24q-10 0-10-10z"/><path d="M30 34h40M30 46h28" fill="none"/><circle cx="96" cy="66" r="14" fill="#ffc93c"/>')),
+  story: [
+    t('Bomi punya teman baru dari jauh. Dia berbahasa Inggris!', 'Bomi has a new friend from far away, who speaks English!'),
+    t('Kamu sudah bisa menyapa. Ayo belajar kata lain!', 'You can say hello now. Let\'s learn more words!'),
+    t('Kalian mulai bisa mengobrol. Sedikit lagi!', 'You two can nearly have a chat. A little more!'),
+    t('Sekarang kalian bisa bercerita bersama. Great job!', 'Now you can tell stories together. Great job!'),
+  ],
+};

@@ -1,3 +1,6 @@
+import { wayOut } from '../../src/core/mission';
+import { ruleFor } from '../../src/themes/logic/maze';
+import { answersAt, freeKey, PIECES, square, squarePuzzle } from '../../src/themes/logic/rules';
 import { TOPICS } from '../../src/themes/science';
 import { WORDS as VOCABULARY } from '../../src/themes/words/data';
 import { astray, dense, route, touched } from '../../src/core/trace';
@@ -9,7 +12,7 @@ import { digits, holds, lineClues, lopsided, numberPattern, oddOne, orders, shap
 import { PLANETS } from '../../src/themes/space/data';
 import { answerOf, makeSums, written, wrongNumbers } from '../../src/themes/math/sums';
 import { existsSync } from 'node:fs';
-import { QURAN_WORDS } from '../../src/themes/hijaiyah/quran';
+import { QURAN_WORDS, TAJWID, VERSES } from '../../src/themes/hijaiyah/quran';
 import { nameClip, soundClip, wordClip } from '../../src/themes/hijaiyah/sounds';
 import { LETTERS, WORDS } from '../../src/themes/hijaiyah/data';
 import { describe, expect, it } from 'vitest';
@@ -381,8 +384,8 @@ describe('voice choice', () => {
 describe('collection', () => {
   it('offers painter marks only for the eight simple flags', () => {
     expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
-    expect(gamesFor('id')).toHaveLength(8);
-    expect(gamesFor('br')).toHaveLength(7);
+    expect(gamesFor('id')).toHaveLength(11);
+    expect(gamesFor('br')).toHaveLength(10);
     expect(gamesFor('tiger')).toHaveLength(8);
     expect(gamesFor('bear')).toHaveLength(6);
   });
@@ -391,7 +394,7 @@ describe('collection', () => {
     const noReading = ['flag-match', 'flag-memory', 'map-explorer', 'flag-catch', 'flag-run'];
     expect(isGold(noReading, 'br', '4-5')).toBe(true);
     expect(isGold(noReading, 'br', '8-10')).toBe(false);
-    expect(missingForGold(noReading, 'id', '6-7').map((g) => g.id)).toEqual(['flag-painter', 'capital-quiz', 'capital-rocket']);
+    expect(missingForGold(noReading, 'id', '6-7').map((g) => g.id)).toEqual(['flag-painter', 'capital-quiz', 'flag-continent', 'flag-explore', 'capital-join', 'capital-rocket']);
   });
 });
 
@@ -411,7 +414,7 @@ describe('hijaiyah', () => {
           expect(spec, game.id).toEqual(levelSpec(game, level, '4-5', stage));
           expect(spec.seconds).toBe(0);
           const where = `${game.id} stage ${stage} level ${level}`;
-          if (game.glyphs) continue;
+          if (game.glyphs || game.missions || game.mechanic === 'join') continue;
           if (game.pairs) {
             expect(new Set(game.pairs(spec).map((p) => p.key ?? p.id)).size, where).toBe(spec.count);
             continue;
@@ -454,6 +457,10 @@ describe('words of the Quran', () => {
 
   it('puts each word in the stage of its hardest mark', () => {
     for (const w of QURAN_WORDS) {
+      if (w.stage === 7) {
+        expect(w.pieces.length, w.ref).toBeGreaterThanOrEqual(5);
+        continue;
+      }
       expect(w.text.includes('\u0651'), w.ref).toBe(w.stage === 6);
       if (w.stage === 5) expect(w.text, w.ref).toContain('\u0652');
       if (w.stage === 4) expect(w.text, w.ref).not.toContain('\u0652');
@@ -463,6 +470,8 @@ describe('words of the Quran', () => {
   it('has a recording for every clip a game can ask for', () => {
     const clips = [
       ...QURAN_WORDS.map((w) => wordClip(w.ref)),
+      ...VERSES.flatMap((v) => v.words.map((w) => wordClip(w.ref))),
+      ...TAJWID.map((w) => wordClip(w.ref)),
       ...LETTERS.flatMap((l) => [nameClip(l), soundClip(l, 'a'), soundClip(l, 'i'), soundClip(l, 'u')]),
     ];
     for (const clip of clips) expect(existsSync(`public${clip}`), clip).toBe(true);
@@ -730,7 +739,8 @@ describe('joining with lines', () => {
             const where = `${game.id} ${band} ${level}`;
             expect(pairs, where).toHaveLength(spec.choices);
             for (const side of [0, 1]) {
-              const shown = pairs.map((p) => JSON.stringify(p.faces?.[side] ?? p.key ?? p.id));
+              // A speaker looks like every other speaker; its recording tells it apart.
+              const shown = pairs.map((p) => (p.faces?.[side]?.sound ? p.clip : JSON.stringify(p.faces?.[side] ?? p.key ?? p.id)));
               expect(new Set(shown).size, `${where} ${shown}`).toBe(pairs.length);
             }
           }
@@ -780,5 +790,106 @@ describe('words', () => {
       expect(word.picture.src, word.en).toBeTruthy();
     }
     expect(new Set(VOCABULARY.map((w) => w.en)).size).toBe(VOCABULARY.length);
+  });
+});
+
+describe('more puzzles', () => {
+  it('makes number squares that keep their rule and leave one answer', () => {
+    for (const [n, boxed] of [[3, false], [4, true]] as const) {
+      for (let round = 0; round < 60; round++) {
+        const full = square(n, boxed);
+        for (let i = 0; i < n; i++) {
+          expect(new Set(full.slice(i * n, i * n + n)).size).toBe(n);
+          expect(new Set(full.filter((_, k) => k % n === i)).size).toBe(n);
+        }
+        if (boxed) expect(new Set([full[0], full[1], full[4], full[5]]).size).toBe(4);
+        const blanks = 2 + (round % (n * n - n - 1));
+        const puzzle = squarePuzzle(n, boxed, blanks);
+        expect([...answersAt(puzzle.cells, n, boxed, puzzle.ask)]).toEqual([puzzle.answer]);
+        expect(puzzle.cells[puzzle.ask]).toBeNull();
+      }
+    }
+  });
+
+  it('knows every figure of four and of five squares once', () => {
+    expect(new Set(PIECES[4].map(freeKey)).size).toBe(5);
+    expect(new Set(PIECES[5].map(freeKey)).size).toBe(12);
+    for (const size of [4, 5] as const) for (const cells of PIECES[size]) expect(cells).toHaveLength(size);
+  });
+
+  it('lays a way across every maze, on squares that keep the rule', () => {
+    const game = GAMES.find((g) => g.id === 'logic-maze')!;
+    for (const band of BANDS) {
+      for (let level = 1; level <= LEVEL_COUNT; level++) {
+        const spec = levelSpec(game, level, band);
+        for (let round = 0; round < 10; round++) {
+          const mazes = game.mazes!(spec);
+          expect(mazes).toHaveLength(spec.count);
+          for (const maze of mazes) {
+            expect(maze.cells).toHaveLength(maze.size * maze.size);
+            expect(wayOut(maze), `${band} ${level}`).not.toBeNull();
+          }
+          const rule = ruleFor(spec);
+          if (!rule.keeps) continue;
+          for (let i = 0; i < 30; i++) {
+            expect(rule.keeps(Number(rule.good().text)), rule.prompt.en).toBe(true);
+            expect(rule.keeps(Number(rule.bad().text)), rule.prompt.en).toBe(false);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('hijaiyah stages 7 to 9', () => {
+  const hijaiyah = (id: string) => GAMES.find((g) => g.id === id)!;
+
+  it('keeps every verse whole and in order', () => {
+    expect(VERSES.length).toBeGreaterThan(20);
+    const game = hijaiyah('hijaiyah-verse');
+    for (let level = 1; level <= LEVEL_COUNT; level++) {
+      const spec = { ...levelSpec(game, level, '6-7'), stage: 8 };
+      for (let round = 0; round < 10; round++) {
+        const missions = game.missions!(spec);
+        expect(missions).toHaveLength(spec.count);
+        for (const mission of missions) {
+          const verse = VERSES.find((v) => v.words.map((w) => w.text).join(' ') === mission.bins.map((b) => b.wants).join(' '));
+          expect(verse, `level ${level}`).toBeDefined();
+          expect(mission.gentle).toBe(true);
+          expect(mission.rtl).toBe(true);
+          expect(complete(mission, solve(mission)!)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('gives every tajwid word one rule, and every basket a word', () => {
+    const rules = new Set(TAJWID.map((w) => w.rule));
+    expect([...rules].sort()).toEqual(['ghunnah', 'ikhfa', 'iqlab', 'izhar', 'qalqalah']);
+    expect(new Set(TAJWID.map((w) => w.ref)).size).toBe(TAJWID.length);
+    const game = hijaiyah('hijaiyah-tajwid');
+    for (let level = 1; level <= LEVEL_COUNT; level++) {
+      const spec = { ...levelSpec(game, level, '6-7'), stage: 9 };
+      for (let round = 0; round < 10; round++) {
+        for (const mission of game.missions!(spec)) {
+          expect(mission.gentle).toBe(true);
+          expect(mission.bins).toHaveLength(spec.bins);
+          for (const bin of mission.bins) expect(mission.pieces.some((p) => p.home === bin.id), bin.id).toBe(true);
+          for (const piece of mission.pieces) expect(TAJWID.find((w) => w.ref === piece.id)!.rule).toBe(piece.home);
+          expect(complete(mission, solve(mission)!)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('has long words enough for every level of stage 7', () => {
+    for (const id of ['hijaiyah-arrange', 'hijaiyah-read', 'hijaiyah-match']) {
+      const game = hijaiyah(id);
+      for (let level = 1; level <= LEVEL_COUNT; level++) {
+        const spec = { ...levelSpec(game, level, '6-7'), stage: 7 };
+        const made = game.pairs ? game.pairs(spec) : game.questions!(spec);
+        expect(made.length, `${id} level ${level}`).toBeGreaterThan(0);
+      }
+    }
   });
 });

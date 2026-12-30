@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
-import { chime } from '../../core/audio';
-import { complete, solve, total, type Bin, type Mission, type Piece } from '../../core/mission';
+import { chime, playClip, playClips } from '../../core/audio';
+import { complete, solve, total, written, type Bin, type Mission, type Piece } from '../../core/mission';
 import type { Pic } from '../../core/question';
 import { BoardScene, GOOD, INK, SUN, WHITE, type Card } from '../base';
 import type { GameHost } from '../types';
@@ -43,8 +43,9 @@ export default class Drag extends BoardScene {
   private ask(): void {
     this.placed.clear();
     this.done = false;
-    const { prompt, clip } = this.mission;
+    const { prompt, clip, clips } = this.mission;
     this.host.prompt(prompt[this.host.lang], undefined, clip);
+    if (clips) playClips(clips);
     this.redraw();
   }
 
@@ -52,7 +53,8 @@ export default class Drag extends BoardScene {
     if (this.done) return;
     this.held = { piece, card, from: { x: card.x, y: card.y } };
     card.setDepth(10).setScale(1.12);
-    chime('flip');
+    if (piece.clip) playClip(piece.clip);
+    else chime('flip');
   }
 
   private drop(x: number, y: number): void {
@@ -72,7 +74,7 @@ export default class Drag extends BoardScene {
     if (this.placed.get(piece.id) === bin.id) return this.redraw();
     const taken = bin.single && [...this.placed.values()].includes(bin.id);
     if (taken) return this.redraw();
-    if (!this.fits(piece, bin)) return this.miss(held.card, held.from);
+    if (!this.fits(piece, bin)) return this.miss(held.card, held.from, piece);
     this.placed.set(piece.id, bin.id);
     chime('good');
     if (!complete(this.mission, this.placed)) return this.redraw();
@@ -81,7 +83,7 @@ export default class Drag extends BoardScene {
 
   /** A piece fits its own bin, or a bin with a target that it does not overfill. */
   private fits(piece: Piece, bin: Bin): boolean {
-    if (bin.wants !== undefined) return !piece.home && piece.text === bin.wants;
+    if (bin.wants !== undefined) return !piece.home && written(piece) === bin.wants;
     if (bin.target === undefined) return piece.home === bin.id;
     if (piece.home) return false;
     const without = new Map(this.placed);
@@ -89,10 +91,16 @@ export default class Drag extends BoardScene {
     return total(this.mission, without, bin.id) + (piece.value ?? 0) <= bin.target;
   }
 
-  private miss(card: Card, from: { x: number; y: number }): void {
+  private miss(card: Card, from: { x: number; y: number }, piece: Piece): void {
+    this.tweens.add({ targets: card, x: from.x, y: from.y, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    if (piece.hint) this.host.say(piece.hint[this.host.lang]);
+    if (this.mission.gentle) {
+      chime('bad');
+      this.cameras.main.shake(160, 0.005);
+      return;
+    }
     const alive = this.host.wrong();
     this.fail(card.x, card.y, 70 * this.u);
-    this.tweens.add({ targets: card, x: from.x, y: from.y, scale: 1, duration: 260, ease: 'Back.easeOut' });
     if (!alive) {
       this.host.say(this.mission.reveal[this.host.lang]);
       this.after(1600, () => this.host.finish());
@@ -106,8 +114,9 @@ export default class Drag extends BoardScene {
     this.redraw();
     const box = this.boxes.get(last.id)!;
     this.celebrate(box.x, box.y, streak);
-    this.host.say(this.mission.praise[this.host.lang]);
-    this.after(1400, () => {
+    if (this.mission.clips) playClips(this.mission.clips);
+    else this.host.say(this.mission.praise[this.host.lang]);
+    this.after(this.mission.clips ? 1400 + this.mission.clips.length * 900 : 1400, () => {
       if (this.queue.length === 1) return this.host.finish();
       this.queue.shift();
       this.ask();
@@ -126,6 +135,7 @@ export default class Drag extends BoardScene {
     const row = wide || bins.every((b) => b.wants !== undefined);
     const binCols = row ? bins.length : this.bestCols(bins.length, this.w, binsH, 1.3);
     const binCells = this.grid(bins.length, binCols, 0, boardH, this.w, binsH);
+    if (this.mission.rtl) binCells.reverse();
     this.boxes.clear();
     bins.forEach((bin, i) => {
       const cell = binCells[i];

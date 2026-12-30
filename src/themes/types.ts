@@ -1,11 +1,11 @@
 import type { Lang } from '../core/i18n';
-import type { Glyph, Hunt, Mission } from '../core/mission';
+import type { Glyph, Hunt, Maze, Mission } from '../core/mission';
 import type { Pair, Pic, Question } from '../core/question';
 import type { Text } from '../core/i18n';
 import type { Band } from '../core/session';
 import type { LevelSpec } from './levels';
 
-export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange' | 'drag' | 'trace' | 'join' | 'run' | 'explore';
+export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange' | 'drag' | 'trace' | 'join' | 'run' | 'explore' | 'maze';
 
 export interface Game {
   /** Unique across worlds; stars are saved under it. */
@@ -26,6 +26,8 @@ export interface Game {
   missions?: (spec: LevelSpec) => Mission[];
   /** The language this game speaks, when it is not the language of the page. */
   voice?: Lang;
+  /** Fields to cross by a rule. */
+  mazes?: (spec: LevelSpec) => Maze[];
   /** Places to search. */
   hunts?: (spec: LevelSpec) => Hunt[];
   /** Shapes to trace. */
@@ -50,6 +52,8 @@ export interface Item {
 export interface Stage { id: number; title: Text; about: Text }
 
 export interface World {
+  /** The tale told along the adventure path, a line for each stretch of the way. */
+  story?: Text[];
   /** A world with stages asks for one instead of an age. */
   stages?: Stage[];
   id: string;

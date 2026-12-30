@@ -7,7 +7,7 @@ import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
 import { cluster } from '../logic/draw';
 import { answerOf, COUNT_TO, makeNumbers, makeSums, wrongNumbers, type Sum } from './sums';
-import { building, sorting } from './hands';
+import { building, numberLines, sorting } from './hands';
 import { lookTask, storyTask, type Task } from './tasks';
 
 const files = import.meta.glob(
@@ -158,6 +158,11 @@ const GAMES: Game[] = [
     art: art('<path fill="#ffc93c" d="M18 40h84L92 82H28z"/><g fill="#e4475b"><circle cx="44" cy="30" r="12"/><circle cx="68" cy="26" r="12"/></g><path d="M60 8v10m24 4-8 8" fill="none"/>'),
   },
   {
+    id: 'math-line', mechanic: 'drag', from: '4-5', color: '#b7e3f4', missions: (spec) => numberLines(spec, itemFor),
+    title: t('Garis Bilangan', 'Number Line'), blurb: t('Isi angka yang hilang', 'Fill in the missing numbers'),
+    art: art('<path d="M8 40h104M20 30v20M50 30v20M80 30v20M106 30v20" fill="none"/><circle cx="50" cy="66" r="12" fill="#ffc93c"/><circle cx="80" cy="66" r="12" fill="#fff"/>'),
+  },
+  {
     id: 'math-sort', mechanic: 'drag', from: '4-5', color: '#f7b7c3', missions: (spec) => sorting(spec, itemFor),
     title: t('Pilah Angka', 'Number Sort'), blurb: t('Seret ke tempatnya', 'Drag each to its place'),
     art: art('<g fill="#fff"><rect x="10" y="44" width="44" height="36" rx="8"/><rect x="66" y="44" width="44" height="36" rx="8" fill="#ffc93c"/></g><circle cx="32" cy="22" r="11" fill="#8fd3f4"/><rect x="78" y="12" width="20" height="20" fill="#e4475b"/><path d="M32 34v8m56-10v10" fill="none"/>'),
@@ -191,6 +196,12 @@ const GAMES: Game[] = [
 
 export const MATH_WORLD: World = {
   id: 'math', title: t('Dunia Angka', 'Number World'), color: '#c5b6f5',
+  story: [
+    t("Kota Angka berantakan! Jembatan dan tokonya perlu dihitung ulang.", "Number Town is in a muddle! Its bridges and shops need counting again."),
+    t("Toko pertama buka lagi. Warga kota bersorak!", "The first shop is open again. The town cheers!"),
+    t("Jembatan besar hampir jadi. Hitung terus!", "The big bridge is nearly built. Keep counting!"),
+    t("Kota Angka rapi kembali. Kamu pahlawannya!", "Number Town is in order again. You are its hero!"),
+  ],
   art: art('<g fill="#fff"><rect x="10" y="30" width="30" height="42" rx="7"/><rect x="45" y="14" width="30" height="42" rx="7" fill="#ffc93c"/><rect x="80" y="30" width="30" height="42" rx="7"/></g><path d="m21 45 5-4v20m27-30q14-6 12 4l-11 16h13m23-10q12-6 11 3t-9 7q11 0 10 8t-12 5" fill="none"/>'),
   games: GAMES,
   groups: { 1: t('1 sampai 10', '1 to 10'), 2: t('11 sampai 20', '11 to 20') },

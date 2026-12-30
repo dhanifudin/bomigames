@@ -1,8 +1,9 @@
 import { t, type Text } from '../../core/i18n';
+import type { Bin, Hunt, Mission } from '../../core/mission';
 import type { Choice, Pair, Pic, Question } from '../../core/question';
-import { sample } from '../../core/random';
+import { sample, shuffle } from '../../core/random';
 import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
-import { CONTINENTS, COUNTRIES, type Country } from '../../data/countries';
+import { CONTINENTS, COUNTRIES, type Continent, type Country } from '../../data/countries';
 import { flagUrl } from '../../data/flags';
 import { FLAG_SHAPES } from '../../games/painter/shapes';
 import type { LevelSpec } from '../levels';
@@ -52,6 +53,50 @@ const capitalQuestions = (spec: LevelSpec): Question[] => (spec.reverse
 
 const rocketQuestions = (spec: LevelSpec) =>
   capitalsAsking(spec, (n) => t(`Terbang ke ibu kota ${n.id}!`, `Fly to the capital of ${n.en}!`));
+
+/** Turkey lies on two continents, so it is never asked about by continent. */
+const placed = (spec: LevelSpec) => inPlay(spec).filter((c) => c.code !== 'tr');
+const where = (c: Continent): Text => t(`di ${CONTINENTS[c].id}`, `in ${CONTINENTS[c].en}`);
+
+/** Flags to drag onto their continents. */
+function continents(spec: LevelSpec): Mission[] {
+  return Array.from({ length: spec.count }, (): Mission => {
+    const pool = placed(spec);
+    const homes = sample([...new Set(pool.map((c) => c.continent))], spec.bins);
+    const fits = pool.filter((c) => homes.includes(c.continent));
+    const first = homes.map((home) => sample(fits.filter((c) => c.continent === home), 1)[0]);
+    const chosen = shuffle([...first, ...sample(fits.filter((c) => !first.includes(c)), Math.max(0, spec.choices - first.length))]);
+    return {
+      item: chosen[0].code,
+      prompt: t('Bendera ini dari benua mana? Seret ke tempatnya!', 'Which continent is each flag from? Drag it there!'),
+      bins: homes.map((home): Bin => ({ id: home, label: CONTINENTS[home] })),
+      pieces: chosen.map((c) => ({ id: c.code, picture: flagPic(c.code), home: c.continent })),
+      praise: t('Semua sudah di benuanya!', 'Every flag is on its continent!'), reveal: t('Coba lagi ya', 'Have another go'),
+    };
+  });
+}
+
+/** Each flag joined to its capital city. */
+const capitalPairs = (spec: LevelSpec): Pair[] => drawAnswers(COUNTRIES, spec.tier, spec.count)
+  .map((c) => ({ id: c.code, name: c.capital, picture: flagPic(c.code) }));
+
+/** Open the bushes and pick every flag of one continent. */
+function hunts(spec: LevelSpec): Hunt[] {
+  const all = COUNTRIES.filter((c) => c.code !== 'tr');
+  const homes = (Object.keys(CONTINENTS) as Continent[]).filter((h) => all.filter((c) => c.continent === h).length >= spec.finds);
+  return Array.from({ length: spec.rounds }, (): Hunt => {
+    const home = sample(homes, 1)[0];
+    const wanted = sample(all.filter((c) => c.continent === home), spec.finds);
+    const rest = sample(all.filter((c) => c.continent !== home), spec.choices - spec.finds);
+    return {
+      item: wanted[0].code,
+      prompt: t(`Cari semua bendera negara ${where(home).id}!`, `Find all the flags of countries ${where(home).en}!`),
+      praise: t('Semua ketemu!', 'You found them all!'),
+      reveal: t(`Bukan. Cari negara ${where(home).id}.`, `Not that one. Look for countries ${where(home).en}.`),
+      things: shuffle([...wanted, ...rest]).map((c) => ({ id: c.code, name: c.name, picture: flagPic(c.code), wanted: c.continent === home })),
+    };
+  });
+}
 
 /** Countries that are hard to hit on a map. */
 const SMALL = ['nl', 'gb', 'kr', 'my', 'th', 'nz', 'de', 'it', 'eg', 'ng'];
@@ -107,6 +152,21 @@ const GAMES: Game[] = [
     art: art('<path fill="#fff" d="M20 80V44h20V30l20-20 20 20v14h20v36z"/><path fill="#e4475b" d="M60 10v-6h16v10H60"/><path fill="#8fd3f4" d="M52 80V62h16v18z"/><path d="M14 80h92" fill="none"/>'),
   },
   {
+    id: 'flag-continent', mechanic: 'drag', missions: continents, covers: (code) => code !== 'tr', from: '6-7', color: '#a8dc8f',
+    title: t('Benua Bendera', 'Flags by Continent'), blurb: t('Seret ke benuanya', 'Drag each to its continent'),
+    art: art('<g fill="#fff"><rect x="8" y="46" width="48" height="36" rx="8"/><rect x="64" y="46" width="48" height="36" rx="8"/></g><path fill="#e4475b" d="M44 8h32v12H44z"/><path fill="#fff" d="M44 20h32v12H44z"/><path d="M60 32v10" fill="none"/>'),
+  },
+  {
+    id: 'flag-explore', mechanic: 'explore', hunts, covers: (code) => code !== 'tr', from: '6-7', color: '#d7efb9',
+    title: t('Cari Bendera', 'Flag Search'), blurb: t('Buka semak, cari benuanya', 'Open the bushes, find the continent'),
+    art: art('<g fill="#5fb760"><circle cx="30" cy="56" r="20"/><circle cx="60" cy="46" r="24"/><circle cx="90" cy="56" r="20"/></g><circle cx="60" cy="48" r="13" fill="#fff"/><path d="m70 58 12 12" fill="none"/>'),
+  },
+  {
+    id: 'capital-join', mechanic: 'join', pairs: capitalPairs, from: '6-7', color: '#b7e3f4',
+    title: t('Sambung Ibu Kota', 'Join the Capitals'), blurb: t('Tarik garis ke ibu kotanya', 'Draw a line to the capital'),
+    art: art('<g fill="#fff"><rect x="10" y="12" width="30" height="26" rx="7"/><rect x="10" y="52" width="30" height="26" rx="7"/><rect x="80" y="12" width="30" height="26" rx="7" fill="#ffc93c"/><rect x="80" y="52" width="30" height="26" rx="7" fill="#ffc93c"/></g><path d="M40 25 80 65M40 65l40-40" fill="none"/>'),
+  },
+  {
     id: 'flag-run', mechanic: 'run', questions: catchQuestions, from: '4-5', color: '#c5e8b7',
     title: t('Lari Bendera', 'Flag Run'), blurb: t('Lompat ke bendera yang benar', 'Jump for the right flag'),
     art: art('<path fill="#a8dc8f" d="M0 74h120v16H0z"/><circle cx="34" cy="56" r="16" fill="#ffc93c"/><circle cx="84" cy="24" r="17" fill="#fff"/><path d="M52 44q10-14 18-14M6 74h108" fill="none"/>'),
@@ -125,6 +185,12 @@ const GAMES: Game[] = [
 
 export const COUNTRY_WORLD: World = {
   id: 'countries', title: t('Dunia Negara', 'Country World'), color: '#ffc93c',
+  story: [
+    t("Bomi mau keliling dunia. Paspor siap, ayo berangkat!", "Bomi is off around the world. Passport ready, let's go!"),
+    t("Benua pertama sudah dijelajahi. Lanjut naik pesawat!", "The first continent is explored. Back on the plane!"),
+    t("Sudah setengah dunia! Paspormu penuh cap.", "Half the world already! Your passport is full of stamps."),
+    t("Kamu sudah keliling dunia. Selamat, penjelajah!", "You have been around the world. Well done, explorer!"),
+  ],
   art: art('<circle cx="60" cy="45" r="38" fill="#8fd3f4"/><path d="M22 45h76M60 7c-26 24-26 52 0 76 26-24 26-52 0-76" fill="none"/>'),
   games: GAMES,
   groups: CONTINENTS,

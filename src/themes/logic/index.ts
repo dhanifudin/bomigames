@@ -11,11 +11,14 @@ import type { LevelSpec } from '../levels';
 import { wrongNumbers } from '../math/sums';
 import type { Game, Item, World } from '../types';
 import {
-  blocks, clueCard, cluster, COLORS, figure, flag, numberPic, row, scales, SHAPES,
+  blocks, clueCard, cluster, COLORS, figure, flag, gridPic, holed, numberPic, row, scales, SHAPES,
   type Cell, type Clue, type Color, type Figure, type Scale,
 } from './draw';
 import { sorting } from './hands';
-import { figures, key, lineClues, lopsided, numberPattern, oddOne, shapeKey, shapePattern, turned, type Tier } from './rules';
+import { mazes } from './maze';
+import {
+  figures, key, lineClues, lopsided, numberPattern, oddOne, PIECES, shapeKey, shapePattern, squarePuzzle, turned, type Tier,
+} from './rules';
 
 const each = <T>(count: number, make: (i: number) => T): T[] => Array.from({ length: count }, (_, i) => make(i));
 
@@ -25,7 +28,7 @@ const number = (n: number): Choice => ({ id: String(n), name: t(String(n), Strin
 const RIGHT = t('Hebat, misi berhasil!', 'Great, mission done!');
 const said = (prompt: Text, reveal: Text = t('Lihat jawabannya', 'Look at the answer')) => ({ prompt, praise: RIGHT, reveal });
 
-type Skill = 'next' | 'odd' | 'balance' | 'mirror' | 'line' | 'sort';
+type Skill = 'next' | 'odd' | 'balance' | 'mirror' | 'line' | 'sort' | 'maze' | 'square' | 'fit';
 const badge = (skill: Skill, spec: LevelSpec) => `lg-${skill}-${spec.tier}`;
 
 /** A bridge of stones with one missing: which comes next? */
@@ -212,7 +215,69 @@ function line(spec: LevelSpec): Question[] {
   });
 }
 
+/** A number square with one square to work out. */
+function squares(spec: LevelSpec): Question[] {
+  // The youngest start on three by three; quarters come in with four by four.
+  const n = spec.band === '4-5' && spec.tier < 3 ? 3 : 4;
+  const blanks = Math.min(n * n - n, (n === 3 ? 1 : 2) + spec.level + (spec.band === '8-10' ? 2 : 0));
+  return Array.from({ length: spec.count }, (): Question => {
+    const { cells, ask, answer } = squarePuzzle(n, n === 4, blanks);
+    const others = sample(Array.from({ length: n }, (_, i) => i + 1).filter((v) => v !== answer), spec.choices - 1);
+    return {
+      item: badge('square', spec), answer: String(answer), choices: shuffle([answer, ...others]).map(number),
+      board: { image: gridPic(cells, n, ask, n === 4) },
+      ...said(n === 4
+        ? t('Tiap baris, kolom, dan kotak besar berisi 1 sampai 4. Angka apa di kotak kuning?', 'Each row, column and big box holds 1 to 4. What goes in the yellow square?')
+        : t('Tiap baris dan kolom berisi 1, 2, 3. Angka apa di kotak kuning?', 'Each row and column holds 1, 2 and 3. What goes in the yellow square?'),
+      t(`Jawabannya ${answer}`, `The answer is ${answer}`)),
+    };
+  });
+}
+
+/** A board with a hole, and the one piece that fills it. */
+function fitting(spec: LevelSpec): Question[] {
+  const size = spec.band === '4-5' ? 4 : 5;
+  const colors = Object.keys(COLORS) as Color[];
+  return Array.from({ length: spec.count }, (): Question => {
+    const [right, ...rest] = shuffle(PIECES[size].map((_, i) => i));
+    // The hole may lie any way round; from the second tier the pieces offered are turned too.
+    const hole = turned(PIECES[size][right], Math.floor(Math.random() * 4), Math.random() < 0.5);
+    const [w, h] = [Math.max(...hole.map(([x]) => x)) + 1, Math.max(...hole.map(([, y]) => y)) + 1];
+    const [width, height] = [Math.max(w + 1, size - 1), Math.max(h + 1, 3)];
+    const [dx, dy] = [Math.floor(Math.random() * (width - w + 1)), Math.floor(Math.random() * (height - h + 1))];
+    const color = sample(colors, 1)[0];
+    const shown = (i: number): Cell[] => (spec.tier === 1 && i === right ? hole
+      : turned(PIECES[size][i], Math.floor(Math.random() * 4), spec.tier === 3 && Math.random() < 0.5));
+    return {
+      item: badge('fit', spec), answer: String(right),
+      choices: shuffle([right, ...rest.slice(0, spec.choices - 1)]).map((i) => choice(String(i), blocks(shown(i), color))),
+      board: { image: holed(width, height, hole.map(([x, y]): Cell => [x + dx, y + dy]), color) },
+      ...said(spec.tier === 1
+        ? t('Potongan mana yang pas menutup lubang?', 'Which piece fills the hole?')
+        : t('Potongan boleh diputar. Mana yang pas menutup lubang?', 'Pieces may be turned. Which one fills the hole?')),
+    };
+  });
+}
+
 const GAMES: Game[] = [
+  {
+    id: 'logic-maze', mechanic: 'maze', mazes: (spec) => mazes(spec, badge('maze', spec)), from: '4-5', color: '#bfe8c9',
+    covers: (item) => item.startsWith('lg-maze-'),
+    title: t('Labirin Aturan', 'Rule Maze'), blurb: t('Seberangi dengan aturannya', 'Cross it by the rule'),
+    art: art('<g fill="#fff"><rect x="12" y="10" width="24" height="22" rx="5"/><rect x="48" y="10" width="24" height="22" rx="5"/><rect x="48" y="34" width="24" height="22" rx="5"/><rect x="48" y="58" width="24" height="22" rx="5"/><rect x="84" y="58" width="24" height="22" rx="5" fill="#ffc93c"/></g><path d="M24 21h36v48h36" fill="none" stroke="#1f9d63"/>'),
+  },
+  {
+    id: 'logic-square', mechanic: 'quiz', kind: 'think', questions: squares, from: '4-5', color: '#b7e3f4',
+    covers: (item) => item.startsWith('lg-square-'),
+    title: t('Kotak Angka', 'Number Square'), blurb: t('Tak boleh ada yang kembar', 'No twins in a row'),
+    art: art('<rect x="24" y="8" width="72" height="72" rx="6" fill="#fff"/><path d="M60 8v72M24 44h72" fill="none"/><rect x="60" y="44" width="36" height="36" fill="#ffc93c"/>'),
+  },
+  {
+    id: 'logic-fit', mechanic: 'quiz', kind: 'think', questions: fitting, from: '4-5', color: '#f7b7c3',
+    covers: (item) => item.startsWith('lg-fit-'),
+    title: t('Potongan Pas', 'Perfect Fit'), blurb: t('Tutup lubangnya', 'Fill the hole'),
+    art: art('<path fill="#1667b7" d="M14 14h92v62H14z"/><path fill="#fff" d="M40 30h40v16H60v16H40z"/>'),
+  },
   {
     id: 'logic-sort', mechanic: 'drag', missions: sorting, from: '4-5', color: '#c5b6f5',
     covers: (item) => item.startsWith('lg-sort-'),
@@ -258,6 +323,9 @@ const SKILLS: [Skill, string, string, Figure][] = [
   ['mirror', 'Bentuk', 'Shapes', { shape: 'diamond', color: 'blue' }],
   ['line', 'Urutan', 'Order', { shape: 'star', color: 'purple' }],
   ['sort', 'Memilah', 'Sorting', { shape: 'square', color: 'red' }],
+  ['maze', 'Labirin', 'Mazes', { shape: 'diamond', color: 'green' }],
+  ['square', 'Kotak angka', 'Number squares', { shape: 'square', color: 'blue' }],
+  ['fit', 'Potongan pas', 'Fitting pieces', { shape: 'triangle', color: 'yellow' }],
 ];
 const RANKS: [Tier, string, string, number][] = [[1, 'Pemula', 'Starter', 0.6], [2, 'Jagoan', 'Champion', 0.85], [3, 'Juara', 'Winner', 1.1]];
 
@@ -269,6 +337,12 @@ const BADGES: Item[] = SKILLS.flatMap(([skill, id, en, shape]) => RANKS.map(([ti
 
 export const LOGIC_WORLD: World = {
   id: 'logic', title: t('Dunia Teka-teki', 'Puzzle World'), color: '#ffd9a8',
+  story: [
+    t("Menara teka-teki punya banyak pintu terkunci. Kuncinya: berpikir!", "The puzzle tower has many locked doors. The key is thinking!"),
+    t("Lantai pertama terbuka. Tangganya naik terus.", "The first floor is open. The stairs go on up."),
+    t("Sudah tinggi sekali! Puncak menara terlihat.", "So high already! The top of the tower is in sight."),
+    t("Kamu sampai di puncak menara. Juara teka-teki!", "You reached the top of the tower. Puzzle champion!"),
+  ],
   art: art('<path fill="#fff" d="M30 26h20c-4-18 24-18 20 0h20v20c18-4 18 24 0 20v18H30V66c-18 4-18-24 0-20z"/>'),
   games: GAMES,
   groups: Object.fromEntries(SKILLS.map(([skill, id, en]) => [skill, t(id, en)])),

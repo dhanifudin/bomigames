@@ -131,6 +131,12 @@ const GAMES: Game[] = [
 
 export const SPACE_WORLD: World = {
   id: 'space', title: t('Dunia Antariksa', 'Space World'), color: '#8fa8e8',
+  story: [
+    t("Roket Bomi siap meluncur. Tujuan: ujung tata surya!", "Bomi's rocket is ready. Next stop: the edge of the solar system!"),
+    t("Bumi sudah jauh di belakang. Planet berikutnya menunggu.", "Earth is far behind. The next planet is waiting."),
+    t("Kita melewati planet-planet raksasa!", "We are passing the giant planets!"),
+    t("Misi selesai. Kamu astronaut hebat!", "Mission complete. You are a great astronaut!"),
+  ],
   art: art('<circle cx="56" cy="46" r="24" fill="#ecd28a"/><path d="M18 60C6 72 44 70 72 56s32-30 22-32" fill="none"/><g fill="#fff"><circle cx="18" cy="18" r="3"/><circle cx="102" cy="68" r="4"/><circle cx="100" cy="12" r="2"/></g>'),
   games: GAMES,
   groups: {

@@ -7,7 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
-  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'faintGuide' | 'fromMemory' | 'rocks' | 'sprint' | 'regrow' | 'orderBack'
+  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'faintGuide' | 'fromMemory' | 'rocks' | 'sprint' | 'regrow' | 'bigger' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -212,6 +212,13 @@ const DRAG = {
   twist: [undefined, 'more', 'new', 'bins', 'more', 'new', 'blind', 'boss'] as (Twist | undefined)[],
 };
 
+/** Mazes: squares along a side, and mazes in a level. */
+const MAZE = {
+  size: [3, 4, 4, 4, 5, 5, 5, 6],
+  count: [1, 1, 2, 3, 3, 3, 4, 4],
+  twist: [undefined, 'bigger', 'new', 'more', 'bigger', 'new', 'more', 'boss'] as (Twist | undefined)[],
+};
+
 /** Exploring: things in a place, how many to find, places in a level, and when bushes grow back. */
 const EXPLORE = {
   things: [6, 6, 8, 8, 9, 9, 12, 12],
@@ -292,6 +299,9 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       names: band !== '4-5' && level <= 3,
       choices: ORDER[band][i], count: ORDER_COUNT[i], seconds: 0,
     };
+  }
+  if (game.mechanic === 'maze') {
+    return { ...spec, twist: MAZE.twist[i], choices: MAZE.size[i], count: MAZE.count[i], lookalikes: similar, seconds: 0 };
   }
   if (game.mechanic === 'explore') {
     return {

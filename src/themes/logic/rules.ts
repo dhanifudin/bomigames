@@ -159,3 +159,104 @@ export function lineClues(order: number[], hard: boolean, rng: Rng = Math.random
   }
   return picked;
 }
+
+/**
+ * A number square: each number once in every row and column, and with
+ * `boxed`, once in each of the four quarters too.
+ */
+export function square(n: number, boxed: boolean, rng: Rng = Math.random): number[] {
+  const symbols = shuffle(Array.from({ length: n }, (_, i) => i + 1), rng);
+  // With quarters, rows and columns may only trade places inside their own half.
+  const order = () => (boxed
+    ? shuffle([shuffle([0, 1], rng), shuffle([2, 3], rng)], rng).flat()
+    : shuffle(Array.from({ length: n }, (_, i) => i), rng));
+  const [rows, cols] = [order(), order()];
+  const base = (r: number, c: number) => (boxed ? ((r % 2) * 2 + Math.floor(r / 2) + c) % 4 : (r + c) % n);
+  return Array.from({ length: n * n }, (_, i) => symbols[base(rows[Math.floor(i / n)], cols[i % n])]);
+}
+
+/** The numbers a blank square could hold, going only by its row, column and quarter. */
+function open(cells: readonly (number | null)[], n: number, boxed: boolean, at: number): number[] {
+  const [r, c] = [Math.floor(at / n), at % n];
+  const seen = new Set<number | null>();
+  for (let i = 0; i < n * n; i++) {
+    const [ir, ic] = [Math.floor(i / n), i % n];
+    const sameBox = boxed && Math.floor(ir / 2) === Math.floor(r / 2) && Math.floor(ic / 2) === Math.floor(c / 2);
+    if (ir === r || ic === c || sameBox) seen.add(cells[i]);
+  }
+  return Array.from({ length: n }, (_, i) => i + 1).filter((v) => !seen.has(v));
+}
+
+/** Every number the asked square holds in some way of finishing the puzzle. */
+export function answersAt(cells: readonly (number | null)[], n: number, boxed: boolean, ask: number): Set<number> {
+  const grid = [...cells];
+  const found = new Set<number>();
+  const fill = (): void => {
+    const at = grid.indexOf(null);
+    if (at < 0) return void found.add(grid[ask]!);
+    for (const value of open(grid, n, boxed, at)) {
+      grid[at] = value;
+      fill();
+      grid[at] = null;
+      if (found.size > 1) return;
+    }
+  };
+  fill();
+  return found;
+}
+
+/** A square with blanks, of which the asked one can still hold only one number. */
+export function squarePuzzle(n: number, boxed: boolean, blanks: number, rng: Rng = Math.random): { cells: (number | null)[]; ask: number; answer: number } {
+  const full = square(n, boxed, rng);
+  const ask = Math.floor(rng() * n * n);
+  const cells: (number | null)[] = [...full];
+  cells[ask] = null;
+  let left = blanks - 1;
+  for (const i of shuffle(cells.map((_, k) => k).filter((k) => k !== ask), rng)) {
+    if (left <= 0) break;
+    const kept = cells[i];
+    cells[i] = null;
+    if (answersAt(cells, n, boxed, ask).size === 1) left--;
+    else cells[i] = kept;
+  }
+  return { cells, ask, answer: full[ask] };
+}
+
+/** Every different figure of four and of five squares, counting turns and mirror images as the same. */
+const piece = (text: string): Cell[] => text.split(' ').map((xy) => xy.split(',').map(Number) as Cell);
+export const PIECES: Record<4 | 5, Cell[][]> = {
+  4: ['0,0 1,0 2,0 3,0', '0,0 1,0 0,1 1,1', '0,0 1,0 2,0 1,1', '1,0 2,0 0,1 1,1', '0,0 0,1 0,2 1,2'].map(piece),
+  5: [
+    '1,0 2,0 0,1 1,1 1,2', '0,0 1,0 2,0 3,0 4,0', '0,0 0,1 0,2 0,3 1,3', '1,0 1,1 0,2 1,2 0,3', '0,0 1,0 0,1 1,1 0,2', '0,0 1,0 2,0 1,1 1,2',
+    '0,0 2,0 0,1 1,1 2,1', '0,0 0,1 0,2 1,2 2,2', '0,0 0,1 1,1 1,2 2,2', '1,0 0,1 1,1 2,1 1,2', '1,0 0,1 1,1 1,2 1,3', '0,0 1,0 1,1 1,2 2,2',
+  ].map(piece),
+};
+
+/** A name for a figure that is the same however it is turned or flipped. */
+export const freeKey = (cells: readonly Cell[]): string =>
+  [0, 1, 2, 3].flatMap((q) => [shapeKey(turned(cells, q)), shapeKey(turned(cells, q, true))]).sort()[0];
+
+/** A way across a square field, from the first square to the last, that never crosses itself. */
+export function walk(size: number, rng: Rng = Math.random): number[] {
+  const goal = size * size - 1;
+  const path = [0];
+  const tried = new Map<number, Set<number>>();
+  while (path[path.length - 1] !== goal) {
+    const at = path[path.length - 1];
+    const [x, y] = [at % size, Math.floor(at / size)];
+    const used = tried.get(path.length) ?? new Set<number>();
+    tried.set(path.length, used);
+    const next = shuffle([[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]], rng)
+      .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < size && ny < size)
+      .map(([nx, ny]) => ny * size + nx)
+      .find((n) => !path.includes(n) && !used.has(n));
+    if (next === undefined) {
+      tried.delete(path.length);
+      path.pop();
+      continue;
+    }
+    used.add(next);
+    path.push(next);
+  }
+  return path;
+}

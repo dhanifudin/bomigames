@@ -25,6 +25,7 @@ const SCENES = {
   join: () => import('../games/join/scene'),
   run: () => import('../games/run/scene'),
   explore: () => import('../games/explore/scene'),
+  maze: () => import('../games/maze/scene'),
 };
 
 export function play(game: Game, level: number, band: Band, lang: Lang, stage: number): { node: HTMLElement; dispose(): void } {
@@ -178,7 +179,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
     mascot.dataset.mood = won ? 'happy' : 'sad';
     const stamps = ITEMS.filter((c) => earned.includes(c.id));
     const actions = el('div', { class: 'actions' });
-    const onward = isAdventure(game) ? stepAfter(game, level) : level < LEVEL_COUNT ? { game, level: level + 1 } : undefined;
+    const onward = isAdventure(game) ? stepAfter(game, level, stage) : level < LEVEL_COUNT ? { game, level: level + 1 } : undefined;
     if (won && onward) actions.append(el('a', { class: 'level next', href: `/play/${onward.game.id}/${onward.level}` }, UI.next[lang]));
     const again = button('level retry', won ? UI.again[lang] : UI.tryAgain[lang], () => void start());
     actions.append(again, el('a', { class: 'level', href: mapHref }, UI.map[lang]));
