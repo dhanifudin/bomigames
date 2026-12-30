@@ -67,7 +67,7 @@ const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIte
 for (const [game, band] of [
   ['flag-match', '4-5'], ['flag-memory', '4-5'], ['flag-painter', '4-5'], ['map-explorer', '4-5'], ['capital-quiz', '6-7'],
   ['flag-catch', '4-5'], ['capital-rocket', '6-7'],
-  ['animal-match', '4-5'], ['animal-memory', '4-5'], ['animal-catch', '4-5'], ['animal-fly', '4-5'],
+  ['animal-match', '4-5'], ['animal-memory', '4-5'], ['animal-catch', '4-5'], ['animal-fly', '4-5'], ['animal-guess', '4-5'],
 ] as const) {
   for (const level of [1, 8]) {
     test(`${game} level ${level} can be won and is saved`, async ({ page }) => {
@@ -185,6 +185,35 @@ for (const game of ['animal-catch', 'animal-fly']) {
     expect(errors).toEqual([]);
   });
 }
+
+test('asking for hints reveals them one by one and gives up the bonus', async ({ page }) => {
+  const errors = await open(page, '#/play/animal-guess/1');
+  const heading = page.locator('.ask');
+  await ready(page);
+  await expect(heading).toContainText('Siapa aku?');
+  await tapTarget(page, "return list.find((t) => t.id === 'hint')");
+  await expect(heading).not.toContainText('Siapa aku?');
+  const second = await heading.textContent();
+  await tapTarget(page, "return list.find((t) => t.id === 'hint')");
+  await expect(heading).not.toHaveText(second!);
+  await ready(page);
+  expect(await page.evaluate(() => (window as any).__bomi.targetList().some((t: any) => t.id === 'hint'))).toBe(false);
+  await tapTarget(page, 'return list.find((t) => t.correct)');
+  await expect(page.locator('.purse')).toHaveText('1');
+  // Game time runs far slower than the clock in a headless browser.
+  await expect(heading).toContainText('Siapa aku?', { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test('a wrong guess costs a heart and a quick one earns a bonus', async ({ page }) => {
+  const errors = await open(page, '#/play/animal-guess/1');
+  await tapTarget(page, "return list.find((t) => !t.correct && !t.id.startsWith('hint'))");
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '4 nyawa');
+  await expect(page.locator('.purse')).toHaveText('0');
+  await tapTarget(page, 'return list.find((t) => t.correct)');
+  await expect(page.locator('.purse')).toHaveText('3');
+  expect(errors).toEqual([]);
+});
 
 test('painting with wrong colours runs out of hearts', async ({ page }) => {
   await open(page, '#/play/flag-painter/4', { band: '8-10', passed: 3 });

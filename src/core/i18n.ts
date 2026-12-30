@@ -28,6 +28,7 @@ export const UI = {
   newStamps: t('Tanda baru di paspormu', 'New marks in your passport'),
   newGold: t('Cap emas baru!', 'New gold stamp!'),
   gold: t('emas', 'gold'),
+  moreHints: t('Petunjuk lagi', 'Another hint'),
   credit: t('Gambar hewan:', 'Animal pictures:'),
   marks: t('tanda', 'marks'),
   missing: t('Masih kurang', 'Still to get'),

@@ -11,7 +11,6 @@ export default class Fly extends QuestionScene {
   private flyerX = 0.5;
   private gates: Card[] = [];
   private flyer?: Phaser.GameObjects.Container;
-  private outcome?: { id: string | null; right: boolean };
 
   create(): void {
     const steer = (p: Phaser.Input.Pointer) => this.move(p.x / this.w);
@@ -23,13 +22,11 @@ export default class Fly extends QuestionScene {
 
   protected ask(): void {
     this.row = 0;
-    this.outcome = undefined;
     this.prompt();
     this.redraw();
   }
 
-  protected show(choice: string | null, right: boolean, streak: number): void {
-    this.outcome = { id: choice, right };
+  protected show(_: string | null, right: boolean, streak: number): void {
     this.row = 0.45;
     this.redraw();
     if (right) this.celebrate(this.flyerX * this.w, this.row * this.h, streak);

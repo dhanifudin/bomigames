@@ -24,7 +24,7 @@ Browser tests need Chromium once: `npx playwright install chromium`.
 
 ## Worlds
 
-Each world in `src/themes/<name>/` lists its games, what each game asks and what the passport collects. A game picks one game type: `quiz`, `memory`, `painter`, `catch` or `fly`. Register a new world in `src/themes/index.ts`.
+Each world in `src/themes/<name>/` lists its games, what each game asks and what the passport collects. A game picks one game type: `quiz`, `memory`, `painter`, `catch`, `fly` or `guess`. Register a new world in `src/themes/index.ts`.
 
 ## Levels
 

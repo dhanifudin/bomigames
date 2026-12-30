@@ -20,7 +20,6 @@ export default class Catch extends QuestionScene {
   private basket?: Phaser.GameObjects.Graphics;
   private since = GAP;
   private lane = 1;
-  private outcome?: { right: boolean };
 
   create(): void {
     const steer = (p: Phaser.Input.Pointer) => this.move(p.x / this.w);
@@ -34,13 +33,11 @@ export default class Catch extends QuestionScene {
     this.falling = [];
     this.bag = [];
     this.since = GAP;
-    this.outcome = undefined;
     this.prompt();
     this.redraw();
   }
 
   protected show(_: string | null, right: boolean, streak: number): void {
-    this.outcome = { right };
     this.falling = [];
     this.redraw();
     if (right) this.celebrate(this.basketX * this.w, RIM * this.h, streak);

@@ -12,8 +12,8 @@ export interface GameHost {
   /** Shows the instruction above the board and reads it aloud. */
   prompt(text: string, picture?: string): void;
   say(text: string): void;
-  /** Returns the current streak. */
-  right(): number;
+  /** Returns the current streak. `bonus` adds coins. */
+  right(bonus?: number): number;
   /** Takes a heart. False when none are left. */
   wrong(): boolean;
   stamp(code: string): void;

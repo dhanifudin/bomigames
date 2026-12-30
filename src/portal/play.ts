@@ -18,6 +18,7 @@ const SCENES = {
   painter: () => import('../games/painter/scene'),
   catch: () => import('../games/catch/scene'),
   fly: () => import('../games/fly/scene'),
+  guess: () => import('../games/guess/scene'),
 };
 
 export function play(game: Game, level: number, band: Band, lang: Lang): { node: HTMLElement; dispose(): void } {
@@ -98,8 +99,8 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
           speak(message, lang);
         },
         say: (message) => speak(message, lang),
-        right() {
-          session.right();
+        right(bonus) {
+          session.right(bonus);
           refresh();
           mood('happy');
           return session.combo;

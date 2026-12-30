@@ -6,6 +6,7 @@ import { looksAlike, makeQuestions } from '../../src/core/round';
 import { BANDS, heartsFor, Session, timerFor } from '../../src/core/session';
 import { canPlay, GAMES, ITEMS, worldOfGame } from '../../src/themes';
 import { ANIMALS, FOODS, type FoodId } from '../../src/themes/animals/data';
+import { suspects } from '../../src/themes/animals';
 import { wrongFoods } from '../../src/themes/animals/rules';
 import { LEVEL_COUNT, levelSpec } from '../../src/themes/levels';
 import { COUNTRIES } from '../../src/data/countries';
@@ -68,6 +69,14 @@ describe('questions', () => {
 });
 
 describe('session', () => {
+  it('adds a bonus on top of the coin for a right answer', () => {
+    const session = new Session(3, 2);
+    session.right(2);
+    expect(session.coins).toBe(3);
+    session.right();
+    expect(session.coins).toBe(4);
+  });
+
   it('gives the youngest more hearts and no timer', () => {
     expect(heartsFor('4-5')).toBe(5);
     expect(heartsFor('8-10')).toBe(3);
@@ -165,6 +174,40 @@ describe('levels', () => {
     }
   });
 
+  const guess = () => GAMES.find((g) => g.id === 'animal-guess')!;
+  const animal = (id: string) => ANIMALS.find((a) => a.id === id)!;
+
+  it('gives three hints that never name the animal, each clue belonging to one', () => {
+    for (const kind of ['simple', 'tricky'] as const) {
+      for (const lang of ['id', 'en'] as const) {
+        const clues = ANIMALS.map((a) => a.clues[kind][lang]);
+        expect(new Set(clues).size).toBe(ANIMALS.length);
+        for (const a of ANIMALS) expect(a.clues[kind][lang].toLowerCase(), a.id).not.toContain(a.name[lang].toLowerCase());
+      }
+    }
+    for (const q of guess().questions!(levelSpec(guess(), 8, '8-10'))) {
+      expect(q.hints).toHaveLength(3);
+      expect(q.hints![2]).toEqual({ text: animal(q.item).clues.tricky });
+    }
+  });
+
+  it('never lets the first hint point at just one or two animals', () => {
+    for (const band of BANDS) {
+      for (let level = 1; level <= LEVEL_COUNT; level++) {
+        const spec = levelSpec(guess(), level, band);
+        for (const answer of ANIMALS) {
+          const board = [answer, ...suspects(answer, spec)];
+          const where = `${answer.id} ${band} ${level}`;
+          const trait = answer.home === 'ice' ? 'food' : 'home';
+          expect(new Set(board).size, where).toBe(spec.choices);
+          expect(board.filter((a) => a[trait] === answer[trait]).length, where).toBeGreaterThanOrEqual(3);
+          const twins = ANIMALS.filter((a) => a.home === answer.home && a.food === answer.food).length;
+          if (twins > 1) expect(board.filter((a) => a.home === answer.home && a.food === answer.food).length, where).toBeGreaterThanOrEqual(level >= 6 ? twins : 2);
+        }
+      }
+    }
+  });
+
   it('never offers a food a child could argue for as wrong', () => {
     const foods = Object.keys(FOODS) as FoodId[];
     for (const animal of ANIMALS.filter((a) => a.id !== 'bear')) {
@@ -241,8 +284,8 @@ describe('collection', () => {
     expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
     expect(gamesFor('id')).toHaveLength(7);
     expect(gamesFor('br')).toHaveLength(6);
-    expect(gamesFor('tiger')).toHaveLength(4);
-    expect(gamesFor('bear')).toHaveLength(3);
+    expect(gamesFor('tiger')).toHaveLength(5);
+    expect(gamesFor('bear')).toHaveLength(4);
   });
 
   it('turns gold on the marks the age can reach', () => {

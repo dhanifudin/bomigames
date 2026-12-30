@@ -3,7 +3,7 @@ import type { Text } from '../core/i18n';
 import type { Band } from '../core/session';
 import type { LevelSpec } from './levels';
 
-export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly';
+export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess';
 
 export interface Game {
   /** Unique across worlds; stars are saved under it. */

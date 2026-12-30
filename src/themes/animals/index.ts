@@ -1,5 +1,5 @@
 import { t, type Text } from '../../core/i18n';
-import type { Choice, Pair, Question } from '../../core/question';
+import type { Choice, Hint, Pair, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { art } from '../art';
 import type { LevelSpec } from '../levels';
@@ -46,6 +46,56 @@ const homeQuestions = (spec: LevelSpec): Question[] =>
     reveal: t(`Rumah ${a.name.id}: ${HOMES[a.home].name.id}`, `The ${a.name.en} lives in the ${HOMES[a.home].name.en}`),
   }));
 
+type Trait = 'home' | 'food';
+
+// Only two animals live on the ice, so their home would give them away. They start with the food.
+const firstTrait = (a: Animal): Trait => (a.home === 'ice' ? 'food' : 'home');
+
+/** Animals a child could also argue for after hearing where the answer lives. */
+function confusable(a: Animal, other: Animal): boolean {
+  if (a.home === 'sea') return other.home === 'ice';
+  if (a.home === 'ice') return other.id === 'seal';
+  return a.home === 'forest' && other.id === 'elephant';
+}
+
+/**
+ * A board of suspects. At least two others fit the first hint, and where one
+ * exists, another also fits the second, so the last clue has work to do.
+ */
+export function suspects(answer: Animal, spec: LevelSpec): Animal[] {
+  const others = ANIMALS.filter((o) => o !== answer && !confusable(answer, o));
+  const trait = firstTrait(answer);
+  const twins = others.filter((o) => o.home === answer.home && o.food === answer.food);
+  const alike = others.filter((o) => o[trait] === answer[trait] && !twins.includes(o));
+  const hard = spec.lookalikes === 'prefer';
+  const picked = sample(twins, hard ? twins.length : 1);
+  picked.push(...sample(alike, Math.max(hard ? 3 : 0, 2 - picked.length)));
+  // Where everything alike is a twin, a second twin makes up the three.
+  if (picked.length < 2) picked.push(...sample(twins.filter((o) => !picked.includes(o)), 2 - picked.length));
+  const rest = others.filter((o) => !picked.includes(o));
+  return [...picked, ...sample(rest, spec.choices - 1 - picked.length)].slice(0, spec.choices - 1);
+}
+
+// What a child would call the food in a sentence.
+const eats = (food: FoodId): Text => (food === 'plants' ? t('tumbuhan', 'plants') : t(FOODS[food].name.id.toLowerCase(), FOODS[food].name.en.toLowerCase()));
+
+function hints(a: Animal, spec: LevelSpec): Hint[] {
+  const home = HOMES[a.home];
+  const where: Hint = { text: t(`Aku tinggal ${home.where.id}`, `I live ${home.where.en}`), picture: home.picture };
+  const food: Hint = { text: t(`Makanan utamaku ${eats(a.food).id}`, `I mostly eat ${eats(a.food).en}`), picture: FOODS[a.food].picture };
+  const [first, second] = firstTrait(a) === 'home' ? [where, food] : [food, where];
+  const opening = { ...first, text: t(`${first.text.id}. Siapa aku?`, `${first.text.en}. Who am I?`) };
+  return [opening, second, { text: spec.tricky ? a.clues.tricky : a.clues.simple }];
+}
+
+const guessQuestions = (spec: LevelSpec): Question[] =>
+  sample(ANIMALS, spec.count).map((a) => ({
+    item: a.id, answer: a.id,
+    choices: shuffle([a, ...suspects(a, spec)]).map(animalChoice),
+    hints: hints(a, spec),
+    prompt: t('Siapa aku?', 'Who am I?'), praise: a.name, reveal: named(a),
+  }));
+
 const pairs = (spec: LevelSpec): Pair[] => sample(ANIMALS, spec.count).map((a) => ({ id: a.id, name: a.name, picture: a.picture }));
 
 const GAMES: Game[] = [
@@ -58,6 +108,11 @@ const GAMES: Game[] = [
     id: 'animal-memory', mechanic: 'memory', pairs, from: '4-5', color: '#8fd3f4',
     title: t('Kartu Hewan', 'Animal Memory'), blurb: t('Cari pasangannya', 'Find the pairs'),
     art: art('<rect x="14" y="18" width="46" height="60" rx="8" fill="#ffc93c" transform="rotate(-9 37 48)"/><rect x="60" y="14" width="46" height="60" rx="8" fill="#fff" transform="rotate(8 83 44)"/><circle cx="83" cy="44" r="12" fill="#a8dc8f"/>'),
+  },
+  {
+    id: 'animal-guess', mechanic: 'guess', questions: guessQuestions, from: '4-5', color: '#f7b7c3',
+    title: t('Siapa Aku?', 'Who Am I?'), blurb: t('Tebak dari petunjuk', 'Guess from the hints'),
+    art: art('<circle cx="60" cy="45" r="36" fill="#fff"/><path d="M48 34c0-18 28-16 25 1-2 10-13 9-13 20" fill="none"/><circle cx="60" cy="68" r="3" fill="#17324d"/>'),
   },
   {
     id: 'animal-catch', mechanic: 'catch', questions: foodQuestions, covers: hasMainFood, from: '4-5', color: '#ffd9a8',

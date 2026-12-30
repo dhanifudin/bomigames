@@ -205,6 +205,16 @@ export abstract class BoardScene extends Phaser.Scene {
     this.time.delayedCall(ms, () => { this.busy = false; done(); });
   }
 
+  /** The column count that makes cards of one shape (width over height) as big as possible. */
+  protected bestCols(count: number, width: number, height: number, ratio: number): number {
+    let best = { cols: 1, size: 0 };
+    for (let cols = 1; cols <= count; cols++) {
+      const size = Math.min(width / cols, (height / Math.ceil(count / cols)) * ratio);
+      if (size > best.size) best = { cols, size };
+    }
+    return best.cols;
+  }
+
   /** Splits an area into equal cells and returns their centres. */
   protected grid(count: number, cols: number, left: number, top: number, width: number, height: number) {
     const rows = Math.ceil(count / cols);

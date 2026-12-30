@@ -22,6 +22,8 @@ export interface LevelSpec {
   seconds: number;
   /** Seconds for a falling thing to cross the board. */
   speed: number;
+  /** A guessing game gives the harder last clue. */
+  tricky: boolean;
 }
 
 export const LEVEL_COUNT = 8;
@@ -57,6 +59,12 @@ const SPEED: Ladder = {
   '6-7': [6, 5.5, 5, 5, 4.5, 4.5, 4, 4],
   '8-10': [5, 4.5, 4, 4, 3.5, 3.5, 3, 3],
 };
+/** Animals on the board of a guessing game. */
+const SUSPECTS: Ladder = {
+  '4-5': [6, 6, 6, 6, 6, 8, 8, 9],
+  '6-7': [6, 6, 8, 8, 9, 9, 10, 10],
+  '8-10': [8, 8, 9, 9, 10, 10, 12, 12],
+};
 const DECOYS = [1, 1, 2, 2, 2, 3, 3, 3];
 const PEEK: Ladder = {
   '4-5': Array<number>(LEVEL_COUNT).fill(Infinity),
@@ -69,10 +77,17 @@ export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, 
   const spec: LevelSpec = {
     level, count: QUESTIONS[band][i], choices: FLAG_CHOICES[band][i],
     boss: level === LEVEL_COUNT, lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
-    names: false, highlight: false, world: false, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: SPEED[band][i],
+    names: false, highlight: false, world: false, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: SPEED[band][i], tricky: false,
   };
   if (game.mechanic === 'memory') return { ...spec, count: PAIRS[band][i], names: band === '8-10' && level >= 5, seconds: 0 };
   if (game.mechanic === 'painter') return { ...spec, count: PAINT_FLAGS[band][i], decoys: DECOYS[i], peek: PEEK[band][i], seconds: 0 };
+  // Hints take time to hear; a quick guess earns coins instead.
+  if (game.mechanic === 'guess') {
+    return {
+      ...spec, choices: SUSPECTS[band][i], count: Math.min(spec.count, 8),
+      tricky: band === '8-10' || (band === '6-7' && level >= 5), seconds: 0,
+    };
+  }
   // Falling things set their own pace; there is no answer timer on top.
   if (game.mechanic === 'catch') return { ...spec, seconds: 0 };
   // Four gates is as many as fit side by side on a phone.

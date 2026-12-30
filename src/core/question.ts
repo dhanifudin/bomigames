@@ -12,6 +12,8 @@ export interface Choice {
 }
 
 /** One question, understood by every game type. */
+export interface Hint { text: Text; picture?: Pic }
+
 export interface Question {
   /** Collection item this question is about; right answers mark it. */
   item: string;
@@ -20,6 +22,8 @@ export interface Question {
   picture?: Pic;
   answer: string;
   choices: Choice[];
+  /** Given one at a time in a guessing game. */
+  hints?: Hint[];
   /** Read aloud after a right answer. */
   praise: Text;
   /** Read aloud after a wrong one. */

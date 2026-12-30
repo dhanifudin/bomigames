@@ -30,10 +30,10 @@ export class Session {
   /** 3 for no heart lost, 2 for one, 1 for passing. 0 if not passed. */
   get stars(): number { return this.won ? Math.max(1, 3 - this.lost) : 0; }
 
-  right(): void {
+  right(bonus = 0): void {
     if (this.dead) return;
     this.combo++;
-    this.coins += this.multiplier;
+    this.coins += this.multiplier + bonus;
     this.solved++;
   }
 
