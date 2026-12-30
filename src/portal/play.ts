@@ -4,7 +4,7 @@ import { addMarks, finishLevel, load, track } from '../core/progress';
 import { isGold } from '../core/collection';
 import { heartsFor, Session, type Band } from '../core/session';
 import type { GameHost } from '../games/types';
-import { ITEMS } from '../themes';
+import { isAdventure, ITEMS, stepAfter, worldOfGame } from '../themes';
 import { LEVEL_COUNT, levelSpec, type LevelSpec } from '../themes/levels';
 import type { Game } from '../themes/types';
 import { button, el, icon } from './dom';
@@ -20,10 +20,13 @@ const SCENES = {
   fly: () => import('../games/fly/scene'),
   guess: () => import('../games/guess/scene'),
   arrange: () => import('../games/arrange/scene'),
+  drag: () => import('../games/drag/scene'),
 };
 
 export function play(game: Game, level: number, band: Band, lang: Lang, stage: number): { node: HTMLElement; dispose(): void } {
   const node = el('main', { class: 'play' });
+  // A step of an adventure leads back to the world's road, a game of its own to its level map.
+  const mapHref = isAdventure(game) ? `/world/${worldOfGame(game).id}` : `/game/${game.id}`;
   let cleanUp = () => {};
   let disposed = false;
   let moodTimer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +44,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
     const goldBefore = goldCodes();
     let over = false;
 
-    const back = el('a', { class: 'tool home-link', href: `/game/${game.id}`, 'aria-label': UI.map[lang] });
+    const back = el('a', { class: 'tool home-link', href: mapHref, 'aria-label': UI.map[lang] });
     back.append(icon(BACK));
     const hearts = el('div', { class: 'hearts', role: 'img' });
     const coins = el('span', { class: 'purse' });
@@ -169,9 +172,10 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
     mascot.dataset.mood = won ? 'happy' : 'sad';
     const stamps = ITEMS.filter((c) => earned.includes(c.id));
     const actions = el('div', { class: 'actions' });
-    if (won && level < LEVEL_COUNT) actions.append(el('a', { class: 'level next', href: `/play/${game.id}/${level + 1}` }, UI.next[lang]));
+    const onward = isAdventure(game) ? stepAfter(game, level) : level < LEVEL_COUNT ? { game, level: level + 1 } : undefined;
+    if (won && onward) actions.append(el('a', { class: 'level next', href: `/play/${onward.game.id}/${onward.level}` }, UI.next[lang]));
     const again = button('level retry', won ? UI.again[lang] : UI.tryAgain[lang], () => void start());
-    actions.append(again, el('a', { class: 'level', href: `/game/${game.id}` }, UI.map[lang]));
+    actions.append(again, el('a', { class: 'level', href: mapHref }, UI.map[lang]));
 
     const result = el('div', { class: `result ${won ? 'won' : 'lost'}` }, mascot, el('h1', {}, title));
     if (won) {
@@ -198,7 +202,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
     const { twist } = levelSpec(game, level, band, stage);
     if (!twist) return void start();
     const { icon: sign, text } = TWISTS[twist];
-    const back = el('a', { class: 'tool up', href: `/game/${game.id}`, 'aria-label': UI.map[lang] });
+    const back = el('a', { class: 'tool up', href: mapHref, 'aria-label': UI.map[lang] });
     back.append(icon(BACK));
     node.replaceChildren(el('div', { class: 'intro' },
       el('span', { class: 'sign', 'aria-hidden': 'true' }, sign),

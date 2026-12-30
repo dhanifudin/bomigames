@@ -1,4 +1,5 @@
 import { t, type Text } from '../../core/i18n';
+import type { Bin, Mission } from '../../core/mission';
 import type { Choice, Hint, Pair, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
@@ -110,7 +111,57 @@ const pairs = (spec: LevelSpec): Pair[] =>
   drawPairs(coded.filter((c) => c.tier <= spec.tier), spec.count, spec.lookalikes === 'prefer')
     .map(({ animal: a }) => ({ id: a.id, name: a.name, picture: a.picture }));
 
+/**
+ * Animals to drag to where they belong. An animal is only used when no other
+ * bin on the board could fairly be argued for.
+ */
+function sorted<K extends string>(
+  spec: LevelSpec, keys: K[], own: (a: Animal) => K, wrong: (a: Animal, all: K[]) => K[],
+  bin: (key: K) => Bin, prompt: Text, from: Animal[] = ANIMALS,
+): Mission[] {
+  return Array.from({ length: spec.count }, (): Mission => {
+    for (let tries = 0; ; tries++) {
+      const chosen = sample(keys, spec.bins);
+      // After many tries the less familiar animals may join in.
+      const fair = from.filter((a) => (tries > 30 || a.tier <= spec.tier) && chosen.includes(own(a))
+        && chosen.every((k) => k === own(a) || wrong(a, chosen).includes(k)));
+      if (!chosen.every((k) => fair.some((a) => own(a) === k))) continue;
+      const first = chosen.map((k) => sample(fair.filter((a) => own(a) === k), 1)[0]);
+      const rest = sample(fair.filter((a) => !first.includes(a)), Math.max(0, spec.choices - first.length));
+      const animals = shuffle([...first, ...rest]);
+      return {
+        item: animals[0].id, prompt, bins: chosen.map(bin),
+        pieces: animals.map((a) => ({ id: a.id, picture: a.picture, home: own(a) })),
+        praise: t('Semua sudah di tempatnya!', 'Everyone is where they belong!'), reveal: t('Coba lagi ya', 'Have another go'),
+      };
+    }
+  });
+}
+
+const homeMissions = (spec: LevelSpec): Mission[] => sorted(
+  spec, Object.keys(HOMES) as HomeId[], (a) => a.home, wrongHomes,
+  (home) => ({ id: home, label: HOMES[home].name, picture: HOMES[home].picture }),
+  t('Hewan-hewan tersesat! Seret mereka pulang.', 'The animals are lost! Drag each one home.'),
+);
+
+const feedMissions = (spec: LevelSpec): Mission[] => sorted(
+  spec, Object.keys(FOODS) as FoodId[], (a) => a.food, wrongFoods,
+  (food) => ({ id: food, label: FOODS[food].name, picture: FOODS[food].picture }),
+  t('Waktunya makan! Seret hewan ke makanannya.', 'Dinner time! Drag each animal to its food.'),
+  ANIMALS.filter((a) => hasMainFood(a.id)),
+);
+
 const GAMES: Game[] = [
+  {
+    id: 'animal-home', mechanic: 'drag', missions: homeMissions, from: '4-5', color: '#a8dc8f',
+    title: t('Antar Pulang', 'Take Them Home'), blurb: t('Seret ke rumahnya', 'Drag each one home'),
+    art: art('<path fill="#fff" d="M24 46 60 16l36 30v36H24z"/><path fill="#ffc93c" d="M50 56h20v26H50z"/><path d="M14 50 60 12l46 38" fill="none"/>'),
+  },
+  {
+    id: 'animal-feed', mechanic: 'drag', missions: feedMissions, covers: hasMainFood, from: '4-5', color: '#ffd9a8',
+    title: t('Waktunya Makan', 'Dinner Time'), blurb: t('Seret ke makanannya', 'Drag each to its food'),
+    art: art('<ellipse cx="60" cy="62" rx="44" ry="18" fill="#fff"/><path fill="#f4811f" d="M40 58 76 40l8 10-36 18z"/><path fill="#22a05b" d="M76 40q10-16 22-10-6 14-14 20z"/>'),
+  },
   {
     id: 'animal-match', mechanic: 'quiz', questions: whichQuestions, from: '4-5', color: '#ffc93c',
     title: t('Tebak Hewan', 'Animal Match'), blurb: t('Ketuk hewan yang benar', 'Tap the right animal'),

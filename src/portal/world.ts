@@ -2,7 +2,7 @@ import { speak, voiceProblem } from '../core/audio';
 import { TWISTS, UI, type Lang } from '../core/i18n';
 import { load, save, track, unlocked, type Save } from '../core/progress';
 import { BANDS, type Band } from '../core/session';
-import { canPlay, worldOfGame } from '../themes';
+import { canPlay, isAdventure, pathOf, worldOfGame } from '../themes';
 import { LEVEL_COUNT, levelSpec } from '../themes/levels';
 import type { Game, World } from '../themes/types';
 import { button, el, icon } from './dom';
@@ -61,9 +61,38 @@ function frame(world: World, lang: Lang, redraw: () => void, title: string, body
   );
 }
 
+/** The road through a world: one hands-on mission after another, each opened by the one before. */
+function adventure(world: World, data: Save, band: Band, lang: Lang): HTMLElement[] {
+  const path = pathOf(world);
+  if (!path.length) return [];
+  const starsAt = ({ game, level }: { game: Game; level: number }) => data.stars[`${track(game, data.stage)}:${level}`] ?? 0;
+  const nodes = path.map((step, i) => {
+    const { game, level } = step;
+    const boss = level === LEVEL_COUNT;
+    const open = i === 0 || starsAt(path[i - 1]) > 0;
+    const stars = starsAt(step);
+    const name = `${game.title[lang]}, ${boss ? UI.boss[lang] : `${UI.level[lang]} ${level}`}`;
+    const node = el(open ? 'a' : 'span', {
+      class: `node step${boss ? ' boss' : ''}${open ? '' : ' closed'}`, style: `--tint:${game.color}`,
+      'aria-label': open ? `${name}, ${stars} ${UI.stars[lang]}` : `${name}, ${UI.locked_level[lang]}`,
+    });
+    node.dataset.game = game.id;
+    node.dataset.level = String(level);
+    if (open) node.setAttribute('href', `/play/${game.id}/${level}`);
+    node.append(open ? icon(game.art, 'art') : icon(LOCK),
+      el('span', { class: 'stars' }, ...[1, 2, 3].map((n) => icon(n <= stars ? STAR : STAR_EMPTY))));
+    const { twist } = levelSpec(game, level, band, data.stage ?? undefined);
+    if (open && boss) node.append(el('span', { class: 'sign', 'aria-hidden': 'true' }, '👑'));
+    else if (open && twist) node.append(el('span', { class: 'sign', title: TWISTS[twist].text[lang], 'aria-hidden': 'true' }, TWISTS[twist].icon));
+    return el('li', {}, node);
+  });
+  return [el('h2', {}, UI.adventure[lang]), el('ol', { class: 'path adventure' }, ...nodes), el('h2', {}, UI.arcade[lang])];
+}
+
 export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElement {
   return frame(world, lang, redraw, world.title[lang], (data, band) => [
-    el('div', { class: 'shelf' }, ...world.games.filter((g) => !g.stages || g.stages.includes(data.stage!)).map((game) => {
+    ...adventure(world, data, band, lang),
+    el('div', { class: 'shelf' }, ...world.games.filter((g) => !isAdventure(g) && (!g.stages || g.stages.includes(data.stage!))).map((game) => {
       const open = !!game.stages || canPlay(game, band);
       const card = el(open ? 'a' : 'div', { class: `sticker${open ? '' : ' soon'}`, style: `--tint:${game.color}` },
         icon(game.art, 'art'),

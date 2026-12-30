@@ -166,3 +166,10 @@ h3 { margin: 0 0 .5rem; }
 .glyph { font-family: "Scheherazade New", serif; font-size: 2.6rem; line-height: 1.3; }
 .stage-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; height: auto; padding: .5rem; width: 16rem; }
 .stage-pick span { font-size: 1rem; }
+
+/* An adventure's steps carry the picture of their game. */
+.world h2 { text-align: center; margin: 1.5rem 0 1rem; }
+.node.step { background: var(--tint, var(--sun)); position: relative; }
+.node.step.closed { background: #e6edf3; }
+.node.step .art { width: 3.6rem; height: 2.7rem; }
+.node.step .sign { position: absolute; top: -.6rem; right: -.6rem; font-size: 1.4rem; }

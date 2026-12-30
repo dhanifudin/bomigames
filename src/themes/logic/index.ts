@@ -14,6 +14,7 @@ import {
   blocks, clueCard, cluster, COLORS, figure, flag, numberPic, row, scales, SHAPES,
   type Cell, type Clue, type Color, type Figure, type Scale,
 } from './draw';
+import { sorting } from './hands';
 import { figures, key, lineClues, lopsided, numberPattern, oddOne, shapeKey, shapePattern, turned, type Tier } from './rules';
 
 const each = <T>(count: number, make: (i: number) => T): T[] => Array.from({ length: count }, (_, i) => make(i));
@@ -24,7 +25,7 @@ const number = (n: number): Choice => ({ id: String(n), name: t(String(n), Strin
 const RIGHT = t('Hebat, misi berhasil!', 'Great, mission done!');
 const said = (prompt: Text, reveal: Text = t('Lihat jawabannya', 'Look at the answer')) => ({ prompt, praise: RIGHT, reveal });
 
-type Skill = 'next' | 'odd' | 'balance' | 'mirror' | 'line';
+type Skill = 'next' | 'odd' | 'balance' | 'mirror' | 'line' | 'sort';
 const badge = (skill: Skill, spec: LevelSpec) => `lg-${skill}-${spec.tier}`;
 
 /** A bridge of stones with one missing: which comes next? */
@@ -213,6 +214,12 @@ function line(spec: LevelSpec): Question[] {
 
 const GAMES: Game[] = [
   {
+    id: 'logic-sort', mechanic: 'drag', missions: sorting, from: '4-5', color: '#c5b6f5',
+    covers: (item) => item.startsWith('lg-sort-'),
+    title: t('Rapikan Mainan', 'Tidy the Toys'), blurb: t('Seret sesuai aturannya', 'Drag by the rule'),
+    art: art('<g fill="#fff"><rect x="8" y="46" width="48" height="36" rx="8"/><rect x="64" y="46" width="48" height="36" rx="8"/></g><circle cx="32" cy="64" r="10" fill="#e4475b"/><path fill="#1667b7" d="m88 54 11 20H77z"/><circle cx="50" cy="22" r="10" fill="#e4475b"/><path d="M50 34q-6 6-14 10" fill="none"/>'),
+  },
+  {
     id: 'logic-next', mechanic: 'quiz', questions: next, from: '4-5', color: '#ffc93c',
     covers: (item) => item.startsWith('lg-next-'),
     title: t('Jembatan Batu', 'Stepping Stones'), blurb: t('Apa berikutnya?', 'What comes next?'),
@@ -250,6 +257,7 @@ const SKILLS: [Skill, string, string, Figure][] = [
   ['balance', 'Timbangan', 'Balancing', { shape: 'square', color: 'green' }],
   ['mirror', 'Bentuk', 'Shapes', { shape: 'diamond', color: 'blue' }],
   ['line', 'Urutan', 'Order', { shape: 'star', color: 'purple' }],
+  ['sort', 'Memilah', 'Sorting', { shape: 'square', color: 'red' }],
 ];
 const RANKS: [Tier, string, string, number][] = [[1, 'Pemula', 'Starter', 0.6], [2, 'Jagoan', 'Champion', 0.85], [3, 'Juara', 'Winner', 1.1]];
 

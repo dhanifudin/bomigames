@@ -1,3 +1,6 @@
+import { complete, solve } from '../../src/core/mission';
+import { rupiah } from '../../src/themes/math/draw';
+import { around, storyTask } from '../../src/themes/math/tasks';
 import { shuffle } from '../../src/core/random';
 import { digits, holds, lineClues, lopsided, numberPattern, oddOne, orders, shapeKey, turned } from '../../src/themes/logic/rules';
 import { PLANETS } from '../../src/themes/space/data';
@@ -375,8 +378,8 @@ describe('collection', () => {
     expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
     expect(gamesFor('id')).toHaveLength(7);
     expect(gamesFor('br')).toHaveLength(6);
-    expect(gamesFor('tiger')).toHaveLength(5);
-    expect(gamesFor('bear')).toHaveLength(4);
+    expect(gamesFor('tiger')).toHaveLength(7);
+    expect(gamesFor('bear')).toHaveLength(5);
   });
 
   it('turns gold on the marks the age can reach', () => {
@@ -553,6 +556,114 @@ describe('puzzles', () => {
       const cells = lopsided(4 + (i % 3));
       const views = [0, 1, 2, 3].flatMap((q) => [shapeKey(turned(cells, q)), shapeKey(turned(cells, q, true))]);
       expect(new Set(views).size).toBe(8);
+    }
+  });
+});
+
+describe('maths missions', () => {
+  it('offers the right answer once among different ones', () => {
+    for (const game of GAMES.filter((g) => g.kind === 'think')) {
+      for (const band of BANDS) {
+        for (let round = 0; round < 40; round++) {
+          for (let level = 1; level <= LEVEL_COUNT; level++) {
+            for (const q of game.questions!(levelSpec(game, level, band))) {
+              const where = `${game.id} ${band} ${level} ${q.prompt.id} ${q.answer}`;
+              const ids = q.choices.map((c) => c.id);
+              expect(ids.filter((id) => id === q.answer), where).toHaveLength(1);
+              expect(new Set(ids).size, where).toBe(ids.length);
+              expect(ids.length, where).toBeGreaterThanOrEqual(2);
+              expect(q.answer, where).not.toMatch(/NaN|undefined|^-|Rp-/);
+            }
+          }
+        }
+      }
+    }
+  }, 60_000);
+
+  it('works out every story correctly', () => {
+    const picture = { src: '', w: 1, h: 1 };
+    for (const band of BANDS) {
+      for (let level = 1; level <= LEVEL_COUNT; level++) {
+        for (let i = 0; i < 300; i++) {
+          const task = storyTask(levelSpec({ mechanic: 'quiz', kind: 'think' }, level, band), picture);
+          const value = Number(new Function(`return ${task.check}`)());
+          expect(Number.isInteger(value) && value >= 0, `${task.prompt.id} ${task.check}`).toBe(true);
+          if (task.answer.startsWith('Rp')) expect(task.answer).toBe(rupiah(value));
+          else if (task.prompt.id.includes('pukul')) expect(task.answer).toBe(`${Math.floor(value / 60)}.${String(value % 60).padStart(2, '0')}`);
+          else expect(task.answer, task.prompt.id).toBe(String(value));
+        }
+      }
+    }
+  });
+
+  it('walks round a floor of tiles', () => {
+    expect(around([[0, 0]])).toBe(4);
+    expect(around([[0, 0], [1, 0], [0, 1], [1, 1]])).toBe(8);
+    expect(around([[0, 0], [1, 0], [2, 0], [0, 1]])).toBe(10);
+  });
+});
+
+describe('missions to do by hand', () => {
+  it('can always be finished, and every piece and bin is in order', () => {
+    const games = GAMES.filter((g) => g.missions);
+    expect(games.length).toBeGreaterThan(0);
+    for (const game of games) {
+      const items = new Set(worldOfGame(game).items.map((i) => i.id));
+      for (const band of BANDS) {
+        for (let round = 0; round < 15; round++) {
+          for (let level = 1; level <= LEVEL_COUNT; level++) {
+            const spec = levelSpec(game, level, band);
+            const missions = game.missions!(spec);
+            const where = `${game.id} ${band} ${level}`;
+            expect(missions, where).toHaveLength(spec.count);
+            for (const m of missions) {
+              expect(items.has(m.item), `${where} ${m.item}`).toBe(true);
+              const bins = new Set(m.bins.map((b) => b.id));
+              expect(bins.size, where).toBe(m.bins.length);
+              expect(new Set(m.pieces.map((p) => p.id)).size, where).toBe(m.pieces.length);
+              for (const p of m.pieces) {
+                if (p.home) expect(bins.has(p.home), where).toBe(true);
+                expect(!!(p.picture || p.text || p.arabic), where).toBe(true);
+              }
+              // Sorting bins are never left empty.
+              for (const b of m.bins) if (b.target === undefined) expect(m.pieces.some((p) => p.home === b.id), `${where} ${b.id}`).toBe(true);
+              const plan = solve(m);
+              expect(plan, `${where} ${JSON.stringify(m.bins)} ${m.pieces.map((p) => p.value)}`).not.toBeNull();
+              expect(complete(m, plan!), where).toBe(true);
+              expect(complete(m, new Map()), where).toBe(false);
+            }
+          }
+        }
+      }
+    }
+  }, 60_000);
+
+  it('sorts each piece of maths into the bin it is worth', () => {
+    const game = GAMES.find((g) => g.id === 'math-sort')!;
+    const worth = (text: string) => Number(new Function(`return ${text.replace('×', '*').replace('÷', '/').replace('−', '-')}`)());
+    for (const band of ['6-7', '8-10'] as const) {
+      for (let round = 0; round < 30; round++) {
+        for (let level = 1; level <= LEVEL_COUNT; level++) {
+          for (const m of game.missions!(levelSpec(game, level, band))) {
+            for (const p of m.pieces) {
+              const v = worth(p.text!);
+              const fits = (id: string): boolean => {
+                if (id === 'even') return v % 2 === 0;
+                if (id === 'odd') return v % 2 === 1;
+                if (id === 'less') return v < 0.5;
+                if (id === 'half') return v === 0.5;
+                if (id === 'more') return v > 0.5 && v < 1;
+                if (id === 'whole') return v === 1;
+                const label = m.bins.find((b) => b.id === id)!.label!.en;
+                if (label.startsWith('Multiples')) return v % Number(id) === 0;
+                if (label.includes('–')) return v >= Number(id) && v <= Number(id) + 9;
+                return v === Number(id);
+              };
+              expect(m.bins.filter((b) => fits(b.id)).map((b) => b.id), `${band} ${level} ${p.text}`).toEqual([p.home]);
+            }
+          }
+        }
+      }
     }
   });
 });

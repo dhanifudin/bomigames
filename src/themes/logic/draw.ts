@@ -13,7 +13,7 @@ export type Shape = (typeof SHAPES)[number];
 export interface Figure { shape: Shape; color: Color; /** 1 fills its place. */ size?: number }
 
 /** The loader reads data addresses only in base64, which takes plain ASCII. */
-function pic(width: number, height: number, body: string): Pic {
+export function pic(width: number, height: number, body: string): Pic {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${body}</svg>`;
   const ascii = svg.replace(/[^\x20-\x7e]/g, (c) => `&#${c.codePointAt(0)};`);
   return { src: `data:image/svg+xml;base64,${btoa(ascii)}`, w: width * 3, h: height * 3 };
@@ -36,7 +36,7 @@ function shape({ shape: kind, color, size = 1 }: Figure, x: number, y: number): 
   }));
 }
 
-const words = (x: number, y: number, size: number, text: string | number) =>
+export const words = (x: number, y: number, size: number, text: string | number) =>
   `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-weight="700" font-size="${size}" fill="${INK}" text-anchor="middle" dominant-baseline="central">${text}</text>`;
 
 const box = (x: number, y: number, w: number, h: number, fill = '#fff') =>

@@ -1,15 +1,16 @@
+import type { Mission } from '../core/mission';
 import type { Pair, Pic, Question } from '../core/question';
 import type { Text } from '../core/i18n';
 import type { Band } from '../core/session';
 import type { LevelSpec } from './levels';
 
-export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange';
+export type Mechanic = 'quiz' | 'memory' | 'painter' | 'catch' | 'fly' | 'guess' | 'arrange' | 'drag';
 
 export interface Game {
   /** Unique across worlds; stars are saved under it. */
   id: string;
   mechanic: Mechanic;
-  kind?: 'capital' | 'map' | 'order' | 'odd' | 'line';
+  kind?: 'capital' | 'map' | 'order' | 'odd' | 'line' | 'think';
   title: Text;
   blurb: Text;
   /** Set for games chosen by stage of study rather than by age. */
@@ -20,6 +21,8 @@ export interface Game {
   art: string;
   questions?: (spec: LevelSpec) => Question[];
   pairs?: (spec: LevelSpec) => Pair[];
+  /** Things to do by hand, for the games that are not questions. */
+  missions?: (spec: LevelSpec) => Mission[];
   /** Limits which collection items this game can mark. */
   covers?: (item: string) => boolean;
 }

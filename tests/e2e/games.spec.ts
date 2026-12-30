@@ -51,9 +51,23 @@ const rightMove = (): Point | null => {
 
 async function play(page: Page, move: () => Point | null = rightMove) {
   const result = page.locator('.result');
-  const end = Date.now() + 200_000;
+  const end = Date.now() + 250_000;
   while (Date.now() < end) {
     if (await result.isVisible()) return;
+    // Games played by dragging say which piece goes where.
+    const drag = await page.evaluate(() => {
+      const s = (window as any).__bomi;
+      return s?.dragStep && s.scene?.isActive() && !s.busy ? s.dragStep() : null;
+    }).catch(() => null);
+    const box = drag && await page.locator('.board canvas').boundingBox({ timeout: 3000 }).catch(() => null);
+    if (drag && box) {
+      await page.mouse.move(box.x + drag.from.x, box.y + drag.from.y);
+      await page.mouse.down();
+      // Each mouse event waits for a frame, and frames are slow here: one move is enough.
+      await page.mouse.move(box.x + drag.to.x, box.y + drag.to.y);
+      await page.mouse.up();
+      continue;
+    }
     const point = await page.evaluate(move).catch(() => null);
     if (point) await tapBoard(page, point, 3000).catch(() => {});
     await page.waitForTimeout(150);
@@ -78,6 +92,9 @@ for (const [game, band] of [
   ['flag-catch', '4-5'], ['capital-rocket', '6-7'],
   ['math-count', '4-5'], ['math-sum', '4-5'], ['math-memory', '6-7'], ['math-catch', '4-5'], ['math-fly', '6-7'],
   ['space-match', '4-5'], ['space-memory', '6-7'], ['space-guess', '4-5'], ['space-order', '6-7'], ['space-fly', '4-5'],
+  ['math-count', '6-7'], ['math-count', '8-10'], ['math-sum', '6-7'], ['math-sum', '8-10'], ['math-memory', '8-10'], ['math-fly', '8-10'],
+  ['math-build', '4-5'], ['math-build', '6-7'], ['math-build', '8-10'], ['math-sort', '8-10'], ['logic-sort', '4-5'], ['logic-sort', '8-10'],
+  ['animal-home', '4-5'], ['animal-feed', '6-7'],
   ['logic-next', '4-5'], ['logic-next', '8-10'], ['logic-odd', '6-7'], ['logic-balance', '8-10'], ['logic-mirror', '4-5'], ['logic-line', '8-10'],
   ['animal-match', '4-5'], ['animal-memory', '4-5'], ['animal-catch', '4-5'], ['animal-fly', '4-5'], ['animal-guess', '4-5'],
 ] as const) {
@@ -481,4 +498,38 @@ test('a dodged cloud falls on and leaves the screen', async ({ page }) => {
   const first = await cloud();
   expect(first.hit).toBe(false);
   await expect.poll(async () => { const now = await cloud(); return now.y === null || now.y > first.y!; }, { timeout: 60_000 }).toBe(true);
+});
+
+test('an adventure opens one step at a time and leads on to the next', async ({ page }) => {
+  await open(page, '/world/math', { band: '6-7' });
+  const steps = page.locator('.adventure .node');
+  await expect(steps.first()).toHaveAttribute('href', '/play/math-build/1');
+  await expect(steps.nth(1)).toHaveClass(/closed/);
+  await steps.first().click();
+  await start(page);
+  await play(page);
+  await expect(page.locator('.result.won')).toBeVisible();
+  await expect(page.locator('.result .next')).toHaveAttribute('href', '/play/math-sort/1');
+  await page.locator('.result a.level:not(.next)').click();
+  await expect(page.locator('.adventure .node').nth(1)).toHaveAttribute('href', '/play/math-sort/1');
+});
+
+test('a wrong drop costs a heart and the piece goes back', async ({ page }) => {
+  await open(page, '/play/animal-home/1', { band: '6-7' });
+  await page.waitForFunction(() => (window as any).__bomi?.dragStep?.());
+  const box = (await page.locator('.board canvas').boundingBox())!;
+  const wrong = await page.evaluate(() => {
+    const s = (window as any).__bomi;
+    const step = s.dragStep();
+    const u = s.u;
+    // Any bin but the right one.
+    const other = [...s.boxes.values()].find((b: any) => Math.abs(b.x / u - step.to.x) > 1 || Math.abs(b.y / u - step.to.y) > 1) as any;
+    return { from: step.from, to: { x: other.x / u, y: other.y / u } };
+  });
+  await page.mouse.move(box.x + wrong.from.x, box.y + wrong.from.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + wrong.to.x, box.y + wrong.to.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', /^4 /);
+  expect(await page.evaluate(() => (window as any).__bomi.placed.size)).toBe(0);
 });

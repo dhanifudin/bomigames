@@ -7,7 +7,7 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards' | 'threeLetters' | 'spare' | 'fourLetters' | 'peekWord'
-  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'orderBack'
+  | 'orderMore' | 'orderNoNames' | 'lineMore' | 'lineBack' | 'twoStep' | 'bins' | 'blind' | 'orderBack'
   | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
   | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
@@ -23,6 +23,8 @@ export interface LevelSpec {
   count: number;
   choices: number;
   boss: boolean;
+  /** The last levels need two steps of thinking. */
+  deep: boolean;
   /** Newest group of countries or animals in play: 1 familiar, 3 all. */
   tier: 1 | 2 | 3;
   /** Which distractors to favour among things that look alike. */
@@ -55,6 +57,8 @@ export interface LevelSpec {
   small: boolean;
   /** Map shows the whole world instead of one continent. */
   world: boolean;
+  /** Bins to drag into. */
+  bins: number;
   /** Wrong paints offered next to the right ones. */
   decoys: number;
   /** Seconds the model flag stays visible: 0 never, Infinity always. */
@@ -190,6 +194,22 @@ const ORDER_COUNT = [3, 3, 3, 4, 4, 4, 5, 5];
 const LINE = [2, 3, 3, 4, 4, 5, 5, 5];
 const LINE_TWIST: (Twist | undefined)[] = [undefined, 'lineMore', 'new', 'lineMore', 'lineBack', 'lineMore', 'lineBack', 'boss'];
 
+/** Dragging: pieces on the tray, bins to fill and missions in a level. */
+const DRAG = {
+  pieces: [4, 5, 6, 6, 7, 8, 8, 9],
+  bins: [2, 2, 2, 3, 3, 3, 3, 4],
+  count: [2, 2, 3, 3, 3, 4, 4, 4],
+  twist: [undefined, 'more', 'new', 'bins', 'more', 'new', 'blind', 'boss'] as (Twist | undefined)[],
+};
+
+/** Missions to think about: more answers, newer kinds, then two steps. */
+const THINK: Record<Band, number[]> = {
+  '4-5': [2, 3, 3, 3, 4, 4, 4, 5],
+  '6-7': [2, 3, 3, 3, 4, 4, 4, 5],
+  '8-10': [3, 4, 4, 4, 5, 5, 5, 6],
+};
+const THINK_TWIST: (Twist | undefined)[] = [undefined, 'more', 'new', 'alike', 'more', 'new', 'twoStep', 'boss'];
+
 export function levelSpec(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, age: Band, stage = game.stages?.[0] ?? 0): LevelSpec {
   // Study stages are not split by age: everyone gets the same middle numbers and no timer.
   if (game.stages) return { ...aged({ ...game, stages: undefined }, level, '6-7'), stage, seconds: 0, tricky: false };
@@ -201,12 +221,12 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
   const look = LOOK[band];
   const boss = level === LEVEL_COUNT;
   const spec: LevelSpec = {
-    level, stage: 0, band, boss, count: QUESTIONS[band][i], choices: CARDS[band][i],
+    level, stage: 0, band, boss, deep: level >= 7, count: QUESTIONS[band][i], choices: CARDS[band][i],
     tier: level <= 2 ? 1 : level <= 5 ? 2 : 3,
     lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
     names: false, hideAfter: 0, shuffles: 0, drift: false, reverse: false, preview: 0, missSwap: false, tries: 0,
     voiceOnly: false, backwards: false, places: 0, noFlag: false, small: false, world: false,
-    decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
+    bins: 0, decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
     gap: 0, stones: 0, wind: false, need: 1, basket: 1, clouds: 0, gateHide: false, threeParts: false,
     twist: boss ? 'boss' : undefined,
   };
@@ -229,6 +249,9 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       names: band !== '4-5' && level <= 3,
       choices: ORDER[band][i], count: ORDER_COUNT[i], seconds: 0,
     };
+  }
+  if (game.mechanic === 'drag') {
+    return { ...spec, twist: DRAG.twist[i], choices: DRAG.pieces[i], bins: DRAG.bins[i], count: DRAG.count[i], lookalikes: similar, seconds: 0 };
   }
   if (game.kind === 'line') {
     return { ...spec, twist: LINE_TWIST[i], choices: LINE[i], count: ORDER_COUNT[i], reverse: level === 5 || level === 7, seconds: 0 };
@@ -278,6 +301,10 @@ function aged(game: Pick<Game, 'mechanic' | 'kind' | 'stages'>, level: number, b
       // Finding a place takes longer than picking a card.
       seconds: spec.seconds && spec.seconds + 5,
     };
+  }
+  // Working something out takes as long as it takes: no timer and no hiding.
+  if (game.kind === 'think') {
+    return { ...spec, twist: THINK_TWIST[i], choices: THINK[band][i], lookalikes: similar, seconds: 0 };
   }
   // Finding the odd one needs at least two that agree, and time to think.
   if (game.kind === 'odd') {

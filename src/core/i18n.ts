@@ -9,6 +9,8 @@ export const UI = {
   home: t('Beranda', 'Home'),
   soon: t('Segera hadir', 'Coming soon'),
   age: t('tahun', 'years'),
+  adventure: t('Petualangan', 'Adventure'),
+  arcade: t('Permainan lain', 'More games'),
   /** The school year each age choice stands for. */
   grade4: t('TK', 'Kindergarten'),
   grade6: t('SD kelas 1', 'Grade 1'),
@@ -75,6 +77,9 @@ export const TWISTS: Record<string, { icon: string; text: Text }> = {
   fourLetters: { icon: '4️⃣', text: t('Sekarang empat huruf!', 'Now four letters!') },
   peekWord: { icon: '⏳', text: t('Katanya disembunyikan. Dengarkan baik-baik!', 'The word is hidden now. Listen well!') },
   orderMore: { icon: '➕', text: t('Lebih banyak planet!', 'More planets to line up!') },
+  bins: { icon: '🧺', text: t('Sekarang ada lebih banyak tempat!', 'Now there are more places to fill!') },
+  blind: { icon: '🙈', text: t('Jumlahnya tidak ditampilkan. Hitung sendiri!', 'The total is hidden. Count it yourself!') },
+  twoStep: { icon: '🧠', text: t('Sekarang pikirkan dua langkah!', 'Now think in two steps!') },
   lineMore: { icon: '➕', text: t('Antreannya lebih panjang!', 'A longer line!') },
   lineBack: { icon: '🔄', text: t('Terbalik! Mulai dari ujung satunya.', 'Backwards! Start from the other end.') },
   orderNoNames: { icon: '🙈', text: t('Sekarang tanpa nama planet!', 'No planet names now!') },

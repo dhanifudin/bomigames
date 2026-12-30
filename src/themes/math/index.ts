@@ -4,7 +4,10 @@ import { sample, shuffle } from '../../core/random';
 import { art } from '../art';
 import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
-import { answerOf, COUNT_TO, makeNumbers, makeSums, written, wrongNumbers, type Sum } from './sums';
+import { cluster } from '../logic/draw';
+import { answerOf, COUNT_TO, makeNumbers, makeSums, wrongNumbers, type Sum } from './sums';
+import { building, sorting } from './hands';
+import { lookTask, storyTask, type Task } from './tasks';
 
 const files = import.meta.glob(
   '/node_modules/openmoji/color/svg/{1F34E,1F34C,1F353,2B50,1F388,1F41F,1F697,1F33C,1F36A,26BD}.svg',
@@ -35,60 +38,81 @@ const asked = (n: number, spec: LevelSpec, max: number) => ({
   answer: String(n), choices: choices(n, spec, max), praise: said(n), reveal: t(`Jawabannya ${n}`, `The answer is ${n}`),
 });
 
-/** Count the pictures and tap the number. */
-function counting(spec: LevelSpec): Question[] {
-  const max = COUNT_TO[spec.band][spec.tier - 1];
-  return makeNumbers(max, spec.count).map((n) => {
-    const thing = sample(THINGS, 1)[0];
-    return {
-      ...asked(n, spec, max), item: itemFor(n), board: { groups: [n], picture: thing.picture },
-      prompt: t(`Ada berapa ${thing.name.id}?`, `How many ${thing.name.en}?`),
-    };
-  });
-}
-
 /** The sum as a child would hear it. */
 const spoken = ({ a, b, op }: Sum): Text => {
   const word = { '+': t('tambah', 'plus'), '−': t('kurang', 'minus'), '×': t('kali', 'times') }[op];
   return t(`${a} ${word.id} ${b}`, `${a} ${word.en} ${b}`);
 };
 
-/** What is drawn above the answers: pictures while they can be counted, and the sum. */
-function boardFor(sum: Sum): Question['board'] {
-  const { a, b, op } = sum;
-  const picture = sample(THINGS, 1)[0].picture;
-  if (op === '+' && a + b <= DRAWN) return { groups: [a, b], picture, text: written(sum) };
-  if (op === '−' && a <= DRAWN) return { groups: [a], crossed: b, picture, text: written(sum) };
-  return { text: written(sum) };
+const question = ({ prompt, about, answer, choices, board }: Task): Question => ({
+  item: itemFor(about), answer, choices, board, prompt,
+  praise: t('Benar, misi selesai!', 'Right, mission complete!'), reveal: t(`Jawabannya ${answer}`, `The answer is ${answer}`),
+});
+
+/** Look and work it out: counting and comparing first, later clocks, floors and cakes. */
+function looking(spec: LevelSpec): Question[] {
+  const max = COUNT_TO[spec.band][spec.tier - 1];
+  return Array.from({ length: spec.count }, () => {
+    const thing = sample(THINGS, 1)[0];
+    const counting = (): Task => {
+      const n = 1 + Math.floor(Math.random() * max);
+      return {
+        prompt: t(`Ada berapa ${thing.name.id}?`, `How many ${thing.name.en}?`), about: n, check: String(n),
+        answer: String(n), choices: choices(n, spec, max), board: { groups: [n], picture: thing.picture },
+      };
+    };
+    return question(lookTask(spec, (n) => cluster({ shape: 'circle', color: 'red' }, n), counting));
+  });
 }
 
-const sumQuestions = (spec: LevelSpec): Question[] =>
-  makeSums(spec.band, spec.tier, spec.count).map((sum) => ({
-    ...asked(answerOf(sum), spec, 20), item: itemFor(Math.min(sum.a, sum.b)), board: boardFor(sum),
-    prompt: t(`Berapa ${spoken(sum).id}?`, `What is ${spoken(sum).en}?`),
-  }));
+const told = (spec: LevelSpec): Question[] =>
+  Array.from({ length: spec.count }, () => question(storyTask(spec, sample(THINGS, 1)[0].picture)));
 
-/** Catching and flying: the youngest listen for a number, older ones work out a sum first. */
+const between = (from: number, to: number) => from + Math.floor(Math.random() * (to - from + 1));
+
+/** A hunt's question: what to find, the number that answers it and the one it collects. */
+function quarry(spec: LevelSpec): { text: string; answer: number; key: number } {
+  const [a, b, c] = [between(2, 9), between(2, 9), between(2, 9)];
+  if (spec.band === '6-7') {
+    const [x, y] = [between(10, spec.tier === 1 ? 15 : 30), between(3, 15)];
+    // A hidden number from the third level on.
+    if (spec.tier > 1) return spec.deep ? { text: `${x} + ${y} − ${a}`, answer: x + y - a, key: a } : { text: `${x} + ▢ = ${x + y}`, answer: y, key: y };
+    return { text: `${x} + ${y}`, answer: x + y, key: Math.min(x, y) };
+  }
+  if (spec.tier === 1) return Math.random() < 0.5 ? { text: `${a} × ${b}`, answer: a * b, key: a } : { text: `${a * b} ÷ ${a}`, answer: b, key: b };
+  if (spec.tier === 2) return { text: `${a} × ${b} + ${c}`, answer: a * b + c, key: c };
+  return Math.random() < 0.5 ? { text: `▢ × ${a} = ${a * b}`, answer: b, key: b } : { text: `${a * b} ÷ ${a} + ${c}`, answer: b + c, key: c };
+}
+
+/** Catching and flying: the youngest listen or add, older ones work something out first. */
 function hunting(spec: LevelSpec, verb: Text): Question[] {
   if (spec.band === '4-5') {
-    const max = COUNT_TO[spec.band][spec.tier - 1];
-    return makeNumbers(max, spec.count).map((n) => ({
-      ...asked(n, spec, max), item: itemFor(n), prompt: t(`${verb.id} angka ${n}!`, `${verb.en} number ${n}!`),
+    if (spec.tier === 1) {
+      return makeNumbers(COUNT_TO[spec.band][0], spec.count).map((n) => ({
+        ...asked(n, spec, 8), item: itemFor(n), prompt: t(`${verb.id} angka ${n}!`, `${verb.en} number ${n}!`),
+      }));
+    }
+    return makeSums(spec.band, spec.tier, spec.count).map((sum) => ({
+      ...asked(answerOf(sum), spec, 10), item: itemFor(Math.min(sum.a, sum.b)),
+      prompt: t(`${verb.id} hasil ${spoken(sum).id}`, `${verb.en} ${spoken(sum).en}`),
     }));
   }
-  return makeSums(spec.band, spec.tier, spec.count).map((sum) => ({
-    ...asked(answerOf(sum), spec, 20), item: itemFor(Math.min(sum.a, sum.b)),
-    prompt: t(`${verb.id} hasil ${written(sum)}`, `${verb.en} ${written(sum)}`),
+  return Array.from({ length: spec.count }, () => quarry(spec)).map(({ text, answer, key }) => ({
+    ...asked(answer, spec, answer + 6), item: itemFor(key),
+    prompt: t(`${verb.id}: ${text}`, `${verb.en}: ${text}`),
   }));
 }
 
-/** Early on a number pairs with that many dots; older players later pair a sum with its answer. */
+/** Numbers pair with dots at first; older children pair working with its answer. */
 function pairs(spec: LevelSpec): Pair[] {
-  if (spec.band !== '4-5' && spec.level >= 3) {
-    return makeSums(spec.band, spec.tier, spec.count).map((sum) => {
-      const n = answerOf(sum);
-      return { id: itemFor(Math.min(sum.a, sum.b)), key: written(sum), name: said(n), faces: [{ text: written(sum) }, { text: String(n) }] };
-    });
+  if (spec.band !== '4-5') {
+    const byAnswer = new Map<number, { text: string; answer: number; key: number }>();
+    for (let tries = 0; byAnswer.size < spec.count && tries < 500; tries++) {
+      const q = quarry({ ...spec, deep: false });
+      byAnswer.set(q.answer, q);
+    }
+    return [...byAnswer.values()].map(({ text, answer, key }) =>
+      ({ id: itemFor(key), key: text, name: said(answer), faces: [{ text }, { text: String(answer) }] }));
   }
   // Dots can be told apart only up to about twelve.
   const max = Math.max(spec.count, Math.min(DRAWN, COUNT_TO[spec.band][spec.tier - 1]));
@@ -97,13 +121,24 @@ function pairs(spec: LevelSpec): Pair[] {
 
 const GAMES: Game[] = [
   {
-    id: 'math-count', mechanic: 'quiz', questions: counting, from: '4-5', color: '#ffc93c',
-    title: t('Hitung Benda', 'Count Them'), blurb: t('Ada berapa?', 'How many?'),
+    id: 'math-build', mechanic: 'drag', from: '4-5', color: '#a8dc8f',
+    missions: (spec) => building(spec, THINGS.map((thing) => thing.picture), itemFor),
+    title: t('Pasar Pas', 'Exact Market'), blurb: t('Seret sampai jumlahnya pas', 'Drag until it adds up'),
+    art: art('<path fill="#ffc93c" d="M18 40h84L92 82H28z"/><g fill="#e4475b"><circle cx="44" cy="30" r="12"/><circle cx="68" cy="26" r="12"/></g><path d="M60 8v10m24 4-8 8" fill="none"/>'),
+  },
+  {
+    id: 'math-sort', mechanic: 'drag', from: '4-5', color: '#f7b7c3', missions: (spec) => sorting(spec, itemFor),
+    title: t('Pilah Angka', 'Number Sort'), blurb: t('Seret ke tempatnya', 'Drag each to its place'),
+    art: art('<g fill="#fff"><rect x="10" y="44" width="44" height="36" rx="8"/><rect x="66" y="44" width="44" height="36" rx="8" fill="#ffc93c"/></g><circle cx="32" cy="22" r="11" fill="#8fd3f4"/><rect x="78" y="12" width="20" height="20" fill="#e4475b"/><path d="M32 34v8m56-10v10" fill="none"/>'),
+  },
+  {
+    id: 'math-count', mechanic: 'quiz', kind: 'think', questions: looking, from: '4-5', color: '#ffc93c',
+    title: t('Mata Jeli', 'Sharp Eyes'), blurb: t('Lihat, lalu pikirkan', 'Look, then think'),
     art: art('<g fill="#e4475b"><circle cx="30" cy="50" r="17"/><circle cx="62" cy="50" r="17"/><circle cx="94" cy="50" r="17"/></g><path d="M30 33v-10m32 10V23m32 10V23" fill="none"/>'),
   },
   {
-    id: 'math-sum', mechanic: 'quiz', questions: sumQuestions, from: '4-5', color: '#c5b6f5',
-    title: t('Tambah & Kurang', 'Add and Take Away'), blurb: t('Hitung jawabannya', 'Work it out'),
+    id: 'math-sum', mechanic: 'quiz', kind: 'think', questions: told, from: '4-5', color: '#c5b6f5',
+    title: t('Misi Cerita', 'Story Missions'), blurb: t('Dengarkan ceritanya', 'Listen to the story'),
     art: art('<rect x="12" y="18" width="42" height="54" rx="9" fill="#fff"/><path d="M33 33v24M21 45h24" fill="none"/><rect x="66" y="18" width="42" height="54" rx="9" fill="#ffc93c"/><path d="M75 45h24" fill="none"/>'),
   },
   {
