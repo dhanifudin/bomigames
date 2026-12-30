@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { COUNTRIES, type Country } from '../../data/countries';
-import { flagUrl } from '../../data/flags';
+import { flagPic } from '../../themes/countries';
 import { sample, shuffle } from '../../core/random';
 import { BoardScene, INK, SUN, type Card } from '../base';
 import type { GameHost } from '../types';
@@ -23,7 +23,7 @@ export default class Painter extends BoardScene {
   }
 
   preload(): void {
-    for (const c of this.flags) this.load.svg(c.code, flagUrl(c.code), { width: 320, height: 240 });
+    this.loadPics(this.flags.map((c) => flagPic(c.code)));
   }
 
   create(): void {
@@ -63,7 +63,7 @@ export default class Painter extends BoardScene {
     const areaH = wide ? this.h : this.h - paletteSize;
     const modelH = Math.min(areaH * 0.24, 110 * this.u);
 
-    if (this.showModel) this.picture(this.country.code, areaW / 2, modelH / 2, modelH * 1.34, modelH * 0.9);
+    if (this.showModel) this.picture(flagPic(this.country.code).src, areaW / 2, modelH / 2, modelH * 1.34, modelH * 0.9);
 
     const fw = Math.min(areaW * 0.9, (areaH - modelH) * 0.9 * 1.5);
     const fh = fw / 1.5;

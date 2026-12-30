@@ -1,0 +1,83 @@
+import { t, type Text } from '../../core/i18n';
+import type { Choice, Pair, Question } from '../../core/question';
+import { sample, shuffle } from '../../core/random';
+import { art } from '../art';
+import type { LevelSpec } from '../levels';
+import type { Game, World } from '../types';
+import { ANIMALS, FOODS, HOMES, type Animal, type FoodId, type HomeId } from './data';
+import { wrongFoods, wrongHomes } from './rules';
+
+/** The right choice plus as many wrong ones as the level asks for and fairness allows. */
+function options<T>(right: T, wrong: T[], count: number): T[] {
+  return shuffle([right, ...sample(wrong, count - 1)]);
+}
+
+const animalChoice = (a: Animal): Choice => ({ id: a.id, name: a.name, picture: a.picture });
+
+const named = (a: Animal): Text => t(`Yang benar: ${a.name.id}`, `This is the ${a.name.en}`);
+
+const whichQuestions = (spec: LevelSpec): Question[] =>
+  sample(ANIMALS, spec.count).map((a) => ({
+    item: a.id, answer: a.id,
+    choices: options(a, ANIMALS.filter((o) => o !== a), spec.choices).map(animalChoice),
+    prompt: t(`Mana ${a.name.id}?`, `Where is the ${a.name.en}?`), praise: a.name, reveal: named(a),
+  }));
+
+// Bears eat almost everything on the list, so no food would be a fair wrong answer.
+const hasMainFood = (id: string): boolean => id !== 'bear';
+
+const foodQuestions = (spec: LevelSpec): Question[] =>
+  sample(ANIMALS.filter((a) => hasMainFood(a.id)), spec.count).map((a) => ({
+    item: a.id, answer: a.food, picture: a.picture,
+    choices: options(a.food, wrongFoods(a, Object.keys(FOODS) as FoodId[]), spec.choices)
+      .map((id) => ({ id, name: FOODS[id].name, picture: FOODS[id].picture })),
+    prompt: t(`Tangkap makanan utama ${a.name.id}!`, `Catch what the ${a.name.en} mostly eats!`),
+    praise: FOODS[a.food].name,
+    reveal: t(`Makanan utama ${a.name.id}: ${FOODS[a.food].name.id}`, `The ${a.name.en} mostly eats ${FOODS[a.food].name.en}`),
+  }));
+
+const homeQuestions = (spec: LevelSpec): Question[] =>
+  sample(ANIMALS, spec.count).map((a) => ({
+    item: a.id, answer: a.home, picture: a.picture,
+    choices: options(a.home, wrongHomes(a, Object.keys(HOMES) as HomeId[]), spec.choices)
+      .map((id) => ({ id, name: HOMES[id].name, picture: HOMES[id].picture })),
+    prompt: t(`Antar ${a.name.id} pulang!`, `Fly the ${a.name.en} home!`),
+    praise: HOMES[a.home].name,
+    reveal: t(`Rumah ${a.name.id}: ${HOMES[a.home].name.id}`, `The ${a.name.en} lives in the ${HOMES[a.home].name.en}`),
+  }));
+
+const pairs = (spec: LevelSpec): Pair[] => sample(ANIMALS, spec.count).map((a) => ({ id: a.id, name: a.name, picture: a.picture }));
+
+const GAMES: Game[] = [
+  {
+    id: 'animal-match', mechanic: 'quiz', questions: whichQuestions, from: '4-5', color: '#ffc93c',
+    title: t('Tebak Hewan', 'Animal Match'), blurb: t('Ketuk hewan yang benar', 'Tap the right animal'),
+    art: art('<g fill="#e4475b"><ellipse cx="60" cy="60" rx="24" ry="20"/><circle cx="28" cy="40" r="10"/><circle cx="46" cy="20" r="10"/><circle cx="74" cy="20" r="10"/><circle cx="92" cy="40" r="10"/></g>'),
+  },
+  {
+    id: 'animal-memory', mechanic: 'memory', pairs, from: '4-5', color: '#8fd3f4',
+    title: t('Kartu Hewan', 'Animal Memory'), blurb: t('Cari pasangannya', 'Find the pairs'),
+    art: art('<rect x="14" y="18" width="46" height="60" rx="8" fill="#ffc93c" transform="rotate(-9 37 48)"/><rect x="60" y="14" width="46" height="60" rx="8" fill="#fff" transform="rotate(8 83 44)"/><circle cx="83" cy="44" r="12" fill="#a8dc8f"/>'),
+  },
+  {
+    id: 'animal-catch', mechanic: 'catch', questions: foodQuestions, covers: hasMainFood, from: '4-5', color: '#ffd9a8',
+    title: t('Beri Makan', 'Feed Time'), blurb: t('Tangkap makanannya', 'Catch the food'),
+    art: art('<path fill="#a8dc8f" d="M62 10c22 0 30 14 26 30-22 4-32-8-26-30z"/><path fill="#ffc93c" d="M24 52h72L84 82H36z"/><path d="M36 14v18m-12-6v12" fill="none"/>'),
+  },
+  {
+    id: 'animal-fly', mechanic: 'fly', questions: homeQuestions, from: '4-5', color: '#b5e3f0',
+    title: t('Terbang Pulang', 'Fly Home'), blurb: t('Antar ke rumahnya', 'Take them home'),
+    art: art('<circle cx="60" cy="34" r="28" fill="#fff"/><path fill="#ffc93c" d="M46 68h28l-4 16H50z"/><path d="m40 54 10 14m30-14L70 68" fill="none"/><circle cx="50" cy="32" r="3"/><circle cx="70" cy="32" r="3"/><path d="M50 44q10 8 20 0" fill="none"/>'),
+  },
+];
+
+export const ANIMAL_WORLD: World = {
+  id: 'animals', title: t('Dunia Hewan', 'Animal World'), color: '#a8dc8f',
+  art: art('<g fill="#1f5c56"><ellipse cx="60" cy="60" rx="24" ry="20"/><circle cx="28" cy="40" r="10"/><circle cx="46" cy="20" r="10"/><circle cx="74" cy="20" r="10"/><circle cx="92" cy="40" r="10"/></g>'),
+  games: GAMES,
+  groups: Object.fromEntries(Object.entries(HOMES).map(([id, home]) => [id, home.name])),
+  items: ANIMALS.map((a) => ({
+    id: a.id, group: a.home, name: a.name, picture: a.picture, fact: a.fact,
+    about: t(`Rumahnya: ${HOMES[a.home].name.id}.`, `Home: ${HOMES[a.home].name.en}.`),
+  })),
+};

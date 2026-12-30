@@ -3,9 +3,10 @@ import { UI, type Lang } from '../core/i18n';
 import { addMarks, finishLevel, load } from '../core/progress';
 import { isGold } from '../core/collection';
 import { heartsFor, Session, type Band } from '../core/session';
-import { COUNTRIES } from '../data/countries';
 import type { GameHost } from '../games/types';
-import { LEVEL_COUNT, levelSpec, type GameId, type LevelSpec } from '../themes/countries/levels';
+import { ITEMS } from '../themes';
+import { LEVEL_COUNT, levelSpec, type LevelSpec } from '../themes/levels';
+import type { Game } from '../themes/types';
 import { button, el, icon } from './dom';
 import { BACK, COIN, HEART, HEART_LOST, SPEAKER, STAR, STAR_EMPTY } from './icons';
 import { MASCOT } from './mascot';
@@ -15,9 +16,11 @@ const SCENES = {
   quiz: () => import('../games/quiz/scene'),
   memory: () => import('../games/memory/scene'),
   painter: () => import('../games/painter/scene'),
+  catch: () => import('../games/catch/scene'),
+  fly: () => import('../games/fly/scene'),
 };
 
-export function play(game: GameId, level: number, band: Band, lang: Lang): { node: HTMLElement; dispose(): void } {
+export function play(game: Game, level: number, band: Band, lang: Lang): { node: HTMLElement; dispose(): void } {
   const node = el('main', { class: 'play' });
   let cleanUp = () => {};
   let disposed = false;
@@ -36,7 +39,7 @@ export function play(game: GameId, level: number, band: Band, lang: Lang): { nod
     const goldBefore = goldCodes();
     let over = false;
 
-    const back = el('a', { class: 'tool home-link', href: `#/game/${game}`, 'aria-label': UI.map[lang] });
+    const back = el('a', { class: 'tool home-link', href: `#/game/${game.id}`, 'aria-label': UI.map[lang] });
     back.append(icon(BACK));
     const hearts = el('div', { class: 'hearts', role: 'img' });
     const coins = el('span', { class: 'purse' });
@@ -78,7 +81,7 @@ export function play(game: GameId, level: number, band: Band, lang: Lang): { nod
     try {
       const [Phaser, Scene] = await Promise.all([
         import('phaser'),
-        SCENES[spec.mechanic]().then((m) => m.default),
+        SCENES[game.mechanic]().then((m) => m.default),
         document.fonts.load('700 24px "Baloo 2"'),
       ]);
       if (disposed || !board.isConnected) return;
@@ -86,7 +89,7 @@ export function play(game: GameId, level: number, band: Band, lang: Lang): { nod
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const size = () => [Math.max(1, Math.round(board.clientWidth * dpr)), Math.max(1, Math.round(board.clientHeight * dpr))];
       const host: GameHost = {
-        lang, band, spec,
+        lang, band, game, spec,
         prompt(message, image) {
           spoken = message;
           text.textContent = message;
@@ -107,7 +110,7 @@ export function play(game: GameId, level: number, band: Band, lang: Lang): { nod
           mood('sad');
           return !session.dead;
         },
-        stamp: (code) => { earned.push(...addMarks(game, [code])); },
+        stamp: (code) => { earned.push(...addMarks(game.id, [code])); },
         time(left) {
           timer.hidden = left === null;
           if (left === null) return;
@@ -151,18 +154,18 @@ export function play(game: GameId, level: number, band: Band, lang: Lang): { nod
 
   const finish = (session: Session, earned: string[], newGold: string[]) => {
     cleanUp();
-    finishLevel(`${game}:${level}`, session.stars, session.coins);
+    finishLevel(`${game.id}:${level}`, session.stars, session.coins);
     const won = session.won;
     chime(won ? 'win' : 'lose');
     const title = won ? UI.wellDone[lang] : UI.outOfHearts[lang];
     speak(title, lang);
     const mascot = icon(MASCOT, `mascot big ${won ? 'cheer' : 'tumble'}`);
     mascot.dataset.mood = won ? 'happy' : 'sad';
-    const stamps = COUNTRIES.filter((c) => earned.includes(c.code));
+    const stamps = ITEMS.filter((c) => earned.includes(c.id));
     const actions = el('div', { class: 'actions' });
-    if (won && level < LEVEL_COUNT) actions.append(el('a', { class: 'level next', href: `#/play/${game}/${level + 1}` }, UI.next[lang]));
+    if (won && level < LEVEL_COUNT) actions.append(el('a', { class: 'level next', href: `#/play/${game.id}/${level + 1}` }, UI.next[lang]));
     const again = button('level retry', won ? UI.again[lang] : UI.tryAgain[lang], () => void start());
-    actions.append(again, el('a', { class: 'level', href: `#/game/${game}` }, UI.map[lang]));
+    actions.append(again, el('a', { class: 'level', href: `#/game/${game.id}` }, UI.map[lang]));
 
     const result = el('div', { class: `result ${won ? 'won' : 'lost'}` }, mascot, el('h1', {}, title));
     if (won) {
@@ -174,9 +177,9 @@ export function play(game: GameId, level: number, band: Band, lang: Lang): { nod
     }
     if (stamps.length) {
       result.append(el('p', { class: 'tagline' }, UI.newStamps[lang]),
-        el('div', { class: 'stamps fresh' }, ...stamps.map((c) => stamp(c, lang, () => speak(c.name[lang], lang), game))));
+        el('div', { class: 'stamps fresh' }, ...stamps.map((c) => stamp(c, lang, () => speak(c.name[lang], lang), game.id))));
     }
-    const golds = COUNTRIES.filter((c) => newGold.includes(c.code));
+    const golds = ITEMS.filter((c) => newGold.includes(c.id));
     if (golds.length) {
       result.append(el('p', { class: 'detail new-gold' }, `${UI.newGold[lang]} ${golds.map((c) => c.name[lang]).join(', ')}`));
     }

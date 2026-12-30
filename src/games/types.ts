@@ -1,11 +1,13 @@
 import type { Lang } from '../core/i18n';
 import type { Band } from '../core/session';
-import type { LevelSpec } from '../themes/countries/levels';
+import type { LevelSpec } from '../themes/levels';
+import type { Game } from '../themes/types';
 
 /** What a board can ask of the page around it. */
 export interface GameHost {
   lang: Lang;
   band: Band;
+  game: Game;
   spec: LevelSpec;
   /** Shows the instruction above the board and reads it aloud. */
   prompt(text: string, picture?: string): void;

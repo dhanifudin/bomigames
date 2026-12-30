@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { chime } from '../core/audio';
+import type { Pic } from '../core/question';
 import type { GameHost } from './types';
 
 export const INK = 0x17324d;
@@ -123,6 +124,11 @@ export abstract class BoardScene extends Phaser.Scene {
   /** Positions of tappable things in CSS pixels, used by browser tests. */
   targetList(): Target[] {
     return [...this.targets].map(([id, t]) => ({ id, x: ((t.object.data?.get('testX') as number) ?? t.object.x) / this.u, y: t.object.y / this.u, correct: t.correct }));
+  }
+
+  /** Loads pictures under their address as the key. */
+  protected loadPics(pics: readonly Pic[]): void {
+    for (const p of new Map(pics.map((pic) => [pic.src, pic])).values()) this.load.svg(p.src, p.src, { width: p.w, height: p.h });
   }
 
   protected card(

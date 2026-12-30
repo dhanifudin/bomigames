@@ -1,15 +1,13 @@
-import { COUNTRIES, type Country } from '../../data/countries';
-import { flagUrl } from '../../data/flags';
+import type { Pair } from '../../core/question';
 import { chime } from '../../core/audio';
-import { looksAlike } from '../../core/round';
 import { shuffle } from '../../core/random';
 import { BoardScene, INK, SUN } from '../base';
 import type { GameHost } from '../types';
 
-interface Tile { country: Country; kind: 'flag' | 'name'; state: 'down' | 'up' | 'done' }
+interface Tile { pair: Pair; kind: 'picture' | 'name'; state: 'down' | 'up' | 'done' }
 
 export default class Memory extends BoardScene {
-  private countries: Country[] = [];
+  private pairs: Pair[];
   private tiles: Tile[];
   private open: number[] = [];
   /** Cards the player has already turned over. */
@@ -17,18 +15,15 @@ export default class Memory extends BoardScene {
 
   constructor(host: GameHost) {
     super(host);
-    for (const c of shuffle(COUNTRIES)) {
-      if (this.countries.length === host.spec.count) break;
-      if (!this.countries.some((other) => looksAlike(other.code, c.code))) this.countries.push(c);
-    }
-    this.tiles = shuffle(this.countries.flatMap((country): Tile[] => [
-      { country, kind: 'flag', state: 'down' },
-      { country, kind: host.spec.names ? 'name' : 'flag', state: 'down' },
+    this.pairs = host.game.pairs!(host.spec);
+    this.tiles = shuffle(this.pairs.flatMap((pair): Tile[] => [
+      { pair, kind: 'picture', state: 'down' },
+      { pair, kind: host.spec.names ? 'name' : 'picture', state: 'down' },
     ]));
   }
 
   preload(): void {
-    for (const c of this.countries) this.load.svg(c.code, flagUrl(c.code), { width: 480, height: 360 });
+    this.loadPics(this.pairs.map((p) => p.picture));
   }
 
   create(): void {
@@ -48,7 +43,7 @@ export default class Memory extends BoardScene {
       const height = width / 1.33;
       const down = tile.state === 'down';
       const card = this.card(`${i}`, cell.x, cell.y, width, height, {
-        fill: down ? SUN : tile.kind === 'flag' ? 0xc3cfdb : 0xffffff,
+        fill: down ? SUN : tile.kind === 'picture' ? 0xc3cfdb : 0xffffff,
         correct: false,
         onTap: down ? () => this.flip(i) : undefined,
       });
@@ -58,10 +53,10 @@ export default class Memory extends BoardScene {
           .strokeEllipse(0, 0, height * 0.28, height * 0.56)
           .lineBetween(-height * 0.28, 0, height * 0.28, 0);
         card.add(g);
-      } else if (tile.kind === 'flag') {
-        card.add(this.picture(tile.country.code, 0, 0, width * 0.86, height * 0.86));
+      } else if (tile.kind === 'picture') {
+        card.add(this.picture(tile.pair.picture.src, 0, 0, width * 0.86, height * 0.86));
       } else {
-        card.add(this.label(0, 0, tile.country.name[this.host.lang], height * 0.24, width * 0.86));
+        card.add(this.label(0, 0, tile.pair.name[this.host.lang], height * 0.24, width * 0.86));
       }
       if (tile.state === 'done') this.tickSilently(cell.x + width / 2 - 14 * this.u, cell.y - height / 2 + 14 * this.u);
     });
@@ -77,7 +72,7 @@ export default class Memory extends BoardScene {
 
   /** Tile identities for browser tests. */
   peek(): string[] {
-    return this.tiles.map((t) => t.country.code);
+    return this.tiles.map((t) => t.pair.id);
   }
 
   private flip(i: number): void {
@@ -94,18 +89,18 @@ export default class Memory extends BoardScene {
     const a = this.tiles[first];
     const b = this.tiles[second];
     this.open = [];
-    if (a.country.code === b.country.code) {
+    if (a.pair.id === b.pair.id) {
       a.state = b.state = 'done';
       const streak = this.host.right();
       this.redraw();
       this.celebrate(this.w / 2, this.h / 2, streak);
-      this.host.say(a.country.name[this.host.lang]);
-      this.host.stamp(a.country.code);
+      this.host.say(a.pair.name[this.host.lang]);
+      this.host.stamp(a.pair.id);
       if (this.tiles.every((t) => t.state === 'done')) this.after(1400, () => this.host.finish());
       return;
     }
     // Turning up a new card is exploring. It only costs a heart if the right card had been seen.
-    const partner = this.tiles.findIndex((t, n) => n !== first && t.country.code === a.country.code);
+    const partner = this.tiles.findIndex((t, n) => n !== first && t.pair.id === a.pair.id);
     const alive = knownBefore.has(partner) ? this.host.wrong() : true;
     if (knownBefore.has(partner)) this.fail(this.w / 2, this.h / 2, 90 * this.u);
     this.after(1100, () => {

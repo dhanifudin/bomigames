@@ -22,14 +22,18 @@ Browser tests need Chromium once: `npx playwright install chromium`.
 
 `.github/workflows/deploy.yml` checks, builds and publishes on every push.
 
-## Add a country
+## Worlds
 
-Add one entry in `src/data/countries.ts` and its code to the list in `src/data/flags.ts`. The unit tests check that the map has its shape.
+Each world in `src/themes/<name>/` lists its games, what each game asks and what the passport collects. A game picks one game type: `quiz`, `memory`, `painter`, `catch` or `fly`. Register a new world in `src/themes/index.ts`.
 
 ## Levels
 
-Each game has its own 8 levels, the last one a boss. `src/themes/countries/levels.ts` lists the games and sets what each level asks, per age band. Hearts, timer, streak and stars are in `src/core/session.ts`.
+Every game has 8 levels, the last one a boss. `src/themes/levels.ts` sets what each level asks, per age band. Hearts, timer, streak and stars are in `src/core/session.ts`.
 
-## Add a game type
+## Add a country or animal
 
-Create `src/games/<name>/scene.ts` with a default-exported class that extends `BoardScene`, add it to `SCENES` in `src/portal/play.ts`, then use it from a level.
+Countries: add an entry in `src/data/countries.ts` and its code in `src/data/flags.ts`. Animals: add an entry in `src/themes/animals/data.ts` with its OpenMoji code, and check `rules.ts` so no fair answer is offered as wrong.
+
+## Credits
+
+Flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Animal, food and home pictures from [OpenMoji](https://openmoji.org), CC BY-SA 4.0.

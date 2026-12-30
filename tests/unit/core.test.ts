@@ -4,7 +4,10 @@ import { pickVoice } from '../../src/core/audio';
 import { addMarks, finishLevel, load, unlocked } from '../../src/core/progress';
 import { looksAlike, makeQuestions } from '../../src/core/round';
 import { BANDS, heartsFor, Session, timerFor } from '../../src/core/session';
-import { canPlay, GAMES, LEVEL_COUNT, levelSpec } from '../../src/themes/countries/levels';
+import { canPlay, GAMES, ITEMS, worldOfGame } from '../../src/themes';
+import { ANIMALS, FOODS, type FoodId } from '../../src/themes/animals/data';
+import { wrongFoods } from '../../src/themes/animals/rules';
+import { LEVEL_COUNT, levelSpec } from '../../src/themes/levels';
 import { COUNTRIES } from '../../src/data/countries';
 import { FLAG_SHAPES } from '../../src/games/painter/shapes';
 import { byNumeric, mainCentre, BOUNDS } from '../../src/games/quiz/geo';
@@ -99,28 +102,38 @@ describe('session', () => {
 
 describe('levels', () => {
   const ladder = (game: (typeof GAMES)[number], band: (typeof BANDS)[number]) =>
-    Array.from({ length: LEVEL_COUNT }, (_, i) => levelSpec(game.id, i + 1, band));
+    Array.from({ length: LEVEL_COUNT }, (_, i) => levelSpec(game, i + 1, band));
 
-  it('builds a playable level for every game and age', () => {
-    for (const game of GAMES) {
-      for (const band of BANDS) {
-        for (const spec of ladder(game, band)) {
-          expect(spec.count).toBeGreaterThan(0);
-          expect(spec.boss).toBe(spec.level === LEVEL_COUNT);
-          expect(spec.choices).toBeGreaterThanOrEqual(2);
-          if (spec.mechanic === 'painter') {
-            expect(spec.count).toBeLessThanOrEqual(Object.keys(FLAG_SHAPES).length);
-            expect(spec.decoys).toBeGreaterThan(0);
-          }
-        }
-      }
-    }
+  it('has unique game and item names across worlds', () => {
+    expect(new Set(GAMES.map((g) => g.id)).size).toBe(GAMES.length);
+    expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
+    for (const item of ITEMS) expect(item.picture.src, item.id).toBeTruthy();
   });
 
-  it('keeps one kind of play inside each game', () => {
+  it('builds fair questions for every game, level and age', () => {
     for (const game of GAMES) {
+      const items = new Set(worldOfGame(game).items.map((i) => i.id));
       for (const band of BANDS) {
-        expect(new Set(ladder(game, band).map((s) => `${s.mechanic} ${s.kind}`)).size).toBe(1);
+        for (const spec of ladder(game, band)) {
+          const where = `${game.id} ${band} ${spec.level}`;
+          expect(spec.boss).toBe(spec.level === LEVEL_COUNT);
+          if (game.pairs) {
+            const pairs = game.pairs(spec);
+            expect(new Set(pairs.map((p) => p.id)).size, where).toBe(spec.count);
+          }
+          if (!game.questions) continue;
+          const questions = game.questions(spec);
+          expect(new Set(questions.map((q) => q.item)).size, where).toBe(spec.count);
+          for (const q of questions) {
+            expect(items.has(q.item), where).toBe(true);
+            if (game.kind === 'map') continue;
+            const ids = q.choices.map((c) => c.id);
+            expect(ids.length, where).toBeGreaterThanOrEqual(2);
+            expect(ids.length, where).toBeLessThanOrEqual(spec.choices);
+            expect(new Set(ids).size, where).toBe(ids.length);
+            expect(ids.filter((id) => id === q.answer), where).toHaveLength(1);
+          }
+        }
       }
     }
   });
@@ -133,11 +146,10 @@ describe('levels', () => {
           const [before, now] = [levels[i - 1], levels[i]];
           const where = `${game.id} ${band} level ${now.level}`;
           expect(now.count, where).toBeGreaterThanOrEqual(before.count);
-          if (now.mechanic === 'quiz' && now.kind !== 'map') expect(now.choices, where).toBeGreaterThanOrEqual(before.choices);
+          if (game.mechanic !== 'memory' && game.kind !== 'map') expect(now.choices, where).toBeGreaterThanOrEqual(before.choices);
           expect(now.decoys, where).toBeGreaterThanOrEqual(before.decoys);
           expect(now.peek, where).toBeLessThanOrEqual(before.peek);
-          expect(Number(now.highlight), where).toBeLessThanOrEqual(Number(before.highlight));
-          expect(Number(now.world), where).toBeGreaterThanOrEqual(Number(before.world));
+          expect(now.speed, where).toBeLessThanOrEqual(before.speed);
         }
       }
     }
@@ -146,9 +158,21 @@ describe('levels', () => {
   it('gives the youngest no reading and no timer', () => {
     const open = GAMES.filter((g) => canPlay(g, '4-5'));
     expect(open.map((g) => g.id)).not.toContain('capital-quiz');
+    expect(open.map((g) => g.id)).not.toContain('capital-rocket');
     for (const spec of open.flatMap((g) => ladder(g, '4-5'))) {
       expect(spec.names).toBe(false);
       expect(spec.seconds).toBe(0);
+    }
+  });
+
+  it('never offers a food a child could argue for as wrong', () => {
+    const foods = Object.keys(FOODS) as FoodId[];
+    for (const animal of ANIMALS.filter((a) => a.id !== 'bear')) {
+      const wrong = wrongFoods(animal, foods);
+      expect(wrong, animal.id).not.toContain(animal.food);
+      expect(wrong.length, animal.id).toBeGreaterThanOrEqual(3);
+      if (animal.food === 'plants') expect(wrong, animal.id).not.toContain('carrot');
+      if (animal.food === 'fish') expect(wrong, animal.id).not.toContain('meat');
     }
   });
 });
@@ -215,14 +239,16 @@ describe('voice choice', () => {
 describe('collection', () => {
   it('offers painter marks only for the eight simple flags', () => {
     expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
-    expect(gamesFor('id')).toHaveLength(5);
-    expect(gamesFor('br')).toHaveLength(4);
+    expect(gamesFor('id')).toHaveLength(7);
+    expect(gamesFor('br')).toHaveLength(6);
+    expect(gamesFor('tiger')).toHaveLength(4);
+    expect(gamesFor('bear')).toHaveLength(3);
   });
 
   it('turns gold on the marks the age can reach', () => {
-    const noReading = ['flag-match', 'flag-memory', 'map-explorer'];
+    const noReading = ['flag-match', 'flag-memory', 'map-explorer', 'flag-catch'];
     expect(isGold(noReading, 'br', '4-5')).toBe(true);
     expect(isGold(noReading, 'br', '8-10')).toBe(false);
-    expect(missingForGold(noReading, 'id', '6-7').map((g) => g.id)).toEqual(['flag-painter', 'capital-quiz']);
+    expect(missingForGold(noReading, 'id', '6-7').map((g) => g.id)).toEqual(['flag-painter', 'capital-quiz', 'capital-rocket']);
   });
 });

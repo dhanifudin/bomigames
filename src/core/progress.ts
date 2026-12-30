@@ -1,11 +1,11 @@
-import { GAMES, type GameId } from '../themes/countries/levels';
+import { GAMES } from '../themes';
 import type { Lang } from './i18n';
 import { BANDS, type Band } from './session';
 
 export interface Save {
   stamps: string[];
   /** Games that have marked each country. */
-  marks: Record<string, GameId[]>;
+  marks: Record<string, string[]>;
   lang: Lang;
   sound: boolean;
   band: Band | null;
@@ -56,7 +56,7 @@ export function save(data: Save, store: Store | undefined = defaultStore()): voi
 }
 
 /** Marks countries for one game and returns those that did not have its mark yet. */
-export function addMarks(game: GameId, codes: readonly string[], store: Store | undefined = defaultStore()): string[] {
+export function addMarks(game: string, codes: readonly string[], store: Store | undefined = defaultStore()): string[] {
   const data = load(store);
   const added = [...new Set(codes)].filter((c) => !data.marks[c]?.includes(game));
   if (!added.length) return added;

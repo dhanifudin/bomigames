@@ -2,9 +2,10 @@ import { speak, voiceProblem } from '../core/audio';
 import { UI, type Lang } from '../core/i18n';
 import { load, save, unlocked, type Save } from '../core/progress';
 import { BANDS, type Band } from '../core/session';
-import { canPlay, GAMES, LEVEL_COUNT, type Game } from '../themes/countries/levels';
+import { canPlay, worldOfGame } from '../themes';
+import { LEVEL_COUNT } from '../themes/levels';
+import type { Game, World } from '../themes/types';
 import { button, el, icon } from './dom';
-import { COUNTRIES_TITLE } from './home';
 import { BACK, COIN, LOCK, STAR, STAR_EMPTY } from './icons';
 import { MASCOT } from './mascot';
 
@@ -37,9 +38,9 @@ function frame(lang: Lang, redraw: () => void, title: string, body: (data: Save,
   );
 }
 
-export function gameList(lang: Lang, redraw: () => void): HTMLElement {
-  return frame(lang, redraw, COUNTRIES_TITLE[lang], (data, band) => [
-    el('div', { class: 'shelf' }, ...GAMES.map((game) => {
+export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElement {
+  return frame(lang, redraw, world.title[lang], (data, band) => [
+    el('div', { class: 'shelf' }, ...world.games.map((game) => {
       const open = canPlay(game, band);
       const card = el(open ? 'a' : 'div', { class: `sticker${open ? '' : ' soon'}`, style: `--tint:${game.color}` },
         icon(game.art, 'art'),
@@ -74,7 +75,8 @@ export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElemen
       );
       return el('li', {}, node);
     });
-    const back = el('a', { class: 'tool up', href: '#/world/countries' }, icon(BACK), COUNTRIES_TITLE[lang]);
+    const world = worldOfGame(game);
+    const back = el('a', { class: 'tool up', href: `#/world/${world.id}` }, icon(BACK), world.title[lang]);
     return [el('ol', { class: 'path' }, ...nodes), back];
   });
 }

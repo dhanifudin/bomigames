@@ -2,34 +2,33 @@ import { speak } from '../core/audio';
 import { gamesFor, isGold, missingForGold } from '../core/collection';
 import { UI, type Lang } from '../core/i18n';
 import { load, type Save } from '../core/progress';
-import { CONTINENTS, COUNTRIES, type Continent, type Country } from '../data/countries';
-import { flagUrl } from '../data/flags';
-import type { GameId } from '../themes/countries/levels';
+import { WORLDS } from '../themes';
+import type { Item, World } from '../themes/types';
 import { button, el, icon } from './dom';
 
-/** Countries collected, and how many of those are gold. */
-export function tally(data: Save): { collected: number; gold: number } {
-  const owned = COUNTRIES.filter((c) => data.stamps.includes(c.code));
-  return { collected: owned.length, gold: owned.filter((c) => isGold(data.marks[c.code] ?? [], c.code, data.band)).length };
+/** Items collected, and how many of those are gold. */
+export function tally(data: Save, items: readonly Item[]): { collected: number; gold: number } {
+  const owned = items.filter((i) => data.stamps.includes(i.id));
+  return { collected: owned.length, gold: owned.filter((i) => isGold(data.marks[i.id] ?? [], i.id, data.band)).length };
 }
 
-export const tallyText = (data: Save, lang: Lang): string => {
-  const { collected, gold } = tally(data);
-  return `${collected}/${COUNTRIES.length} ${UI.collected[lang]}, ${gold} ${UI.gold[lang]}`;
+export const tallyText = (data: Save, lang: Lang, items: readonly Item[]): string => {
+  const { collected, gold } = tally(data, items);
+  return `${collected}/${items.length} ${UI.collected[lang]}, ${gold} ${UI.gold[lang]}`;
 };
 
-/** A country stamp with one small mark per game. `fresh` highlights a mark just earned. */
-export function stamp(country: Country, lang: Lang, onClick: () => void, fresh?: GameId): HTMLButtonElement {
+/** A collection stamp with one small mark per game. `fresh` highlights a mark just earned. */
+export function stamp(item: Item, lang: Lang, onClick: () => void, fresh?: string): HTMLButtonElement {
   const data = load();
-  const marks = data.marks[country.code] ?? [];
-  const owned = data.stamps.includes(country.code);
-  const gold = owned && isGold(marks, country.code, data.band);
-  const games = gamesFor(country.code);
+  const marks = data.marks[item.id] ?? [];
+  const owned = data.stamps.includes(item.id);
+  const gold = owned && isGold(marks, item.id, data.band);
+  const games = gamesFor(item.id);
 
   const node = button(`stamp${owned ? '' : ' empty'}${gold ? ' gold' : ''}`, '', onClick);
-  node.dataset.code = country.code;
+  node.dataset.code = item.id;
   node.setAttribute('aria-label', [
-    country.name[lang],
+    item.name[lang],
     owned ? `${marks.length}/${games.length} ${UI.marks[lang]}` : UI.locked[lang],
     gold ? UI.gold[lang] : '',
   ].filter(Boolean).join(', '));
@@ -41,7 +40,7 @@ export function stamp(country: Country, lang: Lang, onClick: () => void, fresh?:
     return mark;
   }));
   if (gold) node.append(el('span', { class: 'crown', 'aria-hidden': 'true' }, '👑'));
-  node.append(el('img', { src: flagUrl(country.code), alt: '' }), el('span', {}, country.name[lang]), row);
+  node.append(el('img', { src: item.picture.src, alt: '' }), el('span', {}, item.name[lang]), row);
   return node;
 }
 
@@ -49,27 +48,26 @@ export function passport(lang: Lang): HTMLElement {
   const data = load();
   const detail = el('p', { class: 'detail', 'aria-live': 'polite' });
 
-  const pages = (Object.keys(CONTINENTS) as Continent[]).map((continent) => {
-    const stamps = COUNTRIES.filter((c) => c.continent === continent).map((country) =>
-      stamp(country, lang, () => {
-        const parts = [`${country.name[lang]}.`];
-        if (data.stamps.includes(country.code)) {
-          parts.push(`${UI.capital[lang]}: ${country.capital[lang]}.`, country.fact[lang]);
-          const missing = missingForGold(data.marks[country.code] ?? [], country.code, data.band);
-          if (missing.length) parts.push(`${UI.missing[lang]}: ${missing.map((g) => g.title[lang]).join(', ')}.`);
-        } else {
-          parts.push(`${UI.locked[lang]}.`);
-        }
-        detail.textContent = parts.join(' ');
-        speak(detail.textContent, lang);
-      }));
-    return el('section', {}, el('h2', {}, CONTINENTS[continent][lang]), el('div', { class: 'stamps' }, ...stamps));
+  const card = (item: Item) => stamp(item, lang, () => {
+    const parts = [`${item.name[lang]}.`];
+    if (data.stamps.includes(item.id)) {
+      parts.push(item.about[lang], item.fact[lang]);
+      const missing = missingForGold(data.marks[item.id] ?? [], item.id, data.band);
+      if (missing.length) parts.push(`${UI.missing[lang]}: ${missing.map((g) => g.title[lang]).join(', ')}.`);
+    } else {
+      parts.push(`${UI.locked[lang]}.`);
+    }
+    detail.textContent = parts.join(' ');
+    speak(detail.textContent, lang);
   });
 
-  return el('main', { class: 'passport' },
-    el('h1', {}, UI.passport[lang]),
-    el('p', { class: 'tagline' }, tallyText(data, lang)),
-    ...pages,
-    detail,
+  const section = (world: World) => el('div', { class: 'collection', id: `collection-${world.id}` },
+    el('h2', {}, world.title[lang]),
+    el('p', { class: 'tagline' }, tallyText(data, lang, world.items)),
+    ...Object.entries(world.groups).map(([group, title]) => el('section', {},
+      el('h3', {}, title[lang]),
+      el('div', { class: 'stamps' }, ...world.items.filter((i) => i.group === group).map(card)))),
   );
+
+  return el('main', { class: 'passport' }, el('h1', {}, UI.passport[lang]), ...WORLDS.map(section), detail);
 }

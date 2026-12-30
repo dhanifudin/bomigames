@@ -1,13 +1,14 @@
-import { FLAG_SHAPES } from '../games/painter/shapes';
-import { canPlay, GAMES, type Game } from '../themes/countries/levels';
+import { canPlay, worldOfItem } from '../themes';
+import type { Game } from '../themes/types';
 import type { Band } from './session';
 
-/** Games that can put a mark on this country. Painter only has the simple flags. */
-export const gamesFor = (code: string): Game[] => GAMES.filter((g) => g.id !== 'flag-painter' || code in FLAG_SHAPES);
+/** Games of the item's world that can put a mark on it. */
+export const gamesFor = (item: string): Game[] =>
+  worldOfItem(item)?.games.filter((g) => g.covers?.(item) ?? true) ?? [];
 
 /** Marks still needed for gold, counting only games this age can open. */
-export const missingForGold = (marks: readonly string[], code: string, band: Band | null): Game[] =>
-  gamesFor(code).filter((g) => canPlay(g, band ?? '8-10') && !marks.includes(g.id));
+export const missingForGold = (marks: readonly string[], item: string, band: Band | null): Game[] =>
+  gamesFor(item).filter((g) => canPlay(g, band ?? '8-10') && !marks.includes(g.id));
 
-export const isGold = (marks: readonly string[], code: string, band: Band | null): boolean =>
-  missingForGold(marks, code, band).length === 0;
+export const isGold = (marks: readonly string[], item: string, band: Band | null): boolean =>
+  gamesFor(item).length > 0 && missingForGold(marks, item, band).length === 0;

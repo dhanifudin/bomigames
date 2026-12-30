@@ -1,0 +1,30 @@
+import type { Text } from './i18n';
+
+export interface Pic { src: string; w: number; h: number }
+
+export interface Choice {
+  id: string;
+  /** Shown as the text of the card when there is no picture. */
+  name: Text;
+  picture?: Pic;
+  /** Also write the name under the picture. */
+  caption?: boolean;
+}
+
+/** One question, understood by every game type. */
+export interface Question {
+  /** Collection item this question is about; right answers mark it. */
+  item: string;
+  prompt: Text;
+  /** Shown with the prompt. */
+  picture?: Pic;
+  answer: string;
+  choices: Choice[];
+  /** Read aloud after a right answer. */
+  praise: Text;
+  /** Read aloud after a wrong one. */
+  reveal: Text;
+}
+
+/** A thing to pair up in a memory game. */
+export interface Pair { id: string; name: Text; picture: Pic }

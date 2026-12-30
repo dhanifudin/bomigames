@@ -10,7 +10,8 @@ import { home } from './portal/home';
 import { passport } from './portal/passport';
 import { play } from './portal/play';
 import { gameList, levelMap } from './portal/world';
-import { canPlay, GAMES, LEVEL_COUNT } from './themes/countries/levels';
+import { canPlay, findGame, findWorld, WORLDS } from './themes';
+import { LEVEL_COUNT } from './themes/levels';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 let dispose = () => {};
@@ -22,23 +23,24 @@ function render(): void {
   const { lang } = data;
   document.documentElement.lang = lang;
 
-  // #/world/countries, #/game/<id>, #/play/<id>/<level>
+  // #/world/<id>, #/game/<id>, #/play/<id>/<level>
   const [, route, id, number] = location.hash.split('/');
-  const found = GAMES.find((g) => g.id === id);
+  const found = findGame(id);
   const game = found && data.band && canPlay(found, data.band) ? found : undefined;
   const level = Number(number);
   if (route === 'play' && game && Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT
     && unlocked(data.stars, game.id, level)) {
     // A game has the whole screen; its own back button leads to the level map.
-    const view = play(game.id, level, data.band!, lang);
+    const view = play(game, level, data.band!, lang);
     dispose = view.dispose;
     app.replaceChildren(view.node);
     scrollTo(0, 0);
     return;
   }
+  const list = (worldId: string) => gameList(findWorld(worldId) ?? WORLDS[0], lang, render);
   const page = route === 'game' || route === 'play'
-    ? game ? levelMap(game, lang, render) : gameList(lang, render)
-    : route === 'world' ? gameList(lang, render)
+    ? game ? levelMap(game, lang, render) : list(WORLDS.find((w) => w.games.includes(found!))?.id ?? '')
+    : route === 'world' ? list(id)
     : route === 'passport' ? passport(lang) : home(lang);
 
   const toggle = (label: string, change: Partial<typeof data>) =>

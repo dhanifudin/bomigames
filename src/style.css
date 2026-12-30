@@ -66,7 +66,11 @@ a.sticker:hover, a.sticker:focus-visible { transform: rotate(0) scale(1.03); }
 .mark.new { animation: press .6s ease-out .4s backwards; outline: 3px solid var(--sun); }
 .stamp.gold { border: 6px solid #c98a00; background: #fff4c2; }
 .crown { position: absolute; top: -14px; font-size: 1.4rem; }
-.stamp img { width: 3.5rem; border: 2px solid var(--ink); }
+.stamp img { width: 3.5rem; max-height: 3.5rem; border: 2px solid var(--ink); }
+.stamp img[src*="/4x3/"] { max-height: none; }
+.collection > h2 { margin: 1.5rem 0 0; }
+h3 { margin: 0 0 .5rem; }
+.credit { font-size: .85rem; margin-top: 2rem; }
 .stamp.empty { border: 3px dashed #62758a; color: #4d6075; transform: none; }
 .stamp.empty img { filter: grayscale(1); opacity: .25; }
 .detail { position: sticky; bottom: .5rem; background: var(--sun); border: 3px solid var(--ink); border-radius: 16px; padding: 1rem; font-size: 1.15rem; }
