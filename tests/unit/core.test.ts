@@ -170,13 +170,23 @@ describe('levels', () => {
   });
 
   it('changes something on every level, beyond the number of questions', () => {
-    // Catch, Fly and Painter get their twists in the next release.
-    for (const game of GAMES.filter((g) => ['quiz', 'memory', 'guess'].includes(g.mechanic))) {
+    for (const game of GAMES) {
       for (const band of BANDS) {
         const rules = ladder(game, band).map(({ level, boss, twist, count, ...rest }) =>
           // In memory the number of pairs is the difficulty itself, and the map has no answer cards.
-          JSON.stringify({ ...rest, pairs: game.mechanic === 'memory' ? count : 0, choices: game.mechanic === 'memory' || game.kind === 'map' ? 0 : rest.choices }));
+          JSON.stringify({ ...rest, pairs: game.mechanic === 'memory' ? count : 0, choices: ['memory', 'painter'].includes(game.mechanic) || game.kind === 'map' ? 0 : rest.choices }));
         for (let i = 1; i < rules.length; i++) expect(rules[i], `${game.id} ${band} level ${i + 1}`).not.toBe(rules[i - 1]);
+      }
+    }
+  });
+
+  it('never asks for more flags than there are to paint', () => {
+    const painter = GAMES.find((g) => g.id === 'flag-painter')!;
+    for (const band of BANDS) {
+      for (let level = 1; level <= LEVEL_COUNT; level++) {
+        const { tier, threeParts, count } = levelSpec(painter, level, band);
+        const flags = COUNTRIES.filter((c) => c.tier <= tier && c.code in FLAG_SHAPES && (!threeParts || FLAG_SHAPES[c.code].length >= 3));
+        expect(flags.length, `${band} ${level}`).toBeGreaterThanOrEqual(count);
       }
     }
   });

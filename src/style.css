@@ -156,6 +156,7 @@ h3 { margin: 0 0 .5rem; }
   .bar { padding-block: .25rem; }
   .hud { height: 64px; }
   .prompt { height: 4rem; }
+  .prompt h1 { font-size: 1.4rem; line-height: 1.25; margin: 0; }
 }
 @media (max-width: 360px) {
   .bar { gap: .25rem; padding-inline: .25rem; flex-wrap: nowrap; }

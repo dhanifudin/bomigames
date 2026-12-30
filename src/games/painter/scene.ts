@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { COUNTRIES, type Country } from '../../data/countries';
 import { flagPic } from '../../themes/countries';
 import { sample, shuffle } from '../../core/random';
+import { drawAnswers } from '../../core/round';
 import { BoardScene, INK, SUN, type Card } from '../base';
 import type { GameHost } from '../types';
 import { FLAG_SHAPES, PAINTS, type ColorName } from './shapes';
@@ -19,7 +20,8 @@ export default class Painter extends BoardScene {
 
   constructor(host: GameHost) {
     super(host);
-    this.flags = sample(COUNTRIES.filter((c) => c.code in FLAG_SHAPES), host.spec.count);
+    const paintable = COUNTRIES.filter((c) => c.code in FLAG_SHAPES && (!host.spec.threeParts || FLAG_SHAPES[c.code].length >= 3));
+    this.flags = drawAnswers(paintable, host.spec.tier, host.spec.count);
   }
 
   preload(): void {

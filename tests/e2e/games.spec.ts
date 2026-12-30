@@ -84,7 +84,7 @@ for (const [game, band] of [
       await play(page);
       await expect(page.locator('.result.won')).toBeVisible();
       const data = await saved(page);
-      if (game.endsWith('catch')) expect(data.stars[`${game}:${level}`]).toBeGreaterThan(0);
+      if (game.endsWith('catch') || game.endsWith('fly') || game.endsWith('rocket')) expect(data.stars[`${game}:${level}`]).toBeGreaterThan(0);
       else expect(data.stars[`${game}:${level}`]).toBe(3);
       expect(data.stamps.length).toBeGreaterThan(0);
       expect(data.coins).toBeGreaterThan(0);
@@ -388,6 +388,31 @@ test('limited tries end a memory level', async ({ page }) => {
     return s.targetList().find((t: any) => up < 0 || codes[+t.id] !== codes[up]) ?? null;
   });
   await expect(page.locator('.result.lost')).toBeVisible();
+});
+
+test('a caught stone costs a heart', async ({ page }) => {
+  const errors = await open(page, '/play/animal-catch/4', { passed: 3 });
+  // Sit under each stone as it comes.
+  const hearts = page.locator('.hearts');
+  for (let i = 0; i < 400 && (await hearts.getAttribute('aria-label')) === '3 nyawa'; i++) {
+    const point = await page.evaluate(() => {
+      const s = (window as any).__bomi;
+      if (!s?.scene?.isActive() || s.busy) return null;
+      const stone = s.targetList().find((t: any) => t.id === 'stone');
+      return stone ? { x: stone.x, y: (s.h * 0.95) / s.u } : null;
+    });
+    if (point) await tapBoard(page, point, 3000).catch(() => {});
+    await page.waitForTimeout(250);
+  }
+  await expect(hearts).not.toHaveAttribute('aria-label', '3 nyawa');
+  expect(errors).toEqual([]);
+});
+
+test('flying into a cloud costs a heart', async ({ page }) => {
+  const errors = await open(page, '/play/animal-fly/4', { passed: 3 });
+  // The first cloud heads for the flyer, so doing nothing hits it.
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '2 nyawa', { timeout: 120_000 });
+  expect(errors).toEqual([]);
 });
 
 test('leaving a game removes its canvas', async ({ page }) => {

@@ -7,6 +7,8 @@ export type Twist =
   | 'more' | 'new' | 'alike' | 'hide' | 'reverse' | 'swap' | 'shell' | 'boss'
   | 'preview' | 'noPreview' | 'pairs' | 'missSwap' | 'tries'
   | 'voice' | 'neighbours' | 'backwards'
+  | 'two' | 'stones' | 'faster' | 'wind' | 'catchTwo' | 'clouds' | 'drift' | 'blindGates'
+  | 'colours' | 'model' | 'stripes' | 'manyColours' | 'memory'
   | 'litThree' | 'litAll' | 'unlit' | 'noFlag' | 'small' | 'world';
 
 export interface LevelSpec {
@@ -26,7 +28,7 @@ export interface LevelSpec {
   hideAfter: number;
   /** Times hidden cards trade places. */
   shuffles: number;
-  /** Cards keep trading places while the player looks. */
+  /** Cards or gates keep moving while the player looks. */
   drift: boolean;
   /** Capital questions ask for the country instead. */
   reverse: boolean;
@@ -55,6 +57,22 @@ export interface LevelSpec {
   seconds: number;
   /** Seconds for a falling thing to cross the board. */
   speed: number;
+  /** How far one thing falls before the next appears, as a share of the board. */
+  gap: number;
+  /** Every nth falling thing is a stone to avoid; 0 means none. */
+  stones: number;
+  /** Falling things sway from side to side. */
+  wind: boolean;
+  /** Right catches needed for one question. */
+  need: number;
+  /** Basket width, 1 being normal. */
+  basket: number;
+  /** Clouds to dodge on the way to the gates. */
+  clouds: number;
+  /** Gates turn blank near the end. */
+  gateHide: boolean;
+  /** Only flags with three or more areas to paint. */
+  threeParts: boolean;
   /** A guessing game gives the harder last clue. */
   tricky: boolean;
 }
@@ -77,26 +95,35 @@ const CARDS: Ladder = {
   '6-7': [2, 3, 3, 4, 4, 4, 4, 5],
   '8-10': [3, 4, 4, 5, 5, 5, 6, 6],
 };
-const FLAG_CHOICES: Ladder = {
-  '4-5': [2, 2, 2, 3, 3, 3, 4, 4],
-  '6-7': [2, 3, 3, 4, 4, 5, 5, 6],
-  '8-10': [3, 4, 4, 5, 5, 6, 6, 6],
+/** Gates side by side. */
+const GATES: Ladder = {
+  '4-5': [2, 3, 3, 3, 3, 3, 3, 4],
+  '6-7': [2, 3, 3, 3, 4, 4, 4, 4],
+  '8-10': [2, 3, 3, 4, 4, 4, 4, 4],
 };
-const CAPITAL_CHOICES: Ladder = {
-  '4-5': [2, 2, 3, 3, 3, 4, 4, 4],
-  '6-7': [2, 2, 3, 3, 3, 4, 4, 4],
-  '8-10': [2, 3, 3, 4, 4, 5, 5, 5],
+/** Kinds of thing falling in a catching game. */
+const FALLING: Ladder = {
+  '4-5': [2, 2, 2, 3, 3, 3, 3, 4],
+  '6-7': [2, 3, 3, 3, 4, 4, 4, 5],
+  '8-10': [3, 3, 4, 4, 5, 5, 5, 6],
+};
+/** Catching takes longer per question, and the last levels ask for two of each. */
+const CATCHES: Ladder = {
+  '4-5': [3, 3, 4, 4, 4, 4, 4, 4],
+  '6-7': [4, 4, 5, 5, 5, 5, 5, 5],
+  '8-10': [4, 5, 5, 6, 6, 6, 6, 6],
 };
 const PAIRS = same([3, 4, 4, 4, 5, 5, 6, 8]);
+/** Flags to paint. There are only so many in each tier, so these stay small. */
 const PAINT_FLAGS: Ladder = {
-  '4-5': [1, 2, 2, 3, 3, 4, 4, 5],
-  '6-7': [2, 2, 3, 3, 4, 4, 5, 6],
-  '8-10': [2, 3, 4, 5, 5, 6, 7, 8],
+  '4-5': [1, 2, 2, 2, 2, 3, 3, 4],
+  '6-7': [1, 2, 3, 3, 3, 4, 4, 5],
+  '8-10': [2, 2, 3, 3, 3, 4, 5, 6],
 };
 const SPEED: Ladder = {
-  '4-5': [7, 6.5, 6.5, 6, 6, 5.5, 5.5, 5],
-  '6-7': [6, 5.5, 5, 5, 4.5, 4.5, 4, 4],
-  '8-10': [5, 4.5, 4, 4, 3.5, 3.5, 3, 3],
+  '4-5': [7, 7, 6.5, 6.5, 5.5, 5.5, 5.5, 5],
+  '6-7': [6, 6, 5.5, 5.5, 4.5, 4.5, 4.5, 4],
+  '8-10': [5, 5, 4.5, 4.5, 3.5, 3.5, 3.5, 3],
 };
 /** Animals on the board of a guessing game. */
 const SUSPECTS: Ladder = {
@@ -104,13 +131,18 @@ const SUSPECTS: Ladder = {
   '6-7': [4, 6, 6, 8, 8, 9, 9, 10],
   '8-10': [6, 8, 8, 10, 10, 10, 10, 12],
 };
-const DECOYS = [1, 1, 2, 2, 2, 3, 3, 3];
-const PEEK: Ladder = {
-  '4-5': Array<number>(LEVEL_COUNT).fill(Infinity),
-  '6-7': [Infinity, Infinity, 6, 5, 4, 4, 3, 3],
-  '8-10': [4, 3, 3, 0, 0, 0, 0, 0],
+/** Wrong paints in the palette. */
+const DECOYS: Ladder = {
+  '4-5': [0, 1, 1, 2, 2, 3, 3, 4],
+  '6-7': [0, 2, 2, 2, 2, 4, 4, 5],
+  '8-10': [0, 2, 2, 3, 3, 4, 4, 5],
 };
-
+/** Seconds the model flag shows. */
+const PEEK: Ladder = {
+  '4-5': [Infinity, Infinity, Infinity, 8, 8, 8, 4, 3],
+  '6-7': [Infinity, Infinity, Infinity, 6, 6, 6, 3, 2],
+  '8-10': [Infinity, Infinity, Infinity, 4, 4, 4, 2, 0],
+};
 /** How long younger and older players get to look. */
 const LOOK: Record<Band, { hide: number; preview: [number, number]; swaps: number; tries: number }> = {
   '4-5': { hide: 5, preview: [5, 3], swaps: 1, tries: 3 },
@@ -122,6 +154,9 @@ const LOOK: Record<Band, { hide: number; preview: [number, number]; swaps: numbe
 const TAP: (Twist | undefined)[] = [undefined, 'more', 'new', 'alike', 'hide', 'swap', 'shell', 'boss'];
 const MEMORY: Twist[] = ['preview', 'pairs', 'noPreview', 'alike', 'pairs', 'missSwap', 'tries', 'boss'];
 const GUESS: (Twist | undefined)[] = [undefined, 'more', 'new', 'more', 'voice', 'neighbours', 'backwards', 'boss'];
+const CATCH: (Twist | undefined)[] = [undefined, 'two', 'new', 'stones', 'faster', 'wind', 'catchTwo', 'boss'];
+const FLY: (Twist | undefined)[] = [undefined, 'more', 'new', 'clouds', 'faster', 'drift', 'blindGates', 'boss'];
+const PAINT: (Twist | undefined)[] = [undefined, 'colours', 'new', 'model', 'stripes', 'manyColours', 'memory', 'boss'];
 const MAP: (Twist | undefined)[] = [undefined, 'litThree', 'litAll', 'unlit', 'noFlag', 'small', 'world', 'boss'];
 
 export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, band: Band): LevelSpec {
@@ -129,12 +164,13 @@ export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, 
   const look = LOOK[band];
   const boss = level === LEVEL_COUNT;
   const spec: LevelSpec = {
-    level, boss, count: QUESTIONS[band][i], choices: FLAG_CHOICES[band][i],
+    level, boss, count: QUESTIONS[band][i], choices: CARDS[band][i],
     tier: level <= 2 ? 1 : level <= 5 ? 2 : 3,
     lookalikes: level <= 3 ? 'avoid' : level >= 6 ? 'prefer' : 'any',
     names: false, hideAfter: 0, shuffles: 0, drift: false, reverse: false, preview: 0, missSwap: false, tries: 0,
     voiceOnly: false, backwards: false, places: 0, noFlag: false, small: false, world: false,
-    decoys: 0, peek: 0, seconds: timerFor(band, level), speed: SPEED[band][i], tricky: false,
+    decoys: 0, peek: 0, seconds: timerFor(band, level), speed: 0, tricky: false,
+    gap: 0, stones: 0, wind: false, need: 1, basket: 1, clouds: 0, gateHide: false, threeParts: false,
     twist: boss ? 'boss' : undefined,
   };
   const similar = level >= 4 ? 'prefer' : 'avoid';
@@ -147,9 +183,29 @@ export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, 
       tries: level >= 7 ? Math.ceil(count * look.tries) : 0, seconds: 0,
     };
   }
-  if (game.mechanic === 'painter') return { ...spec, count: PAINT_FLAGS[band][i], decoys: DECOYS[i], peek: PEEK[band][i], seconds: 0 };
-  // Falling things set their own pace; there is no answer timer on top.
-  if (game.mechanic === 'catch') return { ...spec, seconds: 0 };
+  if (game.mechanic === 'painter') {
+    return {
+      ...spec, twist: PAINT[i], count: PAINT_FLAGS[band][i], lookalikes: 'any',
+      decoys: DECOYS[band][i], peek: PEEK[band][i], threeParts: level >= 5, seconds: 0,
+    };
+  }
+  // Falling and flying set their own pace; there is no answer timer on top.
+  const moving = { ...spec, speed: SPEED[band][i], lookalikes: level >= 5 ? 'prefer' as const : 'avoid' as const, seconds: 0 };
+  if (game.mechanic === 'catch') {
+    return {
+      ...moving, twist: CATCH[i], count: CATCHES[band][i], choices: FALLING[band][i],
+      gap: level === 1 ? 0.95 : 0.45,
+      stones: level >= 4 ? (band === '4-5' ? 4 : 3) : 0,
+      wind: level >= 6, need: level >= 7 ? 2 : 1, basket: boss ? 0.75 : 1,
+    };
+  }
+  // Four gates is as many as fit side by side on a phone.
+  if (game.mechanic === 'fly') {
+    return {
+      ...moving, twist: FLY[i], choices: GATES[band][i],
+      clouds: boss ? 2 : level >= 4 ? 1 : 0, drift: level >= 6, gateHide: level >= 7,
+    };
+  }
   // Hints take time to hear; a quick guess earns coins instead.
   if (game.mechanic === 'guess') {
     return {
@@ -157,11 +213,6 @@ export function levelSpec(game: Pick<Game, 'mechanic' | 'kind'>, level: number, 
       lookalikes: level >= 6 ? 'prefer' : 'any', voiceOnly: level >= 5, backwards: level >= 7,
       tricky: band === '8-10' || (band === '6-7' && level >= 5), seconds: 0,
     };
-  }
-  // Four gates is as many as fit side by side on a phone.
-  if (game.mechanic === 'fly') {
-    const choices = game.kind === 'capital' ? CAPITAL_CHOICES[band][i] : FLAG_CHOICES[band][i];
-    return { ...spec, choices: Math.min(choices, 4), seconds: 0 };
   }
   if (game.kind === 'map') {
     return {

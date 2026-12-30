@@ -5,20 +5,23 @@ import { INK, SUN, type Card, type Target } from '../base';
 import { QuestionScene } from '../questions';
 
 /** x and y are shares of the board, so a rotated phone keeps the game going. */
-interface Falling { choice: Choice; x: number; y: number; view?: Card }
+interface Falling { choice: Choice; base: number; x: number; y: number; phase: number; view?: Card }
 
 const LANES = 3;
 /** Height of the basket rim, as a share of the board. */
 const RIM = 0.84;
-/** How far one thing falls before the next appears. */
-const GAP = 0.4;
+/** How far the wind pushes a thing to each side. */
+const SWAY = 0.1;
+const STONE: Choice = { id: 'stone', name: { id: 'batu', en: 'stone' } };
 
 export default class Catch extends QuestionScene {
   private falling: Falling[] = [];
   private bag: Choice[] = [];
   private basketX = 0.5;
   private basket?: Phaser.GameObjects.Graphics;
-  private since = GAP;
+  private since = 9;
+  private drops = 0;
+  private got = 0;
   private lane = 1;
 
   create(): void {
@@ -32,7 +35,8 @@ export default class Catch extends QuestionScene {
   protected ask(): void {
     this.falling = [];
     this.bag = [];
-    this.since = GAP;
+    this.since = 9;
+    this.got = 0;
     this.prompt();
     this.redraw();
   }
@@ -58,7 +62,7 @@ export default class Catch extends QuestionScene {
 
   draw(): void {
     for (const thing of this.falling) thing.view = this.thingCard(thing);
-    const bw = Math.min(this.w / LANES, 150 * this.u);
+    const bw = Math.min(this.w / LANES, 150 * this.u) * this.host.spec.basket;
     // A short board (phone on its side) gets a shallow basket, so it is not cut off.
     const depth = Math.min(bw * 0.45, this.h * (1 - RIM) - 4 * this.u);
     const g = this.add.graphics({ x: this.basketX * this.w, y: RIM * this.h });
@@ -66,6 +70,9 @@ export default class Catch extends QuestionScene {
     g.lineStyle(4 * this.u, INK, 1).strokePoints([{ x: -bw / 2, y: 0 }, { x: bw / 2, y: 0 }, { x: bw * 0.34, y: depth }, { x: -bw * 0.34, y: depth }] as Phaser.Math.Vector2[], true, true);
     g.lineBetween(-bw * 0.4, depth * 0.45, bw * 0.4, depth * 0.45).lineBetween(0, 0, 0, depth);
     this.basket = g;
+    if (this.host.spec.need > 1 && !this.outcome) {
+      this.label(this.w - 34 * this.u, 24 * this.u, `${this.got}/${this.host.spec.need}`, 28 * this.u, this.w);
+    }
 
     if (this.outcome && !this.outcome.right) this.reveal();
   }
@@ -85,6 +92,7 @@ export default class Catch extends QuestionScene {
   private thingCard(thing: Falling): Card {
     const { width, height } = this.size;
     const { picture, name } = thing.choice;
+    if (thing.choice === STONE) return this.stone(thing, height * 0.45);
     const card = this.card(thing.choice.id, thing.x * this.w, thing.y * this.h, width, height, { fill: picture ? 0xc3cfdb : 0xffffff });
     card.add(picture
       ? this.picture(picture.src, 0, 0, width * 0.84, height * 0.84)
@@ -92,39 +100,87 @@ export default class Catch extends QuestionScene {
     return card;
   }
 
+  private stone(thing: Falling, r: number): Card {
+    const card = this.card('stone', thing.x * this.w, thing.y * this.h, r * 2, r * 2);
+    const shape = [[-0.9, 0.2], [-0.55, -0.7], [0.25, -0.95], [0.95, -0.25], [0.75, 0.7], [-0.3, 0.9]]
+      .map(([x, y]) => ({ x: x * r, y: y * r })) as Phaser.Math.Vector2[];
+    card.face.clear().fillStyle(0x8494a7, 1).fillPoints(shape, true)
+      .lineStyle(4 * this.u, INK, 1).strokePoints(shape, true, true)
+      .lineStyle(3 * this.u, INK, 0.5).lineBetween(-r * 0.3, -r * 0.3, r * 0.15, r * 0.05);
+    return card;
+  }
+
+  /** Where a thing is across the board when it has fallen to y. */
+  private xAt(thing: Pick<Falling, 'base' | 'phase'>, y: number): number {
+    return this.host.spec.wind ? thing.base + Math.sin(y * 7 + thing.phase) * SWAY : thing.base;
+  }
+
   private drop(): void {
-    if (!this.bag.length) {
-      // With many choices the right one is added twice, so the wait stays short.
-      const right = this.item.choices.find((c) => c.id === this.item.answer)!;
-      this.bag = shuffle(this.item.choices.length > 3 ? [...this.item.choices, right] : this.item.choices);
-    }
+    const { stones, need } = this.host.spec;
+    this.drops++;
     this.lane = (this.lane + 1 + Math.floor(Math.random() * (LANES - 1))) % LANES;
-    const thing: Falling = { choice: this.bag.pop()!, x: (this.lane + 0.5) / LANES, y: -0.1 };
+    let choice = STONE;
+    if (!stones || this.drops % stones) {
+      if (!this.bag.length) {
+        // With many choices, or two to catch, the right one is added twice to keep the wait short.
+        const right = this.item.choices.find((c) => c.id === this.item.answer)!;
+        this.bag = shuffle(this.item.choices.length > 3 || need > 1 ? [...this.item.choices, right] : this.item.choices);
+      }
+      choice = this.bag.pop()!;
+    }
+    const thing: Falling = { choice, base: (this.lane + 0.5) / LANES, x: 0, y: -0.1, phase: Math.random() * Math.PI * 2 };
+    thing.x = this.xAt(thing, thing.y);
     thing.view = this.thingCard(thing);
     this.falling.push(thing);
     if (this.basket) this.children.bringToTop(this.basket);
   }
 
+  private remove(thing: Falling): void {
+    thing.view?.destroy();
+    this.falling.splice(this.falling.indexOf(thing), 1);
+  }
+
+  /** Half the width that counts as caught. */
+  private get reach(): number {
+    return (0.5 / LANES + 0.02) * this.host.spec.basket;
+  }
+
+  private land(thing: Falling): void {
+    if (thing.choice === STONE) {
+      this.remove(thing);
+      const alive = this.host.wrong();
+      this.fail(this.basketX * this.w, RIM * this.h, 80 * this.u);
+      if (!alive) this.after(1400, () => this.host.finish());
+      return;
+    }
+    const right = thing.choice.id === this.item.answer;
+    if (right && ++this.got < this.host.spec.need) {
+      this.falling.splice(this.falling.indexOf(thing), 1);
+      this.redraw();
+      const mark = this.tick(this.basketX * this.w, RIM * this.h);
+      this.tweens.add({ targets: mark, alpha: 0, delay: 500, duration: 300, onComplete: () => mark.destroy() });
+      return;
+    }
+    this.resolve(thing.choice.id, right);
+  }
+
   update(_: number, delta: number): void {
     if (this.busy) return;
-    const step = Math.min(delta, 100) / 1000 / this.host.spec.speed;
+    const { speed, gap } = this.host.spec;
+    const step = Math.min(delta, 100) / 1000 / speed;
     this.since += step;
-    if (this.since >= GAP) {
+    if (this.since >= gap) {
       this.since = 0;
       this.drop();
     }
     for (const thing of [...this.falling]) {
       const before = thing.y;
       thing.y += step;
-      if (thing.view) thing.view.y = thing.y * this.h;
+      thing.x = this.xAt(thing, thing.y);
+      thing.view?.setPosition(thing.x * this.w, thing.y * this.h);
       // Caught when it crosses the rim above the basket.
-      if (before < RIM && thing.y >= RIM && Math.abs(thing.x - this.basketX) < 0.5 / LANES + 0.02) {
-        return this.resolve(thing.choice.id, thing.choice.id === this.item.answer);
-      }
-      if (thing.y > 1.15) {
-        thing.view?.destroy();
-        this.falling.splice(this.falling.indexOf(thing), 1);
-      }
+      if (before < RIM && thing.y >= RIM && Math.abs(thing.x - this.basketX) < this.reach) return this.land(thing);
+      if (thing.y > 1.15) this.remove(thing);
     }
   }
 
@@ -139,10 +195,13 @@ export default class Catch extends QuestionScene {
   answerPoint(): { x: number; y: number } {
     const coming = this.falling.filter((f) => f.y < RIM).sort((a, b) => b.y - a.y);
     const want = coming.find((f) => f.choice.id === this.item.answer);
-    let lane = want ? Math.floor(want.x * LANES) : 0;
-    // Step aside while something else is about to land in that lane first.
+    let x = want ? this.xAt(want, RIM) : 0.5;
+    // Step aside while something else is about to land there first.
     const first = coming[0];
-    if (first && first.choice.id !== this.item.answer && Math.floor(first.x * LANES) === lane) lane = (lane + 1) % LANES;
-    return { x: ((lane + 0.5) / LANES) * this.w / this.u, y: (this.h * 0.95) / this.u };
+    if (first && first.choice.id !== this.item.answer) {
+      const there = this.xAt(first, RIM);
+      if (!want || Math.abs(there - x) <= this.reach + 0.03) x = there < 0.5 ? 0.9 : 0.1;
+    }
+    return { x: (x * this.w) / this.u, y: (this.h * 0.95) / this.u };
   }
 }

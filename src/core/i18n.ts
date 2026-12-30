@@ -47,6 +47,19 @@ export const UI = {
 
 /** Announced before a level that brings something new. */
 export const TWISTS: Record<string, { icon: string; text: Text }> = {
+  two: { icon: '✌️', text: t('Sekarang jatuh dua-dua!', 'Now they fall two at a time!') },
+  stones: { icon: '🪨', text: t('Awas, jangan tangkap batu!', 'Careful, do not catch the stones!') },
+  faster: { icon: '⚡', text: t('Lebih cepat, dan ada yang mirip!', 'Faster, and some look alike!') },
+  wind: { icon: '💨', text: t('Ada angin! Benda jadi bergoyang.', 'It is windy! Things sway.') },
+  catchTwo: { icon: '✌️', text: t('Tangkap dua yang benar!', 'Catch two right ones!') },
+  clouds: { icon: '☁️', text: t('Hindari awannya!', 'Dodge the clouds!') },
+  drift: { icon: '↔️', text: t('Pintunya bergerak!', 'The gates are moving!') },
+  blindGates: { icon: '🙈', text: t('Pintu akan tertutup. Ingat tempatnya!', 'The gates will close up. Remember which is which!') },
+  colours: { icon: '🎨', text: t('Ada warna pengecoh!', 'Some colors are not needed!') },
+  model: { icon: '⏳', text: t('Contohnya akan hilang!', 'The example will disappear!') },
+  stripes: { icon: '🚩', text: t('Bendera dengan tiga bagian!', 'Flags with three parts!') },
+  manyColours: { icon: '🌈', text: t('Banyak sekali warnanya!', 'So many colors!') },
+  memory: { icon: '🧠', text: t('Lihat sebentar, lalu warnai dari ingatan!', 'A quick look, then paint from memory!') },
   more: { icon: '➕', text: t('Sekarang lebih banyak pilihan!', 'Now there are more to choose from!') },
   new: { icon: '✨', text: t('Ada teman baru!', 'New ones join in!') },
   alike: { icon: '👀', text: t('Awas, ada yang mirip!', 'Careful, some look alike!') },
