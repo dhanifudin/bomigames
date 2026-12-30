@@ -4,20 +4,29 @@ export const ROUND_LENGTH = 5;
 
 export interface Item { code: string }
 
-/** Flags that are too alike to show side by side to the youngest players. */
-const LOOKALIKES: string[][] = [['au', 'nz'], ['it', 'mx', 'ng'], ['fr', 'nl', 'gb'], ['de', 'eg'], ['in', 'eg']];
+/** Flags and animals that are easy to mix up: kept apart at first, put together later. */
+const LOOKALIKES: string[][] = [['au', 'nz'], ['it', 'mx', 'ng'], ['fr', 'nl', 'gb'], ['de', 'eg'], ['in', 'eg'],
+  ['tiger', 'lion'], ['monkey', 'orangutan'], ['bear', 'panda', 'polarbear', 'koala'], ['whale', 'dolphin', 'shark'],
+  ['cow', 'sheep', 'horse'], ['chicken', 'duck', 'penguin'], ['zebra', 'horse', 'giraffe']];
 
 export const looksAlike = (a: string, b: string): boolean =>
   LOOKALIKES.some((group) => a !== b && group.includes(a) && group.includes(b));
 
 export interface Question<T extends Item> { answer: T; choices: T[] }
 
+/** What a level asks about: things up to its tier, with at least half from the newest. */
+export function drawAnswers<T extends { tier: number }>(all: readonly T[], tier: number, length: number, rng: Rng = Math.random): T[] {
+  const newest = sample(all.filter((x) => x.tier === tier), Math.ceil(length / 2), rng);
+  const rest = all.filter((x) => x.tier <= tier && !newest.includes(x));
+  return shuffle([...newest, ...sample(rest, length - newest.length, rng)], rng);
+}
+
 export function makeQuestions<T extends Item>(
   pool: readonly T[],
   choiceCount: number,
-  { length = ROUND_LENGTH, avoidLookalikes = false, preferLookalikes = false, rng = Math.random as Rng } = {},
+  { length = ROUND_LENGTH, answers = undefined as readonly T[] | undefined, avoidLookalikes = false, preferLookalikes = false, rng = Math.random as Rng } = {},
 ): Question<T>[] {
-  return sample(pool, length, rng).map((answer) => {
+  return (answers ?? sample(pool, length, rng)).map((answer) => {
     const choices = [answer];
     let others = shuffle(pool, rng);
     if (preferLookalikes) {
@@ -31,4 +40,20 @@ export function makeQuestions<T extends Item>(
     }
     return { answer, choices: shuffle(choices, rng) };
   });
+}
+
+/** Things for a memory board: lookalikes either kept apart or gathered together. */
+export function drawPairs<T extends Item>(pool: readonly T[], count: number, similar: boolean, rng: Rng = Math.random): T[] {
+  const picked: T[] = [];
+  const add = (item: T) => { if (picked.length < count && !picked.includes(item)) picked.push(item); };
+  for (const item of shuffle(pool, rng)) {
+    if (picked.length === count) break;
+    const twins = pool.filter((other) => looksAlike(item.code, other.code));
+    if (similar) {
+      if (twins.length && picked.length + 2 <= count) { add(item); add(shuffle(twins, rng)[0]); }
+    } else if (!picked.some((other) => looksAlike(other.code, item.code))) add(item);
+  }
+  // Not enough of one sort: fill up with anything.
+  for (const item of shuffle(pool, rng)) add(item);
+  return shuffle(picked, rng);
 }

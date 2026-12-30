@@ -1,9 +1,9 @@
 import { speak, voiceProblem } from '../core/audio';
-import { UI, type Lang } from '../core/i18n';
+import { TWISTS, UI, type Lang } from '../core/i18n';
 import { load, save, unlocked, type Save } from '../core/progress';
 import { BANDS, type Band } from '../core/session';
 import { canPlay, worldOfGame } from '../themes';
-import { LEVEL_COUNT } from '../themes/levels';
+import { LEVEL_COUNT, levelSpec } from '../themes/levels';
 import type { Game, World } from '../themes/types';
 import { button, el, icon } from './dom';
 import { BACK, COIN, LOCK, STAR, STAR_EMPTY } from './icons';
@@ -58,7 +58,7 @@ export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElem
 }
 
 export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElement {
-  return frame(lang, redraw, game.title[lang], (data) => {
+  return frame(lang, redraw, game.title[lang], (data, band) => {
     const nodes = Array.from({ length: LEVEL_COUNT }, (_, i) => {
       const level = i + 1;
       const boss = level === LEVEL_COUNT;
@@ -73,6 +73,8 @@ export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElemen
         open ? el('strong', {}, boss ? '👑' : String(level)) : icon(LOCK),
         el('span', { class: 'stars' }, ...[1, 2, 3].map((n) => icon(n <= stars ? STAR : STAR_EMPTY))),
       );
+      const { twist } = levelSpec(game, level, band);
+      if (twist && !boss) node.append(el('span', { class: 'sign', title: TWISTS[twist].text[lang], 'aria-hidden': 'true' }, TWISTS[twist].icon));
       return el('li', {}, node);
     });
     const world = worldOfGame(game);

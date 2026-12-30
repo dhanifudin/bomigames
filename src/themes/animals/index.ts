@@ -1,6 +1,7 @@
 import { t, type Text } from '../../core/i18n';
 import type { Choice, Hint, Pair, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
+import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
 import { art } from '../art';
 import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
@@ -16,10 +17,17 @@ const animalChoice = (a: Animal): Choice => ({ id: a.id, name: a.name, picture: 
 
 const named = (a: Animal): Text => t(`Yang benar: ${a.name.id}`, `This is the ${a.name.en}`);
 
+const coded = ANIMALS.map((animal) => ({ code: animal.id, tier: animal.tier, animal }));
+
+/** The animals a level asks about. */
+const asked = (spec: LevelSpec, from: Animal[] = ANIMALS): Animal[] => drawAnswers(from, spec.tier, spec.count);
+
 const whichQuestions = (spec: LevelSpec): Question[] =>
-  sample(ANIMALS, spec.count).map((a) => ({
-    item: a.id, answer: a.id,
-    choices: options(a, ANIMALS.filter((o) => o !== a), spec.choices).map(animalChoice),
+  makeQuestions(coded.filter((c) => c.tier <= spec.tier), spec.choices, {
+    answers: drawAnswers(coded, spec.tier, spec.count),
+    avoidLookalikes: spec.lookalikes === 'avoid', preferLookalikes: spec.lookalikes === 'prefer',
+  }).map(({ answer: { animal: a }, choices }) => ({
+    item: a.id, answer: a.id, choices: choices.map((c) => animalChoice(c.animal)),
     prompt: t(`Mana ${a.name.id}?`, `Where is the ${a.name.en}?`), praise: a.name, reveal: named(a),
   }));
 
@@ -27,7 +35,7 @@ const whichQuestions = (spec: LevelSpec): Question[] =>
 const hasMainFood = (id: string): boolean => id !== 'bear';
 
 const foodQuestions = (spec: LevelSpec): Question[] =>
-  sample(ANIMALS.filter((a) => hasMainFood(a.id)), spec.count).map((a) => ({
+  asked(spec, ANIMALS.filter((a) => hasMainFood(a.id))).map((a) => ({
     item: a.id, answer: a.food, picture: a.picture,
     choices: options(a.food, wrongFoods(a, Object.keys(FOODS) as FoodId[]), spec.choices)
       .map((id) => ({ id, name: FOODS[id].name, picture: FOODS[id].picture })),
@@ -37,7 +45,7 @@ const foodQuestions = (spec: LevelSpec): Question[] =>
   }));
 
 const homeQuestions = (spec: LevelSpec): Question[] =>
-  sample(ANIMALS, spec.count).map((a) => ({
+  asked(spec).map((a) => ({
     item: a.id, answer: a.home, picture: a.picture,
     choices: options(a.home, wrongHomes(a, Object.keys(HOMES) as HomeId[]), spec.choices)
       .map((id) => ({ id, name: HOMES[id].name, picture: HOMES[id].picture })),
@@ -84,19 +92,23 @@ function hints(a: Animal, spec: LevelSpec): Hint[] {
   const where: Hint = { text: t(`Aku tinggal ${home.where.id}`, `I live ${home.where.en}`), picture: home.picture };
   const food: Hint = { text: t(`Makanan utamaku ${eats(a.food).id}`, `I mostly eat ${eats(a.food).en}`), picture: FOODS[a.food].picture };
   const [first, second] = firstTrait(a) === 'home' ? [where, food] : [food, where];
-  const opening = { ...first, text: t(`${first.text.id}. Siapa aku?`, `${first.text.en}. Who am I?`) };
-  return [opening, second, { text: spec.tricky ? a.clues.tricky : a.clues.simple }];
+  const clue: Hint = { text: spec.tricky ? a.clues.tricky : a.clues.simple };
+  // Backwards, the clue that is hardest to place alone comes first.
+  const [opening, ...rest] = spec.backwards ? [clue, first, second] : [first, second, clue];
+  return [{ ...opening, text: t(`${opening.text.id}. Siapa aku?`, `${opening.text.en}. Who am I?`) }, ...rest];
 }
 
 const guessQuestions = (spec: LevelSpec): Question[] =>
-  sample(ANIMALS, spec.count).map((a) => ({
+  asked(spec).map((a) => ({
     item: a.id, answer: a.id,
     choices: shuffle([a, ...suspects(a, spec)]).map(animalChoice),
     hints: hints(a, spec),
     prompt: t('Siapa aku?', 'Who am I?'), praise: a.name, reveal: named(a),
   }));
 
-const pairs = (spec: LevelSpec): Pair[] => sample(ANIMALS, spec.count).map((a) => ({ id: a.id, name: a.name, picture: a.picture }));
+const pairs = (spec: LevelSpec): Pair[] =>
+  drawPairs(coded.filter((c) => c.tier <= spec.tier), spec.count, spec.lookalikes === 'prefer')
+    .map(({ animal: a }) => ({ id: a.id, name: a.name, picture: a.picture }));
 
 const GAMES: Game[] = [
   {

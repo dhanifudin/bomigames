@@ -16,7 +16,16 @@ async function open(page: Page, path: string, { band = '4-5' as Band | null, pas
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(path || '/');
+  if (path.startsWith('/play/')) await start(page);
   return errors;
+}
+
+/** Gets past the card that announces what a level adds, when there is one. */
+async function start(page: Page) {
+  const button = page.locator('.start');
+  // A locked address lands on the level map or the game list instead.
+  await button.or(page.locator('.board')).or(page.locator('.path')).or(page.locator('.shelf')).first().waitFor();
+  if (await button.isVisible()) await button.click();
 }
 
 async function tapBoard(page: Page, point: Point, timeout = 15_000) {
@@ -28,7 +37,7 @@ async function tapBoard(page: Page, point: Point, timeout = 15_000) {
 /** The right thing to tap now, for any kind of level. */
 const rightMove = (): Point | null => {
   const s = (window as any).__bomi;
-  if (!s?.scene?.isActive() || s.busy) return null;
+  if (!s?.scene?.isActive() || s.busy || s.moving) return null;
   const point = s.answerPoint?.();
   if (point) return point;
   const list = s.targetList();
@@ -254,7 +263,7 @@ test('memory only takes a heart for forgetting a card already seen', async ({ pa
 });
 
 test('running out of time costs a heart', async ({ page }) => {
-  await open(page, '/play/flag-match/2', { band: '8-10', passed: 1 });
+  await open(page, '/play/flag-match/4', { band: '8-10', passed: 3 });
   await ready(page);
   await expect(page.locator('.timer')).toBeVisible();
   await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '2 nyawa', { timeout: 120_000 });
@@ -346,6 +355,39 @@ test('an old address with # leads to the new one', async ({ page }) => {
   await open(page, '/#/game/flag-match');
   await expect(page.locator('.path')).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/game/flag-match');
+});
+
+test('a level with something new says so first, on the map and before play', async ({ page }) => {
+  await open(page, '/game/flag-match', { passed: 0 });
+  await expect(page.locator('.node[data-level="5"] .sign')).toHaveText('🙈');
+  await page.evaluate(() => localStorage.setItem('bomigames.v1', JSON.stringify({ stamps: [], lang: 'id', band: '4-5', stars: { 'flag-match:1': 1, 'flag-match:2': 1, 'flag-match:3': 1, 'flag-match:4': 1 } })));
+  await page.goto('/play/flag-match/5');
+  await expect(page.locator('.intro h1')).toContainText('bersembunyi');
+  await expect(page.locator('.board')).toHaveCount(0);
+  await page.locator('.start').click();
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '3 nyawa');
+});
+
+test('hidden cards can still be answered from memory', async ({ page }) => {
+  const errors = await open(page, '/play/flag-match/7', { passed: 6 });
+  await page.waitForFunction(() => { const s = (window as any).__bomi; return s?.covered && !s.busy; }, null, { timeout: 120_000 });
+  await tapTarget(page, 'return list.find((t) => t.correct)');
+  await expect(page.locator('.purse')).toHaveText('1');
+  expect(errors).toEqual([]);
+});
+
+test('limited tries end a memory level', async ({ page }) => {
+  await open(page, '/play/flag-memory/7', { passed: 6 });
+  await ready(page);
+  // Turn over two different flags again and again.
+  await play(page, () => {
+    const s = (window as any).__bomi;
+    if (!s?.scene?.isActive() || s.busy) return null;
+    const codes = s.peek();
+    const up = s.tiles.findIndex((t: any) => t.state === 'up');
+    return s.targetList().find((t: any) => up < 0 || codes[+t.id] !== codes[up]) ?? null;
+  });
+  await expect(page.locator('.result.lost')).toBeVisible();
 });
 
 test('leaving a game removes its canvas', async ({ page }) => {

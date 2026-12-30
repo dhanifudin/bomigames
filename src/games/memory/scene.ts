@@ -1,7 +1,8 @@
 import type { Pair } from '../../core/question';
 import { chime } from '../../core/audio';
+import { UI } from '../../core/i18n';
 import { shuffle } from '../../core/random';
-import { BoardScene, INK, SUN } from '../base';
+import { BoardScene, SUN } from '../base';
 import type { GameHost } from '../types';
 
 interface Tile { pair: Pair; kind: 'picture' | 'name'; state: 'down' | 'up' | 'done' }
@@ -12,6 +13,10 @@ export default class Memory extends BoardScene {
   private open: number[] = [];
   /** Cards the player has already turned over. */
   private seen = new Set<number>();
+  /** Every card shows, at the start of an easy level. */
+  private previewing = false;
+  private triesLeft = 0;
+  private moved: number[] = [];
 
   constructor(host: GameHost) {
     super(host);
@@ -27,37 +32,40 @@ export default class Memory extends BoardScene {
   }
 
   create(): void {
+    const { preview, tries } = this.host.spec;
+    this.triesLeft = tries;
+    this.previewing = preview > 0;
     this.start();
+    if (preview) {
+      this.after(preview * 1000, () => { this.previewing = false; this.redraw(); });
+    }
     this.host.prompt(this.host.lang === 'id' ? 'Cari pasangan yang sama!' : 'Find the matching pairs!');
   }
 
   draw(): void {
     const n = this.tiles.length;
-    // Try every column count and keep the one that gives the biggest cards.
-    const size = (cols: number) => Math.min(this.w / cols, (this.h / Math.ceil(n / cols)) * 1.33);
-    const cols = Array.from({ length: n }, (_, i) => i + 1).reduce((best, c) => (size(c) > size(best) ? c : best));
-    const cells = this.grid(n, cols, 0, 0, this.w, this.h);
+    // A level with limited tries counts them down above the cards.
+    const top = this.host.spec.tries ? 34 * this.u : 0;
+    if (top) this.label(this.w / 2, top / 2, `${UI.triesLeft[this.host.lang]}: ${this.triesLeft}`, 22 * this.u, this.w);
+    const cells = this.grid(n, this.bestCols(n, this.w, this.h - top, 1.33), 0, top, this.w, this.h - top);
     this.tiles.forEach((tile, i) => {
       const cell = cells[i];
       const width = Math.min(cell.w * 0.9, cell.h * 0.86 * 1.33);
       const height = width / 1.33;
-      const down = tile.state === 'down';
+      const down = tile.state === 'down' && !this.previewing;
       const card = this.card(`${i}`, cell.x, cell.y, width, height, {
         fill: down ? SUN : tile.kind === 'picture' ? 0xc3cfdb : 0xffffff,
         correct: false,
         onTap: down ? () => this.flip(i) : undefined,
       });
       if (down) {
-        const g = this.add.graphics();
-        g.lineStyle(3 * this.u, INK, 1).strokeCircle(0, 0, height * 0.28)
-          .strokeEllipse(0, 0, height * 0.28, height * 0.56)
-          .lineBetween(-height * 0.28, 0, height * 0.28, 0);
-        card.add(g);
+        this.cardBack(card, height);
       } else if (tile.kind === 'picture') {
         card.add(this.picture(tile.pair.picture.src, 0, 0, width * 0.86, height * 0.86));
       } else {
         card.add(this.label(0, 0, tile.pair.name[this.host.lang], height * 0.24, width * 0.86));
       }
+      if (this.moved.includes(i)) this.glow(card);
       if (tile.state === 'done') this.tickSilently(cell.x + width / 2 - 14 * this.u, cell.y - height / 2 + 14 * this.u);
     });
   }
@@ -68,6 +76,19 @@ export default class Memory extends BoardScene {
     g.fillStyle(0x1f9d63, 1).fillCircle(0, 0, s / 2);
     g.lineStyle(s * 0.12, 0xffffff, 1).beginPath()
       .moveTo(-s * 0.24, 0).lineTo(-s * 0.06, s * 0.18).lineTo(s * 0.25, -s * 0.16).strokePath();
+  }
+
+  /** Two face-down cards trade places, and what was seen of them goes along. */
+  private swap(): void {
+    const down = this.tiles.map((t, i) => (t.state === 'down' ? i : -1)).filter((i) => i >= 0);
+    if (down.length < 2) return;
+    const [i, j] = shuffle(down);
+    [this.tiles[i], this.tiles[j]] = [this.tiles[j], this.tiles[i]];
+    const [si, sj] = [this.seen.has(i), this.seen.has(j)];
+    this.seen[sj ? 'add' : 'delete'](i);
+    this.seen[si ? 'add' : 'delete'](j);
+    this.moved = [i, j];
+    this.after(700, () => { this.moved = []; this.redraw(); });
   }
 
   /** Tile identities for browser tests. */
@@ -89,6 +110,7 @@ export default class Memory extends BoardScene {
     const a = this.tiles[first];
     const b = this.tiles[second];
     this.open = [];
+    if (this.host.spec.tries) this.triesLeft--;
     if (a.pair.id === b.pair.id) {
       a.state = b.state = 'done';
       const streak = this.host.right();
@@ -96,16 +118,19 @@ export default class Memory extends BoardScene {
       this.celebrate(this.w / 2, this.h / 2, streak);
       this.host.say(a.pair.name[this.host.lang]);
       this.host.stamp(a.pair.id);
-      if (this.tiles.every((t) => t.state === 'done')) this.after(1400, () => this.host.finish());
+      const solved = this.tiles.every((t) => t.state === 'done');
+      if (solved || (this.host.spec.tries && !this.triesLeft)) this.after(1400, () => this.host.finish());
       return;
     }
     // Turning up a new card is exploring. It only costs a heart if the right card had been seen.
     const partner = this.tiles.findIndex((t, n) => n !== first && t.pair.id === a.pair.id);
     const alive = knownBefore.has(partner) ? this.host.wrong() : true;
     if (knownBefore.has(partner)) this.fail(this.w / 2, this.h / 2, 90 * this.u);
+    const out = this.host.spec.tries > 0 && this.triesLeft === 0;
     this.after(1100, () => {
-      if (!alive) return this.host.finish();
+      if (!alive || out) return this.host.finish();
       a.state = b.state = 'down';
+      if (this.host.spec.missSwap) this.swap();
       this.redraw();
     });
   }

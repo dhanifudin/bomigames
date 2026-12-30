@@ -1,12 +1,16 @@
 export type Band = '4-5' | '6-7' | '8-10';
 export const BANDS: Band[] = ['4-5', '6-7', '8-10'];
 
-export const heartsFor = (band: Band): number => (band === '4-5' ? 5 : 3);
+/** Levels 1-3 are safe; later ones can be lost. */
+export function heartsFor(band: Band, level: number): number {
+  if (band === '8-10') return level <= 5 ? 3 : 2;
+  return level <= 3 ? 5 : 3;
+}
 
 /** Seconds to answer one question, or 0 for no timer. */
 export function timerFor(band: Band, level: number): number {
   if (band === '6-7') return level >= 4 ? 15 : 0;
-  if (band === '8-10') return level >= 2 ? 10 : 0;
+  if (band === '8-10') return level >= 4 ? 10 : 0;
   return 0;
 }
 

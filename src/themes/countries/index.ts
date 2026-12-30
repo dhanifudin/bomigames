@@ -1,7 +1,7 @@
 import { t, type Text } from '../../core/i18n';
 import type { Choice, Pair, Pic, Question } from '../../core/question';
 import { sample } from '../../core/random';
-import { looksAlike, makeQuestions } from '../../core/round';
+import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
 import { CONTINENTS, COUNTRIES, type Country } from '../../data/countries';
 import { flagUrl } from '../../data/flags';
 import { FLAG_SHAPES } from '../../games/painter/shapes';
@@ -13,8 +13,12 @@ export const flagPic = (code: string): Pic => ({ src: flagUrl(code), w: 480, h: 
 
 const flagChoice = (c: Country): Choice => ({ id: c.code, name: c.name, picture: flagPic(c.code) });
 
-const rounds = (spec: LevelSpec) => makeQuestions(COUNTRIES, spec.choices, {
-  length: spec.count, avoidLookalikes: spec.lookalikes === 'avoid', preferLookalikes: spec.lookalikes === 'prefer',
+/** Countries a level may show: the familiar ones first. */
+const inPlay = (spec: LevelSpec) => COUNTRIES.filter((c) => c.tier <= spec.tier);
+
+const rounds = (spec: LevelSpec) => makeQuestions(inPlay(spec), spec.choices, {
+  answers: drawAnswers(COUNTRIES, spec.tier, spec.count),
+  avoidLookalikes: spec.lookalikes === 'avoid', preferLookalikes: spec.lookalikes === 'prefer',
 });
 
 const named = (c: Country): Text => t(`Yang benar: ${c.name.id}`, `This is ${c.name.en}`);
@@ -38,26 +42,43 @@ const capitalsAsking = (spec: LevelSpec, prompt: (name: Text) => Text): Question
     reveal: t(`Ibu kota ${answer.name.id} adalah ${answer.capital.id}`, `The capital of ${answer.name.en} is ${answer.capital.en}`),
   }));
 
-const capitalQuestions = (spec: LevelSpec) =>
-  capitalsAsking(spec, (n) => t(`Apa ibu kota ${n.id}?`, `What is the capital of ${n.en}?`));
+const capitalQuestions = (spec: LevelSpec): Question[] => (spec.reverse
+  ? rounds(spec).map(({ answer, choices }) => ({
+    item: answer.code, answer: answer.code, choices: choices.map(flagChoice),
+    prompt: t(`${answer.capital.id} ibu kota negara mana?`, `${answer.capital.en} is the capital of which country?`),
+    praise: answer.name, reveal: named(answer),
+  }))
+  : capitalsAsking(spec, (n) => t(`Apa ibu kota ${n.id}?`, `What is the capital of ${n.en}?`)));
 
 const rocketQuestions = (spec: LevelSpec) =>
   capitalsAsking(spec, (n) => t(`Terbang ke ibu kota ${n.id}!`, `Fly to the capital of ${n.en}!`));
 
-const mapQuestions = (spec: LevelSpec): Question[] =>
-  sample(COUNTRIES, spec.count).map((c) => ({
-    item: c.code, answer: c.code, choices: [], picture: flagPic(c.code),
+/** Countries that are hard to hit on a map. */
+const SMALL = ['nl', 'gb', 'kr', 'my', 'th', 'nz', 'de', 'it', 'eg', 'ng'];
+
+/** Which countries are lit up to help find this one. */
+function lit(goal: Country, places: number): string[] {
+  const near = COUNTRIES.filter((c) => c.continent === goal.continent);
+  if (places < 0) return near.map((c) => c.numeric);
+  if (!places) return [];
+  return [goal, ...sample(near.filter((c) => c !== goal), places - 1)].map((c) => c.numeric);
+}
+
+const mapQuestions = (spec: LevelSpec): Question[] => {
+  const small = sample(COUNTRIES.filter((c) => SMALL.includes(c.code)), spec.count);
+  // The longest levels need more countries than there are small ones.
+  const asked = spec.small
+    ? [...small, ...sample(COUNTRIES.filter((c) => !SMALL.includes(c.code)), spec.count - small.length)]
+    : drawAnswers(COUNTRIES, spec.tier, spec.count);
+  return asked.map((c) => ({
+    item: c.code, answer: c.code, choices: [], picture: flagPic(c.code), hidePicture: spec.noFlag, lit: lit(c, spec.places),
     prompt: t(`Ketuk ${c.name.id} di peta`, `Tap ${c.name.en} on the map`), praise: c.name, reveal: named(c),
   }));
+};
 
-function flagPairs(spec: LevelSpec): Pair[] {
-  const picked: Country[] = [];
-  for (const c of sample(COUNTRIES, COUNTRIES.length)) {
-    if (picked.length === spec.count) break;
-    if (!picked.some((other) => looksAlike(other.code, c.code))) picked.push(c);
-  }
-  return picked.map((c) => ({ id: c.code, name: c.name, picture: flagPic(c.code) }));
-}
+const flagPairs = (spec: LevelSpec): Pair[] =>
+  drawPairs(inPlay(spec), spec.count, spec.lookalikes === 'prefer')
+    .map((c) => ({ id: c.code, name: c.name, picture: flagPic(c.code) }));
 
 const GAMES: Game[] = [
   {

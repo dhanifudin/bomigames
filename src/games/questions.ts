@@ -1,6 +1,6 @@
 import type { Choice, Pic, Question } from '../core/question';
 import { shuffle } from '../core/random';
-import { BoardScene, type Card } from './base';
+import { BoardScene, SUN, type Card } from './base';
 import type { GameHost } from './types';
 
 /**
@@ -12,6 +12,9 @@ export abstract class QuestionScene extends BoardScene {
   private missed = new Set<string>();
   /** The choice made on the current question; a null id means time ran out. */
   protected outcome?: { id: string | null; right: boolean };
+
+  /** Answer cards are face down. */
+  protected covered = false;
 
   constructor(host: GameHost) {
     super(host);
@@ -31,7 +34,12 @@ export abstract class QuestionScene extends BoardScene {
 
   protected prompt(): void {
     const { prompt, picture } = this.item;
-    this.host.prompt(prompt[this.host.lang], picture?.src);
+    this.host.prompt(prompt[this.host.lang], this.item.hidePicture ? undefined : picture?.src);
+  }
+
+  /** Stops anything still moving or counting on the current question. */
+  protected settle(): void {
+    this.stopTimer();
   }
 
   /** Extra coins for the current right answer. */
@@ -50,12 +58,14 @@ export abstract class QuestionScene extends BoardScene {
       const ratio = choice.picture ? choice.picture.w / choice.picture.h : 0;
       const w = choice.picture ? Math.min(cell.w * 0.86, cell.h * 0.82 * ratio) : Math.min(cell.w * 0.92, 420 * this.u);
       const h = choice.picture ? w / ratio : Math.min(cell.h * 0.82, 96 * this.u);
+      const faceDown = this.covered && !this.outcome;
       const card = this.card(choice.id, cell.x, cell.y, w, h, {
-        fill: choice.picture ? 0xc3cfdb : 0xffffff,
+        fill: faceDown ? SUN : choice.picture ? 0xc3cfdb : 0xffffff,
         correct: choice.id === answer,
         onTap: () => this.resolve(choice.id, choice.id === answer),
       });
-      this.face(card, choice, w, h);
+      if (faceDown) this.cardBack(card, h);
+      else this.face(card, choice, w, h);
       this.mark(choice, card, cell.x, cell.y, h);
     });
   }
@@ -93,7 +103,7 @@ export abstract class QuestionScene extends BoardScene {
 
   protected resolve(choice: string | null, right: boolean): void {
     const q = this.item;
-    this.stopTimer();
+    this.settle();
     this.busy = true;
     this.outcome = { id: choice, right };
     if (right) {

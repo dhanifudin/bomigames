@@ -133,6 +133,12 @@ h3 { margin: 0 0 .5rem; }
 /* A game fills exactly one screen: the board cannot be scrolled, so nothing may sit below it. */
 #app:has(.play) { display: flex; flex-direction: column; height: 100dvh; }
 .play { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; padding-bottom: .5rem; overflow: auto; }
+.intro { margin: auto; text-align: center; padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.intro .sign { font-size: 6rem; line-height: 1.2; }
+.intro .up { width: 64px; margin: 0; padding: 0; justify-content: center; }
+@media (max-height: 500px) { .intro { gap: .5rem; padding: .25rem; } .intro .sign { font-size: 3rem; } .intro h1 { font-size: 1.4rem; margin: 0; } }
+.node { position: relative; }
+.node .sign { position: absolute; top: -.5rem; right: -.5rem; font-size: 1.3rem; }
 .notice { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: .75rem 1rem; }
 /* Fixed height: a longer question must not resize or shift the board mid-game. */
 .prompt { display: flex; flex: none; height: 5rem; align-items: center; justify-content: center; gap: .75rem; }

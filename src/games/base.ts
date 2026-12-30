@@ -166,6 +166,15 @@ export abstract class BoardScene extends Phaser.Scene {
     return item;
   }
 
+  /** The pattern on the back of a face-down card. */
+  protected cardBack(card: Card, height: number): void {
+    const g = this.add.graphics();
+    g.lineStyle(3 * this.u, INK, 1).strokeCircle(0, 0, height * 0.28)
+      .strokeEllipse(0, 0, height * 0.28, height * 0.56)
+      .lineBetween(-height * 0.28, 0, height * 0.28, 0);
+    card.add(g);
+  }
+
   /** Picture scaled to fit inside a box without stretching. */
   protected picture(key: string, x: number, y: number, maxW: number, maxH: number) {
     const image = this.add.image(x, y, key);

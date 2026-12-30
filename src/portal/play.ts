@@ -1,5 +1,5 @@
 import { chime, hush, speak } from '../core/audio';
-import { UI, type Lang } from '../core/i18n';
+import { TWISTS, UI, type Lang } from '../core/i18n';
 import { addMarks, finishLevel, load } from '../core/progress';
 import { isGold } from '../core/collection';
 import { heartsFor, Session, type Band } from '../core/session';
@@ -35,7 +35,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
   const start = async () => {
     cleanUp();
     const spec: LevelSpec = levelSpec(game, level, band);
-    const session = new Session(heartsFor(band), spec.count);
+    const session = new Session(heartsFor(band, level), spec.count);
     const earned: string[] = [];
     const goldBefore = goldCodes();
     let over = false;
@@ -158,7 +158,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
     finishLevel(`${game.id}:${level}`, session.stars, session.coins);
     const won = session.won;
     chime(won ? 'win' : 'lose');
-    const title = won ? UI.wellDone[lang] : UI.outOfHearts[lang];
+    const title = won ? UI.wellDone[lang] : (session.dead ? UI.outOfHearts : UI.outOfTries)[lang];
     speak(title, lang);
     const mascot = icon(MASCOT, `mascot big ${won ? 'cheer' : 'tumble'}`);
     mascot.dataset.mood = won ? 'happy' : 'sad';
@@ -188,6 +188,21 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
     node.replaceChildren(result);
   };
 
-  void start();
+  /** Says what is new on this level and waits for the player. */
+  const intro = () => {
+    const { twist } = levelSpec(game, level, band);
+    if (!twist) return void start();
+    const { icon: sign, text } = TWISTS[twist];
+    const back = el('a', { class: 'tool up', href: `/game/${game.id}`, 'aria-label': UI.map[lang] });
+    back.append(icon(BACK));
+    node.replaceChildren(el('div', { class: 'intro' },
+      el('span', { class: 'sign', 'aria-hidden': 'true' }, sign),
+      el('h1', {}, text[lang]),
+      button('level start', UI.start[lang], () => void start()),
+      back));
+    speak(text[lang], lang);
+  };
+
+  intro();
   return { node, dispose: () => { disposed = true; clearTimeout(moodTimer); hush(); cleanUp(); } };
 }

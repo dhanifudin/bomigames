@@ -78,13 +78,12 @@ describe('session', () => {
     expect(session.coins).toBe(4);
   });
 
-  it('gives the youngest more hearts and no timer', () => {
-    expect(heartsFor('4-5')).toBe(5);
-    expect(heartsFor('8-10')).toBe(3);
+  it('makes early levels safe and later ones losable', () => {
+    expect([1, 3, 4, 8].map((l) => heartsFor('4-5', l))).toEqual([5, 5, 3, 3]);
+    expect([1, 5, 6, 8].map((l) => heartsFor('8-10', l))).toEqual([3, 3, 2, 2]);
     expect(timerFor('4-5', 8)).toBe(0);
-    expect(timerFor('6-7', 3)).toBe(0);
-    expect(timerFor('6-7', 4)).toBe(15);
-    expect(timerFor('8-10', 2)).toBe(10);
+    expect([3, 4].map((l) => timerFor('6-7', l))).toEqual([0, 15]);
+    expect([3, 4].map((l) => timerFor('8-10', l))).toEqual([0, 10]);
   });
 
   it('doubles coins from the third right answer in a row, and a miss resets', () => {
@@ -170,6 +169,39 @@ describe('levels', () => {
     }
   });
 
+  it('changes something on every level, beyond the number of questions', () => {
+    // Catch, Fly and Painter get their twists in the next release.
+    for (const game of GAMES.filter((g) => ['quiz', 'memory', 'guess'].includes(g.mechanic))) {
+      for (const band of BANDS) {
+        const rules = ladder(game, band).map(({ level, boss, twist, count, ...rest }) =>
+          // In memory the number of pairs is the difficulty itself, and the map has no answer cards.
+          JSON.stringify({ ...rest, pairs: game.mechanic === 'memory' ? count : 0, choices: game.mechanic === 'memory' || game.kind === 'map' ? 0 : rest.choices }));
+        for (let i = 1; i < rules.length; i++) expect(rules[i], `${game.id} ${band} level ${i + 1}`).not.toBe(rules[i - 1]);
+      }
+    }
+  });
+
+  it('brings in new countries and animals as levels go up', () => {
+    for (const items of [COUNTRIES, ANIMALS]) {
+      expect([1, 2, 3].map((tier) => items.filter((i) => i.tier === tier).length)).toEqual([8, 8, 8]);
+    }
+    const match = GAMES.find((g) => g.id === 'animal-match')!;
+    const tiers = (level: number) => match.questions!(levelSpec(match, level, '6-7')).map((q) => ANIMALS.find((a) => a.id === q.item)!.tier);
+    for (let run = 0; run < 10; run++) {
+      expect(Math.max(...tiers(1))).toBe(1);
+      expect(tiers(3).filter((t) => t === 2).length).toBeGreaterThanOrEqual(3);
+      expect(tiers(6).filter((t) => t === 3).length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('lights fewer places on the map as levels go up', () => {
+    const map = GAMES.find((g) => g.id === 'map-explorer')!;
+    const asked = (level: number) => map.questions!(levelSpec(map, level, '4-5'));
+    for (const q of asked(1)) expect(q.lit).toHaveLength(2);
+    for (const q of asked(4)) expect(q.lit).toHaveLength(0);
+    expect(asked(5).every((q) => q.hidePicture)).toBe(true);
+  });
+
   it('gives the youngest no reading and no timer', () => {
     const open = GAMES.filter((g) => canPlay(g, '4-5'));
     expect(open.map((g) => g.id)).not.toContain('capital-quiz');
@@ -191,9 +223,12 @@ describe('levels', () => {
         for (const a of ANIMALS) expect(a.clues[kind][lang].toLowerCase(), a.id).not.toContain(a.name[lang].toLowerCase());
       }
     }
-    for (const q of guess().questions!(levelSpec(guess(), 8, '8-10'))) {
+    for (const q of guess().questions!(levelSpec(guess(), 6, '8-10'))) {
       expect(q.hints).toHaveLength(3);
       expect(q.hints![2]).toEqual({ text: animal(q.item).clues.tricky });
+    }
+    for (const q of guess().questions!(levelSpec(guess(), 8, '8-10'))) {
+      expect(q.hints![0].text.en).toContain(animal(q.item).clues.tricky.en);
     }
   });
 

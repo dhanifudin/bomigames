@@ -1,12 +1,13 @@
 import { geoContains, geoEquirectangular, geoPath, type GeoProjection } from 'd3-geo';
-import { COUNTRIES, type Country } from '../../data/countries';
+import type { Country } from '../../data/countries';
 import { BOUNDS, WORLD, byNumeric, mainCentre } from './geo';
 
 export interface MapOptions {
   width: number;
   height: number;
   unit: number;
-  highlight: boolean;
+  /** ISO numbers of the countries to light up. */
+  lit: string[];
   world: boolean;
   reveal: boolean;
 }
@@ -21,7 +22,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, goal: Country, o: MapOpti
       coordinates: [west, (west + east) / 2, east].flatMap((lon) => [south, (south + north) / 2, north].map((lat) => [lon, lat])),
     });
   const path = geoPath(projection, ctx);
-  const candidates = new Set(o.highlight ? COUNTRIES.filter((c) => c.continent === goal.continent).map((c) => c.numeric) : []);
+  const candidates = new Set(o.lit);
   const target = byNumeric(goal.numeric)!;
   ctx.lineJoin = 'round';
   for (const f of WORLD.features) {

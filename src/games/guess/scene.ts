@@ -58,7 +58,8 @@ export default class Guess extends QuestionScene {
   private drawHints(width: number, height: number, stacked: boolean): void {
     const gap = 8 * this.u;
     const size = Math.min(stacked ? width * 0.38 : height * 0.82, 64 * this.u);
-    const pictured = this.hints.slice(0, this.shown).flatMap((hint, i) => (hint.picture ? [{ hint, i }] : []));
+    const pictured = this.host.spec.voiceOnly ? []
+      : this.hints.slice(0, this.shown).flatMap((hint, i) => (hint.picture ? [{ hint, i }] : []));
     const more = this.shown < this.hints.length && !this.outcome;
     const buttonW = Math.min(stacked ? width * 0.9 : width - 2 * (size + gap) - 2 * gap, 220 * this.u);
     const buttonH = Math.min(size, 52 * this.u);

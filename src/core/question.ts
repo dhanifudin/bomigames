@@ -22,6 +22,10 @@ export interface Question {
   picture?: Pic;
   answer: string;
   choices: Choice[];
+  /** The prompt is shown without the picture. */
+  hidePicture?: boolean;
+  /** Map countries (ISO numbers) lit for this question. */
+  lit?: string[];
   /** Given one at a time in a guessing game. */
   hints?: Hint[];
   /** Read aloud after a right answer. */

@@ -40,7 +40,7 @@ Each world in `src/themes/<name>/` lists its games, what each game asks and what
 
 ## Levels
 
-Every game has 8 levels, the last one a boss. `src/themes/levels.ts` sets what each level asks, per age band. Hearts, timer, streak and stars are in `src/core/session.ts`.
+Every game has 8 levels, the last one a boss. `src/themes/levels.ts` sets what each level asks, per age band. Each level has a twist, announced before play. Countries and animals have a `tier` (1 to 3) that sets the level they first appear on. Hearts, timer, streak and stars are in `src/core/session.ts`.
 
 ## Add a country or animal
 
