@@ -1,4 +1,5 @@
 import { timerFor, type Band } from '../core/session';
+import { LEVEL_COUNT } from './ids';
 import type { Game } from './types';
 
 export interface LevelSpec {
@@ -26,7 +27,7 @@ export interface LevelSpec {
   tricky: boolean;
 }
 
-export const LEVEL_COUNT = 8;
+export { LEVEL_COUNT };
 
 /** One value per level, per age band. */
 type Ladder = Record<Band, number[]>;

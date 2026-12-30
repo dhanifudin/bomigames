@@ -51,7 +51,7 @@ export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElem
           : el('span', { class: 'age' }, icon(LOCK), `${game.from.split('-')[0]}+ ${UI.age[lang]}`),
       );
       card.dataset.game = game.id;
-      if (open) card.setAttribute('href', `#/game/${game.id}`);
+      if (open) card.setAttribute('href', `/game/${game.id}`);
       return card;
     })),
   ]);
@@ -68,7 +68,7 @@ export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElemen
       const label = open ? `${name}, ${stars} ${UI.stars[lang]}` : `${name}, ${UI.locked_level[lang]}`;
       const node = el(open ? 'a' : 'span', { class: `node${boss ? ' boss' : ''}${open ? '' : ' closed'}`, 'aria-label': label });
       node.dataset.level = String(level);
-      if (open) node.setAttribute('href', `#/play/${game.id}/${level}`);
+      if (open) node.setAttribute('href', `/play/${game.id}/${level}`);
       node.append(
         open ? el('strong', {}, boss ? '👑' : String(level)) : icon(LOCK),
         el('span', { class: 'stars' }, ...[1, 2, 3].map((n) => icon(n <= stars ? STAR : STAR_EMPTY))),
@@ -76,7 +76,7 @@ export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElemen
       return el('li', {}, node);
     });
     const world = worldOfGame(game);
-    const back = el('a', { class: 'tool up', href: `#/world/${world.id}` }, icon(BACK), world.title[lang]);
+    const back = el('a', { class: 'tool up', href: `/world/${world.id}` }, icon(BACK), world.title[lang]);
     return [el('ol', { class: 'path' }, ...nodes), back];
   });
 }

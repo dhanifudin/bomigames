@@ -51,7 +51,7 @@ export function serviceWorker(): Plugin {
     enforce: 'post',
     generateBundle(_, bundle) {
       // Old-format fonts are only a fallback for browsers that have no service worker.
-      const built = Object.keys(bundle).filter((f) => f !== 'index.html' && !f.endsWith('.woff'));
+      const built = Object.keys(bundle).filter((f) => !f.endsWith('.html') && !f.endsWith('.woff'));
       const extra = filesIn('public');
       const hash = createHash('sha256');
       for (const name of [...built, 'index.html']) {

@@ -4,9 +4,9 @@ type Point = { x: number; y: number };
 type Band = '4-5' | '6-7' | '8-10';
 
 /** Opens the site as a player of a given age who has passed the earlier levels. */
-async function open(page: Page, hash: string, { band = '4-5' as Band | null, passed = 0, marks = {} as Record<string, string[]> } = {}) {
+async function open(page: Page, path: string, { band = '4-5' as Band | null, passed = 0, marks = {} as Record<string, string[]> } = {}) {
   // Levels already passed belong to the game named in the address.
-  const game = hash.split('/')[2];
+  const game = path.split('/')[2];
   const stars = Object.fromEntries(Array.from({ length: passed }, (_, i) => [`${game}:${i + 1}`, 1]));
   await page.addInitScript((save) => {
     localStorage.setItem('bomi-e2e', '1');
@@ -15,7 +15,7 @@ async function open(page: Page, hash: string, { band = '4-5' as Band | null, pas
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`./${hash}`);
+  await page.goto(path || '/');
   return errors;
 }
 
@@ -71,7 +71,7 @@ for (const [game, band] of [
 ] as const) {
   for (const level of [1, 8]) {
     test(`${game} level ${level} can be won and is saved`, async ({ page }) => {
-      const errors = await open(page, `#/play/${game}/${level}`, { band, passed: level - 1 });
+      const errors = await open(page, `/play/${game}/${level}`, { band, passed: level - 1 });
       await play(page);
       await expect(page.locator('.result.won')).toBeVisible();
       const data = await saved(page);
@@ -89,11 +89,11 @@ const everyCountry = (games: string[]) => Object.fromEntries(EVERY_CODE.map((cod
 const countryStamps = '#collection-countries';
 
 test('each game adds only its own mark, and marks survive a reload', async ({ page }) => {
-  await open(page, '#/play/flag-memory/1', { marks: everyCountry(['flag-match']) });
+  await open(page, '/play/flag-memory/1', { marks: everyCountry(['flag-match']) });
   await play(page);
   await expect(page.locator('.result .stamp')).toHaveCount(3);
   await expect(page.locator('.result .mark.new[data-mark="flag-memory"]')).toHaveCount(3);
-  await page.goto('./#/passport');
+  await page.goto('/passport');
   await page.reload();
   await expect(page.locator(`${countryStamps} .stamp:not(.empty)`)).toHaveCount(24);
   await expect(page.locator('.mark.got[data-mark="flag-match"]')).toHaveCount(24);
@@ -103,25 +103,25 @@ test('each game adds only its own mark, and marks survive a reload', async ({ pa
 });
 
 test('the last mark turns a country gold', async ({ page }) => {
-  await open(page, '#/play/flag-memory/1', { marks: everyCountry(['flag-match', 'flag-painter', 'map-explorer', 'flag-catch']) });
+  await open(page, '/play/flag-memory/1', { marks: everyCountry(['flag-match', 'flag-painter', 'map-explorer', 'flag-catch']) });
   await play(page);
   await expect(page.locator('.result .stamp.gold')).toHaveCount(3);
   await expect(page.locator('.new-gold')).toContainText('Cap emas baru');
-  await page.goto('./#/passport');
+  await page.goto('/passport');
   await expect(page.locator('.stamp.gold')).toHaveCount(3);
   await expect(page.locator(`${countryStamps} .tagline`)).toContainText('24/24 cap terkumpul, 3 emas');
 });
 
 test('stamps from the first version stay, with marks still to earn', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bomigames.v1', '{"stamps":["id"],"lang":"id"}'));
-  await page.goto('./#/passport');
+  await page.goto('/passport');
   await expect(page.locator('.stamp:not(.empty)')).toHaveCount(1);
   await page.locator('.stamp[data-code="id"]').click();
   await expect(page.locator('.detail')).toContainText('Masih kurang: Tebak Bendera');
 });
 
 test('passing a level unlocks the next one in that game only', async ({ page }) => {
-  await open(page, '#/play/flag-match/1');
+  await open(page, '/play/flag-match/1');
   await play(page);
   await page.locator('.result a.level:not(.next)').click();
   await page.reload();
@@ -132,17 +132,17 @@ test('passing a level unlocks the next one in that game only', async ({ page }) 
 });
 
 test('a locked level or game cannot be opened from its address', async ({ page }) => {
-  await open(page, '#/play/flag-match/5');
+  await open(page, '/play/flag-match/5');
   await expect(page.locator('.path')).toBeVisible();
   await expect(page.locator('.board')).toHaveCount(0);
   // Capital Quiz needs reading, so the youngest get the game list instead.
-  await page.goto('./#/play/capital-quiz/1');
+  await page.goto('/play/capital-quiz/1');
   await expect(page.locator('[data-game]')).toHaveCount(7);
   await expect(page.locator('a[data-game]')).toHaveCount(5);
 });
 
 test('a wrong answer costs a heart, comes back later, and lowers the stars', async ({ page }) => {
-  const errors = await open(page, '#/play/flag-match/1');
+  const errors = await open(page, '/play/flag-match/1');
   await tapTarget(page, 'return list.find((t) => !t.correct)');
   await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '4 nyawa');
   await expect(page.locator('.hud .mascot')).toHaveAttribute('data-mood', 'sad');
@@ -154,7 +154,7 @@ test('a wrong answer costs a heart, comes back later, and lowers the stars', asy
 });
 
 test('losing all hearts fails the level, and retry starts fresh', async ({ page }) => {
-  const errors = await open(page, '#/play/flag-match/1', { band: '8-10' });
+  const errors = await open(page, '/play/flag-match/1', { band: '8-10' });
   for (let i = 0; i < 3; i++) await tapTarget(page, 'return list.find((t) => !t.correct)');
   await expect(page.locator('.result.lost')).toBeVisible({ timeout: 30_000 });
   expect((await saved(page)).stars).toEqual({});
@@ -166,7 +166,7 @@ test('losing all hearts fails the level, and retry starts fresh', async ({ page 
 
 for (const game of ['animal-catch', 'animal-fly']) {
   test(`${game}: the wrong choice costs a heart`, async ({ page }) => {
-    const errors = await open(page, `#/play/${game}/1`);
+    const errors = await open(page, `/play/${game}/1`);
     for (let i = 0; i < 300; i++) {
       if ((await page.locator('.hearts').getAttribute('aria-label')) !== '5 nyawa') break;
       // Steer at something wrong: the other gate, or under a wrong falling thing.
@@ -187,7 +187,7 @@ for (const game of ['animal-catch', 'animal-fly']) {
 }
 
 test('asking for hints reveals them one by one and gives up the bonus', async ({ page }) => {
-  const errors = await open(page, '#/play/animal-guess/1');
+  const errors = await open(page, '/play/animal-guess/1');
   const heading = page.locator('.ask');
   await ready(page);
   await expect(heading).toContainText('Siapa aku?');
@@ -206,7 +206,7 @@ test('asking for hints reveals them one by one and gives up the bonus', async ({
 });
 
 test('a wrong guess costs a heart and a quick one earns a bonus', async ({ page }) => {
-  const errors = await open(page, '#/play/animal-guess/1');
+  const errors = await open(page, '/play/animal-guess/1');
   await tapTarget(page, "return list.find((t) => !t.correct && !t.id.startsWith('hint'))");
   await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '4 nyawa');
   await expect(page.locator('.purse')).toHaveText('0');
@@ -216,7 +216,7 @@ test('a wrong guess costs a heart and a quick one earns a bonus', async ({ page 
 });
 
 test('painting with wrong colours runs out of hearts', async ({ page }) => {
-  await open(page, '#/play/flag-painter/4', { band: '8-10', passed: 3 });
+  await open(page, '/play/flag-painter/4', { band: '8-10', passed: 3 });
   for (let i = 0; i < 40 && !(await page.locator('.result').isVisible()); i++) {
     const point = await page.evaluate(() => {
       const s = (window as any).__bomi;
@@ -234,7 +234,7 @@ test('painting with wrong colours runs out of hearts', async ({ page }) => {
 });
 
 test('memory only takes a heart for forgetting a card already seen', async ({ page }) => {
-  await open(page, '#/play/flag-memory/1');
+  await open(page, '/play/flag-memory/1');
   await ready(page);
   const [partner, other] = await page.evaluate(() => {
     const codes: string[] = (window as any).__bomi.peek();
@@ -254,13 +254,14 @@ test('memory only takes a heart for forgetting a card already seen', async ({ pa
 });
 
 test('running out of time costs a heart', async ({ page }) => {
-  await open(page, '#/play/flag-match/2', { band: '8-10', passed: 1 });
+  await open(page, '/play/flag-match/2', { band: '8-10', passed: 1 });
+  await ready(page);
   await expect(page.locator('.timer')).toBeVisible();
   await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '2 nyawa', { timeout: 120_000 });
 });
 
 test('a first visit asks the age, and it can be changed', async ({ page }) => {
-  await open(page, '#/game/flag-match', { band: null });
+  await open(page, '/game/flag-match', { band: null });
   await page.locator('[data-band="6-7"]').click();
   await expect(page.locator('a.node')).toHaveCount(1);
   expect((await saved(page)).band).toBe('6-7');
@@ -269,7 +270,7 @@ test('a first visit asks the age, and it can be changed', async ({ page }) => {
 });
 
 test('cards from earlier screens stop listening for taps', async ({ page }) => {
-  await open(page, '#/play/flag-match/1');
+  await open(page, '/play/flag-match/1');
   await ready(page);
   // One redraw per frame, as in real play.
   for (let i = 0; i < 5; i++) {
@@ -285,7 +286,7 @@ test('cards from earlier screens stop listening for taps', async ({ page }) => {
 for (const [name, width, height] of [['small phone', 320, 568], ['sideways phone', 740, 360]] as const) {
   test(`the 16-card boss fits on a ${name} without scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await open(page, '#/play/flag-memory/8', { band: '8-10', passed: 7 });
+    await open(page, '/play/flag-memory/8', { band: '8-10', passed: 7 });
     await ready(page).catch(() => {});
     await page.waitForFunction(() => (window as any).__bomi?.scene?.isActive());
     expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
@@ -304,7 +305,7 @@ test('speech is opened by the first tap, then the question is read', async ({ pa
     Object.defineProperty(window, 'speechSynthesis', { value: fake });
     Object.assign(window, { __spoken: spoken });
   });
-  await open(page, '#/game/flag-match');
+  await open(page, '/game/flag-match');
   await page.locator('a.node').tap();
   await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(2);
   const [first, second] = await page.evaluate(() => (window as any).__spoken);
@@ -320,8 +321,35 @@ test('language choice is remembered', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Country World|Animal World/ }).first()).toBeVisible();
 });
 
+test('an address inside the site opens directly and survives a reload', async ({ page }) => {
+  await open(page, '/play/flag-match/1');
+  await ready(page);
+  await page.reload();
+  await ready(page);
+  expect(new URL(page.url()).pathname).toBe('/play/flag-match/1');
+});
+
+test('links change the address without reloading, and back and forward follow', async ({ page }) => {
+  await open(page, '');
+  await page.evaluate(() => Object.assign(window, { __same: true }));
+  await page.locator('a[href="/world/animals"]').click();
+  await page.locator('[data-game="animal-match"]').click();
+  await expect(page).toHaveURL(/\/game\/animal-match$/);
+  await page.goBack();
+  await expect(page.locator('[data-game="animal-match"]')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('.path')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__same)).toBe(true);
+});
+
+test('an old address with # leads to the new one', async ({ page }) => {
+  await open(page, '/#/game/flag-match');
+  await expect(page.locator('.path')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/game/flag-match');
+});
+
 test('leaving a game removes its canvas', async ({ page }) => {
-  const errors = await open(page, '#/play/map-explorer/1');
+  const errors = await open(page, '/play/map-explorer/1');
   await expect(page.locator('canvas')).toHaveCount(1);
   await page.locator('.home-link').click();
   await expect(page.locator('canvas')).toHaveCount(0);

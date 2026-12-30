@@ -4,7 +4,8 @@ import { pickVoice } from '../../src/core/audio';
 import { addMarks, finishLevel, load, unlocked } from '../../src/core/progress';
 import { looksAlike, makeQuestions } from '../../src/core/round';
 import { BANDS, heartsFor, Session, timerFor } from '../../src/core/session';
-import { canPlay, GAMES, ITEMS, worldOfGame } from '../../src/themes';
+import { routes, WORLD_GAMES } from '../../src/themes/ids';
+import { canPlay, GAMES, ITEMS, WORLDS, worldOfGame } from '../../src/themes';
 import { ANIMALS, FOODS, type FoodId } from '../../src/themes/animals/data';
 import { suspects } from '../../src/themes/animals';
 import { wrongFoods } from '../../src/themes/animals/rules';
@@ -112,6 +113,11 @@ describe('session', () => {
 describe('levels', () => {
   const ladder = (game: (typeof GAMES)[number], band: (typeof BANDS)[number]) =>
     Array.from({ length: LEVEL_COUNT }, (_, i) => levelSpec(game, i + 1, band));
+
+  it('has a page for every world and game', () => {
+    expect(WORLD_GAMES).toEqual(Object.fromEntries(WORLDS.map((w) => [w.id, w.games.map((g) => g.id)])));
+    expect(routes()).toHaveLength(1 + WORLDS.length + GAMES.length * (1 + LEVEL_COUNT));
+  });
 
   it('has unique game and item names across worlds', () => {
     expect(new Set(GAMES.map((g) => g.id)).size).toBe(GAMES.length);

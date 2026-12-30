@@ -10,6 +10,7 @@ import { button, el } from './portal/dom';
 import { home } from './portal/home';
 import { passport } from './portal/passport';
 import { play } from './portal/play';
+import { startRouter } from './portal/router';
 import { gameList, levelMap } from './portal/world';
 import { canPlay, findGame, findWorld, WORLDS } from './themes';
 import { LEVEL_COUNT } from './themes/levels';
@@ -24,8 +25,8 @@ function render(): void {
   const { lang } = data;
   document.documentElement.lang = lang;
 
-  // #/world/<id>, #/game/<id>, #/play/<id>/<level>
-  const [, route, id, number] = location.hash.split('/');
+  // /world/<id>, /game/<id>, /play/<id>/<level>
+  const [, route, id, number] = location.pathname.split('/');
   const found = findGame(id);
   const game = found && data.band && canPlay(found, data.band) ? found : undefined;
   const level = Number(number);
@@ -47,7 +48,7 @@ function render(): void {
   const toggle = (label: string, change: Partial<typeof data>) =>
     button('tool', label, () => { save({ ...load(), ...change }); render(); });
   const bar = el('nav', { class: 'bar' },
-    el('a', { class: 'tool home-link', href: '#/' }, UI.home[lang]),
+    el('a', { class: 'tool home-link', href: '/' }, UI.home[lang]),
     toggle(UI.switchLang[lang], { lang: lang === 'id' ? 'en' : 'id' }),
     toggle(data.sound ? UI.soundOn[lang] : UI.soundOff[lang], { sound: !data.sound }),
   );
@@ -57,6 +58,5 @@ function render(): void {
 }
 
 unlockOnFirstTap();
-addEventListener('hashchange', render);
-render();
+startRouter(render);
 registerOffline();

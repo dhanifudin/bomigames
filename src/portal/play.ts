@@ -40,7 +40,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
     const goldBefore = goldCodes();
     let over = false;
 
-    const back = el('a', { class: 'tool home-link', href: `#/game/${game.id}`, 'aria-label': UI.map[lang] });
+    const back = el('a', { class: 'tool home-link', href: `/game/${game.id}`, 'aria-label': UI.map[lang] });
     back.append(icon(BACK));
     const hearts = el('div', { class: 'hearts', role: 'img' });
     const coins = el('span', { class: 'purse' });
@@ -164,9 +164,9 @@ export function play(game: Game, level: number, band: Band, lang: Lang): { node:
     mascot.dataset.mood = won ? 'happy' : 'sad';
     const stamps = ITEMS.filter((c) => earned.includes(c.id));
     const actions = el('div', { class: 'actions' });
-    if (won && level < LEVEL_COUNT) actions.append(el('a', { class: 'level next', href: `#/play/${game.id}/${level + 1}` }, UI.next[lang]));
+    if (won && level < LEVEL_COUNT) actions.append(el('a', { class: 'level next', href: `/play/${game.id}/${level + 1}` }, UI.next[lang]));
     const again = button('level retry', won ? UI.again[lang] : UI.tryAgain[lang], () => void start());
-    actions.append(again, el('a', { class: 'level', href: `#/game/${game.id}` }, UI.map[lang]));
+    actions.append(again, el('a', { class: 'level', href: `/game/${game.id}` }, UI.map[lang]));
 
     const result = el('div', { class: `result ${won ? 'won' : 'lost'}` }, mascot, el('h1', {}, title));
     if (won) {

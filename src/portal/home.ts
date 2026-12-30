@@ -12,7 +12,7 @@ const SOON = [t('Dunia Angka', 'Number World'), t('Dunia Antariksa', 'Space Worl
 
 export function home(lang: Lang): HTMLElement {
   const data = load();
-  const worlds = WORLDS.map((world) => el('a', { class: 'sticker', href: `#/world/${world.id}`, style: `--tint:${world.color}` },
+  const worlds = WORLDS.map((world) => el('a', { class: 'sticker', href: `/world/${world.id}`, style: `--tint:${world.color}` },
     icon(world.art, 'art'),
     el('strong', {}, world.title[lang]),
     el('span', { class: 'age' }, icon(STAR),
@@ -25,7 +25,7 @@ export function home(lang: Lang): HTMLElement {
     el('h1', {}, 'BomiGames'),
     icon(MASCOT, 'mascot big'),
     el('p', { class: 'tagline' }, UI.tagline[lang]),
-    el('a', { class: 'passport-link', href: '#/passport' },
+    el('a', { class: 'passport-link', href: '/passport' },
       el('strong', {}, UI.passport[lang]),
       el('span', {}, tallyText(data, lang, ITEMS))),
     el('div', { class: 'shelf' }, ...worlds, ...soon),

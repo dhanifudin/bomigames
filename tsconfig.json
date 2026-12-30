@@ -12,5 +12,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vite.config.ts", "sw.plugin.ts", "playwright.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "sw.plugin.ts", "routes.plugin.ts", "playwright.config.ts"]
 }

@@ -1,0 +1,22 @@
+/**
+ * The names that appear in addresses. Kept free of imports so the build can
+ * read it to write a page per address; a unit test keeps it in step with WORLDS.
+ */
+export const LEVEL_COUNT = 8;
+
+export const WORLD_GAMES: Record<string, string[]> = {
+  countries: ['flag-match', 'flag-memory', 'flag-painter', 'map-explorer', 'capital-quiz', 'flag-catch', 'capital-rocket'],
+  animals: ['animal-match', 'animal-memory', 'animal-guess', 'animal-catch', 'animal-fly'],
+};
+
+/** Every address apart from the front page, without the leading slash. */
+export const routes = (): string[] => [
+  'passport',
+  ...Object.entries(WORLD_GAMES).flatMap(([world, games]) => [
+    `world/${world}`,
+    ...games.flatMap((game) => [
+      `game/${game}`,
+      ...Array.from({ length: LEVEL_COUNT }, (_, i) => `play/${game}/${i + 1}`),
+    ]),
+  ]),
+];
