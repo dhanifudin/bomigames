@@ -1,8 +1,10 @@
-/** Bomi the explorer. Mood is set with data-mood: idle, happy or sad. */
+/** Bomi, drawn from a photo of a shouting boy. Mood is set with data-mood: idle, happy or sad. */
 export const MASCOT = `<svg viewBox="0 0 80 80" aria-hidden="true" stroke="#17324d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-<circle cx="40" cy="46" r="29" fill="#ffc93c"/>
-<path fill="#1f5c56" d="M14 30q26-34 52 0z"/><path fill="#e4475b" d="M8 31h64v7H8z"/>
-<g class="idle"><circle cx="30" cy="48" r="3" fill="#17324d"/><circle cx="50" cy="48" r="3" fill="#17324d"/><path fill="none" d="M31 60q9 7 18 0"/></g>
-<g class="happy"><path fill="none" d="M25 50q5-8 10 0M45 50q5-8 10 0"/><path fill="#fff" d="M27 57q13 18 26 0z"/></g>
-<g class="sad"><path d="m26 44 8 8m0-8-8 8m20-8 8 8m0-8-8 8" fill="none"/><path fill="none" d="M30 66q10-10 20 0"/><path fill="#8fd3f4" d="M60 52q8 10 0 12-8-2 0-12z"/></g>
+<circle cx="13.5" cy="46.2" r="5.4" fill="#d59a66"/><circle cx="66.5" cy="46.2" r="5.4" fill="#d59a66"/>
+<ellipse cx="40" cy="44" rx="27" ry="27.8" fill="#d59a66"/>
+<path fill="#2a1c17" d="M12.5 42.6C9.8 5.7 70.2 5.7 67.5 42.6C64.8 29.1 56.2 25.1 46.8 24C34.6 26.2 21.1 27.8 12.5 42.6z"/>
+<circle cx="22.2" cy="52.1" r="3.5" fill="#e4475b" opacity=".35" stroke="none"/><circle cx="57.8" cy="52.1" r="3.5" fill="#e4475b" opacity=".35" stroke="none"/>
+<g class="idle"><circle cx="28.7" cy="40.2" r="5.4" fill="#fff" stroke-width="2"/><circle cx="28.7" cy="40.6" r="3" fill="#17324d" stroke="none"/><circle cx="29.8" cy="39.1" r="1" fill="#fff" stroke="none"/><circle cx="51.3" cy="40.2" r="5.4" fill="#fff" stroke-width="2"/><circle cx="51.3" cy="40.6" r="3" fill="#17324d" stroke="none"/><circle cx="52.5" cy="39.1" r="1" fill="#fff" stroke="none"/><path fill="none" stroke-width="2.4" d="M23.3 32.4q5.4 -3.8 10.8 0M45.9 32.4q5.4 -3.8 10.8 0"/><path fill="none" d="M32 55.7q8 8 16 0"/></g>
+<g class="happy"><circle cx="28.7" cy="40.2" r="5.4" fill="#fff" stroke-width="2"/><circle cx="28.7" cy="40.6" r="3" fill="#17324d" stroke="none"/><circle cx="29.8" cy="39.1" r="1" fill="#fff" stroke="none"/><circle cx="51.3" cy="40.2" r="5.4" fill="#fff" stroke-width="2"/><circle cx="51.3" cy="40.6" r="3" fill="#17324d" stroke="none"/><circle cx="52.5" cy="39.1" r="1" fill="#fff" stroke="none"/><path fill="none" stroke-width="2.4" d="M23.3 30.9q5.4 -3.8 10.8 0M45.9 30.9q5.4 -3.8 10.8 0"/><path fill="#7a1c2a" d="M28.4 49.9Q40 44.9 51.6 49.9C52.8 72.2 27.2 72.2 28.4 49.9z"/><path fill="#fff" stroke="none" d="M32.8 49.2h14.4v3.2q0 1-1 1h-12.4q-1 0-1-1z"/><ellipse cx="40" cy="62.9" rx="5" ry="2.6" fill="#f2788a" stroke="none"/><path fill="none" d="M28.4 49.9Q40 44.9 51.6 49.9C52.8 72.2 27.2 72.2 28.4 49.9z"/></g>
+<g class="sad"><path fill="none" stroke-width="2.6" d="M23.3 41.2q5.4 4.9 10.8 0M45.9 41.2q5.4 4.9 10.8 0"/><path fill="none" stroke-width="2.4" d="M23.3 34.3l9.7 -3.2M56.7 34.3l-9.7 -3.2"/><path fill="none" d="M32 61.7q8-8 16 0"/><path fill="#8fd3f4" stroke-width="2" d="M54.3 46.2q5 7 0 9-5-2 0-9z"/></g>
 </svg>`;

@@ -3,3 +3,5 @@ dist/
 test-results/
 playwright-report/
 *.log
+# Family photo the logo was drawn from; the repository is public.
+docs/bomi-scream.jpg
