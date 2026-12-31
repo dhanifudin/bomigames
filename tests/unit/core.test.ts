@@ -28,6 +28,8 @@ import { suspects } from '../../src/themes/animals';
 import { wrongFoods } from '../../src/themes/animals/rules';
 import { LEVEL_COUNT, levelSpec } from '../../src/themes/levels';
 import { COUNTRIES, OFF_MAP } from '../../src/data/countries';
+import { DOTS } from '../../src/themes/hijaiyah/trivia';
+import { numberTrivia } from '../../src/themes/math/trivia';
 import { FLAG_SHAPES } from '../../src/games/painter/shapes';
 import { byNumeric, mainCentre, viewFor, BOUNDS, REGIONS } from '../../src/games/quiz/geo';
 
@@ -72,6 +74,19 @@ describe('country data', () => {
         expect(new Set(lines.map((l) => l.en)).size, item.id).toBe(3);
       }
     }
+    // Letters and numbers have at least two lines, built from what the games already teach.
+    for (const id of ['hijaiyah', 'math']) {
+      for (const item of WORLDS.find((w) => w.id === id)!.items) {
+        expect(item.trivia!.length, item.id).toBeGreaterThanOrEqual(2);
+        for (const line of item.trivia!) {
+          expect(line.id.trim(), item.id).not.toBe('');
+          expect(line.en, item.id).not.toMatch(/undefined|NaN/);
+        }
+      }
+    }
+    expect(Object.keys(DOTS).sort()).toEqual(LETTERS.map((l) => l.id).sort());
+    expect(numberTrivia(7).map((l) => l.en)).toEqual(['7 is 3 plus 4.', 'A week has 7 days.']);
+    expect(numberTrivia(10)[0].en).toBe('10 is 5 plus 5: double 5.');
     const ids = WORLDS.flatMap((w) => w.items.map((i) => i.id));
     expect(new Set(ids).size).toBe(ids.length);
   });

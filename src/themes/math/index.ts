@@ -9,6 +9,7 @@ import { cluster } from '../logic/draw';
 import { answerOf, COUNT_TO, makeNumbers, makeSums, wrongNumbers, type Sum } from './sums';
 import { building, numberLines, sorting } from './hands';
 import { lookTask, storyTask, type Task } from './tasks';
+import { numberTrivia } from './trivia';
 
 const files = import.meta.glob(
   '/node_modules/openmoji/color/svg/{1F34E,1F34C,1F353,2B50,1F388,1F41F,1F697,1F33C,1F36A,26BD}.svg',
@@ -209,5 +210,6 @@ export const MATH_WORLD: World = {
     id: `num-${n}`, group: n <= 10 ? '1' : '2', name: t(`Angka ${n}`, `Number ${n}`), glyph: String(n),
     about: t(`Ini angka ${n}.`, `This is number ${n}.`),
     fact: n % 2 ? t(`${n} adalah bilangan ganjil.`, `${n} is an odd number.`) : t(`${n} adalah bilangan genap.`, `${n} is an even number.`),
+    trivia: numberTrivia(n),
   })),
 };

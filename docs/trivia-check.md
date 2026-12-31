@@ -9,9 +9,14 @@ defended.
 Each animal is listed with its home, which the games also ask about. Main
 foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 
+Hijaiyah letters and numbers are at the end. Their lines are worked out from
+what the games already teach (place in the alphabet, dots, joined shapes, a
+word from the building game), so a mistake there is a mistake in a table, not
+in a single line: the dots are in `src/themes/hijaiyah/trivia.ts`.
+
 ## Country World (48)
 
-### Indonesia / Indonesia
+### Indonesia
 - Capital: Jakarta. / Ibu kota: Jakarta.
 - Komodo dragons live wild only on Indonesian islands.
   - Komodo liar hanya hidup di pulau-pulau Indonesia.
@@ -20,7 +25,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Borobudur is the largest Buddhist temple in the world.
   - Candi Borobudur adalah candi Buddha terbesar di dunia.
 
-### Malaysia / Malaysia
+### Malaysia
 - Capital: Kuala Lumpur. / Ibu kota: Kuala Lumpur.
 - Kuala Lumpur's Twin Towers are joined by a skybridge.
   - Menara Kembar Kuala Lumpur dihubungkan oleh jembatan.
@@ -29,7 +34,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Mount Kinabalu is the highest mountain in Malaysia.
   - Gunung Kinabalu adalah gunung tertinggi di Malaysia.
 
-### Thailand / Thailand
+### Thailand
 - Capital: Bangkok. / Ibu kota: Bangkok.
 - The elephant is Thailand's national animal.
   - Gajah adalah hewan nasional Thailand.
@@ -65,7 +70,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - The martial art taekwondo comes from Korea.
   - Bela diri taekwondo berasal dari Korea.
 
-### India / India
+### India
 - Capital: New Delhi. / Ibu kota: New Delhi.
 - The colorful peacock is India's national bird.
   - Merak yang berwarna-warni adalah burung nasional India.
@@ -92,7 +97,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Tulips were brought to the Netherlands from Turkey.
   - Bunga tulip dibawa ke Belanda dari Turki.
 
-### Australia / Australia
+### Australia
 - Capital: Canberra. / Ibu kota: Canberra.
 - Baby kangaroos grow up in their mother's pouch.
   - Bayi kanguru dibesarkan di kantong induknya.
@@ -173,7 +178,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Lions, elephants and rhinos live in South Africa's national parks.
   - Singa, gajah, dan badak hidup di taman nasional Afrika Selatan.
 
-### Nigeria / Nigeria
+### Nigeria
 - Capital: Abuja. / Ibu kota: Abuja.
 - Nigeria's busy movie industry is called Nollywood.
   - Industri film Nigeria yang ramai disebut Nollywood.
@@ -218,7 +223,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - People in Brazil speak Portuguese.
   - Orang Brasil berbicara bahasa Portugis.
 
-### Argentina / Argentina
+### Argentina
 - Capital: Buenos Aires. / Ibu kota: Buenos Aires.
 - The tango dance comes from Argentina and Uruguay.
   - Tari tango berasal dari Argentina dan Uruguay.
@@ -245,7 +250,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - The Philippine eagle is one of the largest eagles in the world.
   - Elang Filipina adalah salah satu elang terbesar di dunia.
 
-### Vietnam / Vietnam
+### Vietnam
 - Capital: Hanoi. / Ibu kota: Hanoi.
 - Cone-shaped leaf hats are famous in Vietnam.
   - Topi caping berbentuk kerucut terkenal di Vietnam.
@@ -254,7 +259,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Ha Long Bay in Vietnam is full of small rocky islands.
   - Teluk Ha Long di Vietnam penuh pulau batu kecil.
 
-### Brunei / Brunei
+### Brunei
 - Capital: Bandar Seri Begawan. / Ibu kota: Bandar Seri Begawan.
 - Brunei lies on the island of Borneo.
   - Brunei berada di Pulau Kalimantan.
@@ -263,7 +268,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Brunei has a village on the water called Kampong Ayer.
   - Di Brunei ada kampung di atas air bernama Kampong Ayer.
 
-### Pakistan / Pakistan
+### Pakistan
 - Capital: Islamabad. / Ibu kota: Islamabad.
 - K2, the second highest mountain on Earth, is in Pakistan.
   - K2, gunung tertinggi kedua di dunia, ada di Pakistan.
@@ -281,7 +286,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Most of its land is desert.
   - Sebagian besar wilayahnya adalah gurun pasir.
 
-### Qatar / Qatar
+### Qatar
 - Capital: Doha. / Ibu kota: Doha.
 - Qatar hosted the football World Cup in 2022.
   - Qatar menjadi tuan rumah Piala Dunia sepak bola tahun 2022.
@@ -299,7 +304,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Spanish is spoken in many countries around the world.
   - Bahasa Spanyol dipakai di banyak negara di dunia.
 
-### Portugal / Portugal
+### Portugal
 - Capital: Lisbon. / Ibu kota: Lisbon.
 - Portuguese sailors once sailed all the way to Indonesia.
   - Pelaut Portugis dulu berlayar sampai ke Indonesia.
@@ -353,7 +358,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Tagine is a Moroccan dish cooked in a clay pot.
   - Tajin adalah masakan Maroko yang dimasak dalam panci tanah liat.
 
-### Kenya / Kenya
+### Kenya
 - Capital: Nairobi. / Ibu kota: Nairobi.
 - Many of the world's best long-distance runners come from Kenya.
   - Banyak pelari jarak jauh terbaik dunia berasal dari Kenya.
@@ -362,7 +367,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Lions, giraffes and zebras live on Kenya's savanna.
   - Singa, jerapah, dan zebra hidup di sabana Kenya.
 
-### Ghana / Ghana
+### Ghana
 - Capital: Accra. / Ibu kota: Accra.
 - Ghana is one of the world's biggest growers of cocoa.
   - Ghana adalah salah satu penghasil kakao terbesar di dunia.
@@ -398,7 +403,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Jamaica is an island in the Caribbean Sea.
   - Jamaika adalah pulau di Laut Karibia.
 
-### Peru / Peru
+### Peru
 - Capital: Lima. / Ibu kota: Lima.
 - Machu Picchu is an ancient city in the mountains of Peru.
   - Machu Picchu adalah kota kuno di pegunungan Peru.
@@ -434,7 +439,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - A bird of paradise is on the flag of Papua New Guinea.
   - Burung cenderawasih ada di bendera Papua Nugini.
 
-### Fiji / Fiji
+### Fiji
 - Capital: Suva. / Ibu kota: Suva.
 - Fiji is made of hundreds of islands in the Pacific Ocean.
   - Fiji terdiri dari ratusan pulau di Samudra Pasifik.
@@ -481,7 +486,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Every giraffe has its own pattern of patches.
   - Corak setiap jerapah berbeda-beda.
 
-### Zebra / Zebra
+### Zebra
 - Home: Grassland. / Rumahnya: Padang rumput.
 - Under its stripes, a zebra has dark skin.
   - Di balik lorengnya, kulit zebra berwarna gelap.
@@ -508,7 +513,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Monkeys tidy each other's fur.
   - Monyet saling merapikan bulu temannya.
 
-### Orangutan / Orangutan
+### Orangutan
 - Home: Forest. / Rumahnya: Hutan.
 - Orangutans build a new sleeping nest every night.
   - Orangutan membuat sarang tidur baru setiap malam.
@@ -517,7 +522,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - The name orangutan means person of the forest.
   - Nama orangutan berarti orang hutan.
 
-### Panda / Panda
+### Panda
 - Home: Forest. / Rumahnya: Hutan.
 - Giant pandas munch bamboo for many hours daily.
   - Panda raksasa mengunyah bambu berjam-jam setiap hari.
@@ -526,7 +531,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Pandas have an extra thumb for holding bamboo.
   - Panda punya jempol tambahan untuk memegang bambu.
 
-### Koala / Koala
+### Koala
 - Home: Forest. / Rumahnya: Hutan.
 - Koalas sleep about 18 hours or more a day.
   - Koala tidur sekitar 18 jam atau lebih sehari.
@@ -553,7 +558,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - A thick layer of fat keeps polar bears warm.
   - Lapisan lemak tebal menjaga beruang kutub tetap hangat.
 
-### Penguin / Penguin
+### Penguin
 - Home: Ice. / Rumahnya: Kutub.
 - Emperor penguin dads warm the egg on their feet.
   - Ayah penguin kaisar menghangatkan telur di atas kakinya.
@@ -832,7 +837,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Leopards mostly hunt at night.
   - Macan tutul biasanya berburu pada malam hari.
 
-### Bison / Bison
+### Bison
 - Home: Grassland. / Rumahnya: Padang rumput.
 - The bison is the biggest land animal in North America.
   - Bison adalah hewan darat terbesar di Amerika Utara.
@@ -897,7 +902,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Mercury has no moons.
   - Merkurius tidak punya bulan.
 
-### Venus / Venus
+### Venus
 - Planet number 2 from the Sun. / Planet ke-2 dari Matahari.
 - Venus spins backwards compared to Earth.
   - Venus berputar terbalik dibanding Bumi.
@@ -915,7 +920,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Earth spins round once a day.
   - Bumi berputar sekali dalam sehari.
 
-### Mars / Mars
+### Mars
 - Planet number 4 from the Sun. / Planet ke-4 dari Matahari.
 - The largest volcano in the solar system is on Mars.
   - Gunung api terbesar di tata surya ada di Mars.
@@ -942,7 +947,7 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
 - Titan, Saturn's biggest moon, is bigger than the planet Mercury.
   - Titan, bulan terbesar Saturnus, lebih besar daripada planet Merkurius.
 
-### Uranus / Uranus
+### Uranus
 - Planet number 7 from the Sun. / Planet ke-7 dari Matahari.
 - Methane gas makes Uranus blue-green.
   - Uranus berwarna biru kehijauan karena gas metana.
@@ -1024,3 +1029,525 @@ foods and the clues of the guessing game are in `src/themes/animals/data.ts`.
   - Tubuh orang dewasa punya 206 tulang.
 - The brain is in charge of the whole body.
   - Otak mengatur seluruh tubuh.
+
+## Hijaiyah World (28)
+
+### Alif ا
+- The letter Alif. / Huruf Alif.
+- It does not join to the letter after it.
+  - Tidak disambung ke huruf sesudahnya.
+- Letter 1 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-1 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- After another letter it looks like ـا.
+  - Sesudah huruf lain bentuknya ـا.
+- It is in the word باب, which means door.
+  - Ada di kata باب, artinya pintu.
+
+### Ba ب
+- The letter Ba. / Huruf Ba.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 2 of the 28 Hijaiyah letters. It has one dot, below.
+  - Huruf ke-2 dari 28 huruf hijaiyah. Titiknya satu, di bawah.
+- It looks like Ta, Tsa, Nun and Ya. Watch the dots!
+  - Bentuknya mirip Ta, Tsa, Nun dan Ya. Perhatikan titiknya!
+- At the start of a word بـ, in the middle ـبـ, at the end ـب.
+  - Di awal kata بـ, di tengah ـبـ, di akhir ـب.
+- It is in the word باب, which means door.
+  - Ada di kata باب, artinya pintu.
+
+### Ta ت
+- The letter Ta. / Huruf Ta.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 3 of the 28 Hijaiyah letters. It has two dots, above.
+  - Huruf ke-3 dari 28 huruf hijaiyah. Titiknya dua, di atas.
+- It looks like Ba, Tsa, Nun and Ya. Watch the dots!
+  - Bentuknya mirip Ba, Tsa, Nun dan Ya. Perhatikan titiknya!
+- At the start of a word تـ, in the middle ـتـ, at the end ـت.
+  - Di awal kata تـ, di tengah ـتـ, di akhir ـت.
+- It is in the word بيت, which means house.
+  - Ada di kata بيت, artinya rumah.
+
+### Tsa ث
+- The letter Tsa. / Huruf Tsa.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 4 of the 28 Hijaiyah letters. It has three dots, above.
+  - Huruf ke-4 dari 28 huruf hijaiyah. Titiknya tiga, di atas.
+- It looks like Ba, Ta, Nun and Ya. Watch the dots!
+  - Bentuknya mirip Ba, Ta, Nun dan Ya. Perhatikan titiknya!
+- At the start of a word ثـ, in the middle ـثـ, at the end ـث.
+  - Di awal kata ثـ, di tengah ـثـ, di akhir ـث.
+
+### Jim ج
+- The letter Jim. / Huruf Jim.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 5 of the 28 Hijaiyah letters. It has one dot, below.
+  - Huruf ke-5 dari 28 huruf hijaiyah. Titiknya satu, di bawah.
+- It looks like Ha and Kho. Watch the dots!
+  - Bentuknya mirip Ha dan Kho. Perhatikan titiknya!
+- At the start of a word جـ, in the middle ـجـ, at the end ـج.
+  - Di awal kata جـ, di tengah ـجـ, di akhir ـج.
+- It is in the word جبل, which means mountain.
+  - Ada di kata جبل, artinya gunung.
+
+### Ha ح
+- The letter Ha. / Huruf Ha.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 6 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-6 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Jim and Kho. Watch the dots!
+  - Bentuknya mirip Jim dan Kho. Perhatikan titiknya!
+- At the start of a word حـ, in the middle ـحـ, at the end ـح.
+  - Di awal kata حـ, di tengah ـحـ, di akhir ـح.
+- It is in the word حمد, which means praise.
+  - Ada di kata حمد, artinya pujian.
+
+### Kho خ
+- The letter Kho. / Huruf Kho.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 7 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-7 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Jim and Ha. Watch the dots!
+  - Bentuknya mirip Jim dan Ha. Perhatikan titiknya!
+- At the start of a word خـ, in the middle ـخـ, at the end ـخ.
+  - Di awal kata خـ, di tengah ـخـ, di akhir ـخ.
+- It is in the word خلق, which means creation.
+  - Ada di kata خلق, artinya ciptaan.
+
+### Dal د
+- The letter Dal. / Huruf Dal.
+- It does not join to the letter after it.
+  - Tidak disambung ke huruf sesudahnya.
+- Letter 8 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-8 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Dzal. Watch the dots!
+  - Bentuknya mirip Dzal. Perhatikan titiknya!
+- After another letter it looks like ـد.
+  - Sesudah huruf lain bentuknya ـد.
+- It is in the word درس, which means lesson.
+  - Ada di kata درس, artinya pelajaran.
+
+### Dzal ذ
+- The letter Dzal. / Huruf Dzal.
+- It does not join to the letter after it.
+  - Tidak disambung ke huruf sesudahnya.
+- Letter 9 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-9 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Dal. Watch the dots!
+  - Bentuknya mirip Dal. Perhatikan titiknya!
+- After another letter it looks like ـذ.
+  - Sesudah huruf lain bentuknya ـذ.
+
+### Ro ر
+- The letter Ro. / Huruf Ro.
+- It does not join to the letter after it.
+  - Tidak disambung ke huruf sesudahnya.
+- Letter 10 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-10 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Zai. Watch the dots!
+  - Bentuknya mirip Zai. Perhatikan titiknya!
+- After another letter it looks like ـر.
+  - Sesudah huruf lain bentuknya ـر.
+- It is in the word رب, which means Lord.
+  - Ada di kata رب, artinya Tuhan.
+
+### Zai ز
+- The letter Zai. / Huruf Zai.
+- It does not join to the letter after it.
+  - Tidak disambung ke huruf sesudahnya.
+- Letter 11 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-11 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Ro. Watch the dots!
+  - Bentuknya mirip Ro. Perhatikan titiknya!
+- After another letter it looks like ـز.
+  - Sesudah huruf lain bentuknya ـز.
+
+### Sin س
+- The letter Sin. / Huruf Sin.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 12 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-12 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Syin. Watch the dots!
+  - Bentuknya mirip Syin. Perhatikan titiknya!
+- At the start of a word سـ, in the middle ـسـ, at the end ـس.
+  - Di awal kata سـ, di tengah ـسـ, di akhir ـس.
+- It is in the word سمك, which means fish.
+  - Ada di kata سمك, artinya ikan.
+
+### Syin ش
+- The letter Syin. / Huruf Syin.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 13 of the 28 Hijaiyah letters. It has three dots, above.
+  - Huruf ke-13 dari 28 huruf hijaiyah. Titiknya tiga, di atas.
+- It looks like Sin. Watch the dots!
+  - Bentuknya mirip Sin. Perhatikan titiknya!
+- At the start of a word شـ, in the middle ـشـ, at the end ـش.
+  - Di awal kata شـ, di tengah ـشـ, di akhir ـش.
+- It is in the word شمس, which means sun.
+  - Ada di kata شمس, artinya matahari.
+
+### Shod ص
+- The letter Shod. / Huruf Shod.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 14 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-14 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Dhod. Watch the dots!
+  - Bentuknya mirip Dhod. Perhatikan titiknya!
+- At the start of a word صـ, in the middle ـصـ, at the end ـص.
+  - Di awal kata صـ, di tengah ـصـ, di akhir ـص.
+- It is in the word صبر, which means patience.
+  - Ada di kata صبر, artinya sabar.
+
+### Dhod ض
+- The letter Dhod. / Huruf Dhod.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 15 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-15 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Shod. Watch the dots!
+  - Bentuknya mirip Shod. Perhatikan titiknya!
+- At the start of a word ضـ, in the middle ـضـ, at the end ـض.
+  - Di awal kata ضـ, di tengah ـضـ, di akhir ـض.
+
+### Tho ط
+- The letter Tho. / Huruf Tho.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 16 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-16 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Zho. Watch the dots!
+  - Bentuknya mirip Zho. Perhatikan titiknya!
+- At the start of a word طـ, in the middle ـطـ, at the end ـط.
+  - Di awal kata طـ, di tengah ـطـ, di akhir ـط.
+
+### Zho ظ
+- The letter Zho. / Huruf Zho.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 17 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-17 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Tho. Watch the dots!
+  - Bentuknya mirip Tho. Perhatikan titiknya!
+- At the start of a word ظـ, in the middle ـظـ, at the end ـظ.
+  - Di awal kata ظـ, di tengah ـظـ, di akhir ـظ.
+
+### 'Ain ع
+- The letter 'Ain. / Huruf 'Ain.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 18 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-18 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- It looks like Ghoin. Watch the dots!
+  - Bentuknya mirip Ghoin. Perhatikan titiknya!
+- At the start of a word عـ, in the middle ـعـ, at the end ـع.
+  - Di awal kata عـ, di tengah ـعـ, di akhir ـع.
+- It is in the word علم, which means knowledge.
+  - Ada di kata علم, artinya ilmu.
+
+### Ghoin غ
+- The letter Ghoin. / Huruf Ghoin.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 19 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-19 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like 'Ain. Watch the dots!
+  - Bentuknya mirip 'Ain. Perhatikan titiknya!
+- At the start of a word غـ, in the middle ـغـ, at the end ـغ.
+  - Di awal kata غـ, di tengah ـغـ, di akhir ـغ.
+- It is in the word صغير, which means small.
+  - Ada di kata صغير, artinya kecil.
+
+### Fa ف
+- The letter Fa. / Huruf Fa.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 20 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-20 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Qof. Watch the dots!
+  - Bentuknya mirip Qof. Perhatikan titiknya!
+- At the start of a word فـ, in the middle ـفـ, at the end ـف.
+  - Di awal kata فـ, di tengah ـفـ, di akhir ـف.
+- It is in the word فم, which means mouth.
+  - Ada di kata فم, artinya mulut.
+
+### Qof ق
+- The letter Qof. / Huruf Qof.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 21 of the 28 Hijaiyah letters. It has two dots, above.
+  - Huruf ke-21 dari 28 huruf hijaiyah. Titiknya dua, di atas.
+- It looks like Fa. Watch the dots!
+  - Bentuknya mirip Fa. Perhatikan titiknya!
+- At the start of a word قـ, in the middle ـقـ, at the end ـق.
+  - Di awal kata قـ, di tengah ـقـ, di akhir ـق.
+- It is in the word قلم, which means pen.
+  - Ada di kata قلم, artinya pena.
+
+### Kaf ك
+- The letter Kaf. / Huruf Kaf.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 22 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-22 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- At the start of a word كـ, in the middle ـكـ, at the end ـك.
+  - Di awal kata كـ, di tengah ـكـ, di akhir ـك.
+- It is in the word كتب, which means to write.
+  - Ada di kata كتب, artinya menulis.
+
+### Lam ل
+- The letter Lam. / Huruf Lam.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 23 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-23 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- At the start of a word لـ, in the middle ـلـ, at the end ـل.
+  - Di awal kata لـ, di tengah ـلـ, di akhir ـل.
+- It is in the word لبن, which means milk.
+  - Ada di kata لبن, artinya susu.
+
+### Mim م
+- The letter Mim. / Huruf Mim.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 24 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-24 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- At the start of a word مـ, in the middle ـمـ, at the end ـم.
+  - Di awal kata مـ, di tengah ـمـ, di akhir ـم.
+- It is in the word من, which means from.
+  - Ada di kata من, artinya dari.
+
+### Nun ن
+- The letter Nun. / Huruf Nun.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 25 of the 28 Hijaiyah letters. It has one dot, above.
+  - Huruf ke-25 dari 28 huruf hijaiyah. Titiknya satu, di atas.
+- It looks like Ba, Ta, Tsa and Ya. Watch the dots!
+  - Bentuknya mirip Ba, Ta, Tsa dan Ya. Perhatikan titiknya!
+- At the start of a word نـ, in the middle ـنـ, at the end ـن.
+  - Di awal kata نـ, di tengah ـنـ, di akhir ـن.
+- It is in the word نور, which means light.
+  - Ada di kata نور, artinya cahaya.
+
+### Wau و
+- The letter Wau. / Huruf Wau.
+- It does not join to the letter after it.
+  - Tidak disambung ke huruf sesudahnya.
+- Letter 26 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-26 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- After another letter it looks like ـو.
+  - Sesudah huruf lain bentuknya ـو.
+- It is in the word ولد, which means child.
+  - Ada di kata ولد, artinya anak.
+
+### Ha besar ه
+- The letter Ha besar. / Huruf Ha besar.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 27 of the 28 Hijaiyah letters. This letter has no dots.
+  - Huruf ke-27 dari 28 huruf hijaiyah. Huruf ini tidak punya titik.
+- At the start of a word هـ, in the middle ـهـ, at the end ـه.
+  - Di awal kata هـ, di tengah ـهـ, di akhir ـه.
+
+### Ya ي
+- The letter Ya. / Huruf Ya.
+- It joins to the letter after it.
+  - Bisa disambung ke huruf sesudahnya.
+- Letter 28 of the 28 Hijaiyah letters. It has two dots, below.
+  - Huruf ke-28 dari 28 huruf hijaiyah. Titiknya dua, di bawah.
+- It looks like Ba, Ta, Tsa and Nun. Watch the dots!
+  - Bentuknya mirip Ba, Ta, Tsa dan Nun. Perhatikan titiknya!
+- At the start of a word يـ, in the middle ـيـ, at the end ـي.
+  - Di awal kata يـ, di tengah ـيـ, di akhir ـي.
+- It is in the word يد, which means hand.
+  - Ada di kata يد, artinya tangan.
+
+## Number World (20)
+
+### Number 1 / Angka 1
+- This is number 1. / Ini angka 1.
+- 1 is an odd number.
+  - 1 adalah bilangan ganjil.
+- 1 is the first number when we count.
+  - 1 adalah bilangan pertama saat kita berhitung.
+- We have one nose and one mouth.
+  - Kita punya satu hidung dan satu mulut.
+
+### Number 2 / Angka 2
+- This is number 2. / Ini angka 2.
+- 2 is an even number.
+  - 2 adalah bilangan genap.
+- 2 is 1 plus 1: double 1.
+  - 2 adalah 1 ditambah 1: dua kali 1.
+- We have two eyes and two ears.
+  - Kita punya dua mata dan dua telinga.
+
+### Number 3 / Angka 3
+- This is number 3. / Ini angka 3.
+- 3 is an odd number.
+  - 3 adalah bilangan ganjil.
+- 3 is 1 plus 2.
+  - 3 adalah 1 ditambah 2.
+- A triangle has 3 sides.
+  - Segitiga punya 3 sisi.
+
+### Number 4 / Angka 4
+- This is number 4. / Ini angka 4.
+- 4 is an even number.
+  - 4 adalah bilangan genap.
+- 4 is 2 plus 2: double 2.
+  - 4 adalah 2 ditambah 2: dua kali 2.
+- A square has 4 sides of the same length.
+  - Persegi punya 4 sisi yang sama panjang.
+
+### Number 5 / Angka 5
+- This is number 5. / Ini angka 5.
+- 5 is an odd number.
+  - 5 adalah bilangan ganjil.
+- 5 is 2 plus 3.
+  - 5 adalah 2 ditambah 3.
+- One hand has 5 fingers.
+  - Satu tangan punya 5 jari.
+
+### Number 6 / Angka 6
+- This is number 6. / Ini angka 6.
+- 6 is an even number.
+  - 6 adalah bilangan genap.
+- 6 is 3 plus 3: double 3.
+  - 6 adalah 3 ditambah 3: dua kali 3.
+- Insects have 6 legs.
+  - Serangga punya 6 kaki.
+
+### Number 7 / Angka 7
+- This is number 7. / Ini angka 7.
+- 7 is an odd number.
+  - 7 adalah bilangan ganjil.
+- 7 is 3 plus 4.
+  - 7 adalah 3 ditambah 4.
+- A week has 7 days.
+  - Seminggu ada 7 hari.
+
+### Number 8 / Angka 8
+- This is number 8. / Ini angka 8.
+- 8 is an even number.
+  - 8 adalah bilangan genap.
+- 8 is 4 plus 4: double 4.
+  - 8 adalah 4 ditambah 4: dua kali 4.
+- A spider has 8 legs.
+  - Laba-laba punya 8 kaki.
+
+### Number 9 / Angka 9
+- This is number 9. / Ini angka 9.
+- 9 is an odd number.
+  - 9 adalah bilangan ganjil.
+- 9 is 4 plus 5.
+  - 9 adalah 4 ditambah 5.
+- 9 is the biggest number written with one digit.
+  - 9 adalah bilangan satu angka yang terbesar.
+
+### Number 10 / Angka 10
+- This is number 10. / Ini angka 10.
+- 10 is an even number.
+  - 10 adalah bilangan genap.
+- 10 is 5 plus 5: double 5.
+  - 10 adalah 5 ditambah 5: dua kali 5.
+- Our two hands have 10 fingers.
+  - Kedua tangan kita punya 10 jari.
+
+### Number 11 / Angka 11
+- This is number 11. / Ini angka 11.
+- 11 is an odd number.
+  - 11 adalah bilangan ganjil.
+- 11 is 5 plus 6.
+  - 11 adalah 5 ditambah 6.
+- A football team has 11 players.
+  - Satu tim sepak bola punya 11 pemain.
+
+### Number 12 / Angka 12
+- This is number 12. / Ini angka 12.
+- 12 is an even number.
+  - 12 adalah bilangan genap.
+- 12 is 6 plus 6: double 6.
+  - 12 adalah 6 ditambah 6: dua kali 6.
+- A year has 12 months.
+  - Setahun ada 12 bulan.
+
+### Number 13 / Angka 13
+- This is number 13. / Ini angka 13.
+- 13 is an odd number.
+  - 13 adalah bilangan ganjil.
+- 13 is 6 plus 7.
+  - 13 adalah 6 ditambah 7.
+- 13 is one ten and 3 ones.
+  - 13 adalah satu puluhan dan 3 satuan.
+
+### Number 14 / Angka 14
+- This is number 14. / Ini angka 14.
+- 14 is an even number.
+  - 14 adalah bilangan genap.
+- 14 is 7 plus 7: double 7.
+  - 14 adalah 7 ditambah 7: dua kali 7.
+- Two weeks have 14 days.
+  - Dua minggu ada 14 hari.
+
+### Number 15 / Angka 15
+- This is number 15. / Ini angka 15.
+- 15 is an odd number.
+  - 15 adalah bilangan ganjil.
+- 15 is 7 plus 8.
+  - 15 adalah 7 ditambah 8.
+- A quarter of an hour has 15 minutes.
+  - Seperempat jam ada 15 menit.
+
+### Number 16 / Angka 16
+- This is number 16. / Ini angka 16.
+- 16 is an even number.
+  - 16 adalah bilangan genap.
+- 16 is 8 plus 8: double 8.
+  - 16 adalah 8 ditambah 8: dua kali 8.
+- 16 is 4 times 4.
+  - 16 adalah 4 kali 4.
+
+### Number 17 / Angka 17
+- This is number 17. / Ini angka 17.
+- 17 is an odd number.
+  - 17 adalah bilangan ganjil.
+- 17 is 8 plus 9.
+  - 17 adalah 8 ditambah 9.
+- Indonesia became independent on the 17th of August.
+  - Indonesia merdeka pada tanggal 17 Agustus.
+
+### Number 18 / Angka 18
+- This is number 18. / Ini angka 18.
+- 18 is an even number.
+  - 18 adalah bilangan genap.
+- 18 is 9 plus 9: double 9.
+  - 18 adalah 9 ditambah 9: dua kali 9.
+- 18 is 2 times 9.
+  - 18 adalah 2 kali 9.
+
+### Number 19 / Angka 19
+- This is number 19. / Ini angka 19.
+- 19 is an odd number.
+  - 19 adalah bilangan ganjil.
+- 19 is 9 plus 10.
+  - 19 adalah 9 ditambah 10.
+- 19 is one less than 20.
+  - 19 adalah satu kurang dari 20.
+
+### Number 20 / Angka 20
+- This is number 20. / Ini angka 20.
+- 20 is an even number.
+  - 20 adalah bilangan genap.
+- 20 is 10 plus 10: double 10.
+  - 20 adalah 10 ditambah 10: dua kali 10.
+- Our fingers and toes make 20 in all.
+  - Jari tangan dan jari kaki kita semuanya 20.

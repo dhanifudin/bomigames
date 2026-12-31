@@ -44,6 +44,11 @@ export function stamp(item: Item, lang: Lang, onClick: () => void, fresh?: strin
   return node;
 }
 
+/** Text with its Arabic writing set apart, so that it can be shown larger and in its own font. */
+const withArabic = (text: string): (Node | string)[] =>
+  text.split(/([\u0600-\u06FF]+)/).filter(Boolean)
+    .map((part) => (/[\u0600-\u06FF]/.test(part) ? el('bdi', { class: 'ar', lang: 'ar', dir: 'rtl' }, part) : part));
+
 /**
  * Collected stamps one at a time, large, with what there is to know about each.
  * Opens on `start` and steps through `items` by button, arrow key or swipe.
@@ -53,7 +58,9 @@ export function gallery(items: readonly Item[], start: Item, lang: Lang): void {
   let at = Math.max(0, items.indexOf(start));
   const card = el('div', { class: 'card' });
   const dialog = el('dialog', { class: 'gallery', tabindex: '-1', 'aria-label': UI.passport[lang] }, card);
-  const said = (item: Item) => [`${item.name[lang]}.`, item.about[lang], item.fact[lang], ...(item.trivia ?? []).map((line) => line[lang])].join(' ');
+  // A line with Arabic writing in it is for reading: the voice of the page would stumble over it.
+  const said = (item: Item) => [`${item.name[lang]}.`, item.about[lang], item.fact[lang], ...(item.trivia ?? []).map((line) => line[lang])]
+    .filter((line) => !/[\u0600-\u06FF]/.test(line)).join(' ');
 
   const show = (next: number) => {
     at = (next + items.length) % items.length;
@@ -77,7 +84,7 @@ export function gallery(items: readonly Item[], start: Item, lang: Lang): void {
       el('h2', {}, gold ? `👑 ${item.name[lang]}` : item.name[lang]),
       el('p', { class: 'about' }, item.about[lang]),
       el('h3', {}, UI.didYouKnow[lang]),
-      el('ul', { class: 'facts' }, ...[item.fact, ...(item.trivia ?? [])].map((line) => el('li', {}, line[lang]))),
+      el('ul', { class: 'facts' }, ...[item.fact, ...(item.trivia ?? [])].map((line) => el('li', {}, ...withArabic(line[lang])))),
       ...(missing.length ? [el('p', { class: 'missing' }, `${UI.missing[lang]}: ${missing.map((g) => g.title[lang]).join(', ')}.`)] : []),
       el('div', { class: 'turn' },
         step(UI.previous[lang], '◀', -1),

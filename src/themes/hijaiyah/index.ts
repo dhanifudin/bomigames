@@ -11,6 +11,7 @@ import {
 } from './data';
 import { baseLetter, QURAN_WORDS, TAJWID, VERSES, type QuranWord, type TajwidRule } from './quran';
 import { nameClip, soundClip, wordClip } from './sounds';
+import { letterTrivia } from './trivia';
 
 const KEYS = Object.keys(HARAKAT) as Harakat[];
 
@@ -378,5 +379,6 @@ export const HIJAIYAH_WORLD: World = {
     about: t(`Huruf ${l.name}.`, `The letter ${l.name}.`),
     fact: l.joins ? t('Bisa disambung ke huruf sesudahnya.', 'It joins to the letter after it.')
       : t('Tidak disambung ke huruf sesudahnya.', 'It does not join to the letter after it.'),
+    trivia: letterTrivia(l),
   })),
 };
