@@ -73,11 +73,16 @@ async function play(page: Page, move: () => Point | null = rightMove) {
     // Games played by tracing say where the finger should go.
     const strokes = await page.evaluate(() => {
       const s = (window as any).__bomi;
-      return s?.traceStep && s.scene?.isActive() && !s.busy ? s.traceStep() : null;
+      if (!s?.traceStep || !s.scene?.isActive() || s.busy) return null;
+      (window as any).__shape = s.glyph;
+      return s.traceStep();
     }).catch(() => null);
     const paper = strokes && await page.locator('.board canvas').boundingBox({ timeout: 3000 }).catch(() => null);
     if (strokes && paper) {
       for (const stroke of strokes as Point[][]) {
+        // The shape may be finished before the last stroke, and the next one shown
+        // while a slow stroke is still being drawn: the rest would land on that one.
+        if (await page.evaluate(() => { const s = (window as any).__bomi; return !s || s.done || s.glyph !== (window as any).__shape; }).catch(() => true)) break;
         await page.mouse.move(paper.x + stroke[0].x, paper.y + stroke[0].y);
         await page.mouse.down();
         for (const p of stroke.slice(1)) await page.mouse.move(paper.x + p.x, paper.y + p.y);
@@ -103,6 +108,16 @@ async function play(page: Page, move: () => Point | null = rightMove) {
           const s = w.__bomi;
           // The scene may be torn down between two ticks.
           try { if (s?.leap && s.scene?.isActive() && s.answerPoint()) s.leap(); } catch { /* gone */ }
+        }, 30);
+      }).catch(() => {});
+      // Flying games leave a quarter of the flight to steer back from a cloud to the
+      // right gate, less than one slow turn of this loop. The page steers likewise.
+      if (move === rightMove) await page.evaluate(() => {
+        const w = window as any;
+        if (!w.__bomi?.clouds || w.__steerer) return;
+        w.__steerer = setInterval(() => {
+          const s = w.__bomi;
+          try { if (s?.clouds && s.scene?.isActive() && !s.busy) s.move((s.answerPoint().x * s.u) / s.w); } catch { /* gone */ }
         }, 30);
       }).catch(() => {});
     }
@@ -179,7 +194,7 @@ test('each game adds only its own mark, and marks survive a reload', async ({ pa
 });
 
 test('the last mark turns a country gold', async ({ page }) => {
-  await open(page, '/play/flag-memory/1', { marks: everyCountry(['flag-match', 'flag-painter', 'map-explorer', 'flag-catch']) });
+  await open(page, '/play/flag-memory/1', { marks: everyCountry(['flag-match', 'flag-painter', 'map-explorer', 'flag-catch', 'flag-run']) });
   await play(page);
   await expect(page.locator('.result .stamp.gold')).toHaveCount(3);
   await expect(page.locator('.new-gold')).toContainText('Cap emas baru');
@@ -213,8 +228,8 @@ test('a locked level or game cannot be opened from its address', async ({ page }
   await expect(page.locator('.board')).toHaveCount(0);
   // Capital Quiz needs reading, so the youngest get the game list instead.
   await page.goto('/play/capital-quiz/1');
-  await expect(page.locator('[data-game]')).toHaveCount(7);
-  await expect(page.locator('a[data-game]')).toHaveCount(5);
+  await expect(page.locator('.shelf [data-game]')).toHaveCount(7);
+  await expect(page.locator('.shelf a[data-game]')).toHaveCount(5);
 });
 
 test('a wrong answer costs a heart, comes back later, and lowers the stars', async ({ page }) => {
@@ -519,7 +534,7 @@ test('hijaiyah asks for a stage instead of an age, and remembers it', async ({ p
   await page.reload();
   await expect(page.locator('.tool.stage')).toContainText('Jilid 3');
   await page.locator('.tool.stage').click();
-  await expect(page.locator('.stage-pick')).toHaveCount(6);
+  await expect(page.locator('.stage-pick')).toHaveCount(9);
 });
 
 test('planet order does not show the answer before a mistake', async ({ page }) => {
