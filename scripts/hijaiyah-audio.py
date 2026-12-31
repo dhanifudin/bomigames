@@ -3,9 +3,10 @@
 
 Usage: python3 -I scripts/hijaiyah-audio.py DOWNLOADS SHEET
 
-DOWNLOADS holds the two source files (fetched when missing, about 240 MB):
+DOWNLOADS holds the source file (fetched when missing, about 240 MB):
   letters.zip  huggingface.co/datasets/Reinjin/Pelafalan_Huruf_Hijaiyah (AFL-3.0)
-  names.ogg    Wikimedia Commons, Arabic alphabet read by Ibraheem alex (GFDL 1.2+)
+The letter with fathah also serves as the spoken name of a letter (ba, ta, tsa, ro),
+as taught in Indonesia; there is no separate recording of the Arabic names.
 SHEET receives a page for checking every clip by ear.
 
 A recording judged wrong is replaced by naming another take in hijaiyah-takes.json,
@@ -25,26 +26,18 @@ SPOKEN = [*LETTERS[:25], 'hah', 'wau', 'ya']
 VOWELS = {'fathah': 'a', 'kasroh': 'i', 'dommah': 'u'}
 SOURCES = {
     'letters.zip': 'https://huggingface.co/datasets/Reinjin/Pelafalan_Huruf_Hijaiyah/resolve/main/dataset.zip',
-    'names.ogg': 'https://commons.wikimedia.org/wiki/Special:FilePath/%D8%AD%D8%B1%D9%88%D9%81_%D8%A7%D9%84%D8%A3%D8%A8%D8%AC%D8%AF%D9%8A%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_Arabic_alphabet.ogg',
 }
 LICENCES = {
     'LICENSE-AFL-3.0.txt': 'https://raw.githubusercontent.com/spdx/license-list-data/main/text/AFL-3.0.txt',
-    'LICENSE-GFDL-1.3.txt': 'https://raw.githubusercontent.com/spdx/license-list-data/main/text/GFDL-1.3-only.txt',
 }
 CREDITS = """Hijaiyah recordings used by BomiGames
 
-Letters with fathah, kasrah and dhammah (files <letter>-a, -i, -u.mp3)
+Letters with fathah, kasrah and dhammah (files <letter>-a, -i, -u.mp3);
+the fathah file is also played as the name of the letter
   "Pelafalan Huruf Hijaiyah" by Reinjin: students of Pondok Tahfidz Yanbuul Qur'an
   Menawan, Kudus. https://huggingface.co/datasets/Reinjin/Pelafalan_Huruf_Hijaiyah
   Licence: Academic Free License 3.0 (LICENSE-AFL-3.0.txt).
   Changes: one take chosen per sound, silence trimmed, level evened, MP3.
-
-Letter names (files nama-<letter>.mp3)
-  "Arabic alphabet" read by Ibraheem alex (Arabic Wikipedia), from Wikimedia Commons.
-  https://commons.wikimedia.org/wiki/File:%D8%AD%D8%B1%D9%88%D9%81_%D8%A7%D9%84%D8%A3%D8%A8%D8%AC%D8%AF%D9%8A%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_Arabic_alphabet.ogg
-  Licence: GNU Free Documentation License 1.2 or later, no invariant sections;
-  distributed here under 1.3 (LICENSE-GFDL-1.3.txt).
-  Changes: cut into one file per letter, level evened, MP3.
 
 Words of the Quran (files kata-<surah>_<verse>_<word>.mp3)
   "quran_word_by_word_audio" by QuranHive.
@@ -103,18 +96,6 @@ def rank(takes):
     return sorted(takes, key=lambda t: (t[1]['clipped'] > 0.001, abs(t[1]['length'] - typical) > typical * 0.3, -t[1]['clear']))
 
 
-def split_names(source):
-    log = subprocess.run(['ffmpeg', '-i', str(source), '-af', 'silencedetect=noise=-35dB:d=0.12', '-f', 'null', '-'],
-                         capture_output=True, text=True, check=True).stderr
-    starts = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', log)]
-    ends = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)]
-    # What lies between two silences is speech; ignore clicks.
-    speech = [(a, b) for a, b in zip(ends, starts[1:]) if b - a > 0.2]
-    if len(speech) != 28:
-        sys.exit(f'expected 28 letter names, found {len(speech)}')
-    return speech
-
-
 def main():
     downloads, sheet = Path(sys.argv[1]), Path(sys.argv[2])
     for folder in (downloads, sheet, OUT):
@@ -126,9 +107,6 @@ def main():
     (OUT / 'CREDITS.txt').write_text(CREDITS)
     takes_file = Path(__file__).with_name('hijaiyah-takes.json')
     chosen = json.loads(takes_file.read_text()) if takes_file.exists() else {}
-
-    for letter, (start, end) in zip(SPOKEN, split_names(downloads / 'names.ogg')):
-        encode(str(downloads / 'names.ogg'), OUT / f'nama-{letter}.mp3', ['-ss', str(max(0, start - 0.05)), '-to', str(end + 0.1)])
 
     archive = zipfile.ZipFile(downloads / 'letters.zip')
     folders = {}
@@ -163,7 +141,7 @@ def write_sheet(sheet, takes):
     for path in OUT.glob('*.mp3'):
         shutil.copy(path, sheet / path.name)
     player = lambda f: f'<audio controls preload="none" src="{f}"></audio>'
-    rows = [f'<tr><th>{chars[l]}</th><td>nama-{l}</td><td>{player(f"nama-{l}.mp3")}</td></tr>' for l in LETTERS]
+    rows = []
     for letter in LETTERS:
         for vowel, mark in marks.items():
             key = f'{letter}-{vowel}'
@@ -174,7 +152,7 @@ def write_sheet(sheet, takes):
         '<!doctype html><meta charset="utf-8"><title>Hijaiyah listening sheet</title>'
         '<style>body{font-family:system-ui;max-width:52rem;margin:auto;padding:1rem}th{font-size:3rem;padding:0 1rem}'
         'td{border-top:1px solid #ccc;padding:.5rem}code{font-size:.75rem}</style>'
-        '<h1>Check every sound</h1><p>Letter names first, then each letter with its three vowels. '
+        '<h1>Check every sound</h1><p>Each letter with its three vowels. '
         'Note the key (such as <b>ba-a</b>) of any that is wrong or unclear.</p><table>' + ''.join(rows) + '</table>')
     print('\nlistening sheet:', sheet / 'index.html')
 

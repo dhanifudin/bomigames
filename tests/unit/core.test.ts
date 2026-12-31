@@ -3,7 +3,7 @@ import { ruleFor } from '../../src/themes/logic/maze';
 import { answersAt, freeKey, PIECES, square, squarePuzzle } from '../../src/themes/logic/rules';
 import { TOPICS } from '../../src/themes/science';
 import { WORDS as VOCABULARY } from '../../src/themes/words/data';
-import { astray, dense, route, touched } from '../../src/core/trace';
+import { astray, dense, judge, route, shapeOf, touched } from '../../src/core/trace';
 import { complete, solve } from '../../src/core/mission';
 import { rupiah } from '../../src/themes/math/draw';
 import { around, storyTask } from '../../src/themes/math/tasks';
@@ -738,6 +738,63 @@ describe('tracing', () => {
     const all = strokes.flatMap((s) => dense(s));
     expect(touched([...line, ...dot], all, 0.085)).toHaveLength(line.length + 1);
     expect(strokes.every((s) => astray([...line, ...dot], dense(s), 0.08) === 0)).toBe(true);
+  });
+
+  describe('judging what was written', () => {
+    const rules = { need: 0.9, reach: 0.06, stray: 0.12 };
+    const grid = (x0: number, x1: number, y0: number, y1: number) => {
+      const out = [];
+      for (let x = x0; x <= x1 + 1e-9; x += 0.02) for (let y = y0; y <= y1 + 1e-9; y += 0.02) out.push({ x, y });
+      return out;
+    };
+    const bar = grid(0.1, 0.9, 0.46, 0.54);
+    const dot = grid(0.46, 0.54, 0.74, 0.82);
+    const along = dense([{ x: 0.1, y: 0.51 }, { x: 0.9, y: 0.49 }]);
+    const tap = (x: number, y: number) => [{ x, y }];
+    const plain = shapeOf(bar, 0.03);
+    const dotted = shapeOf([...bar, ...dot], 0.03);
+    const twoDots = shapeOf([...bar, ...grid(0.42, 0.58, 0.74, 0.82)], 0.03);
+
+    it('tells the strokes of a shape from its dots', () => {
+      expect([plain.body.length, plain.marks.length]).toEqual([1, 0]);
+      expect([dotted.body.length, dotted.marks.map((m) => m.room)]).toEqual([1, [1]]);
+      expect(twoDots.marks.map((m) => m.room)).toEqual([2]);
+    });
+
+    it('accepts a shape that is followed, and waits while it is half written', () => {
+      expect(judge(plain, [along], rules)).toBe('done');
+      expect(judge(plain, [dense([{ x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }])], rules)).toBe('more');
+    });
+
+    it('refuses a scribble over the paper, though it passes over the whole shape', () => {
+      const scribble = dense(Array.from({ length: 17 }, (_, i) => ({ x: 0.1 + i * 0.05, y: i % 2 ? 0.2 : 0.8 })));
+      expect(judge(plain, [scribble], rules)).toBe('wrong');
+    });
+
+    it('refuses a stroke that goes on past the shape', () => {
+      const hook = dense([{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }, { x: 0.9, y: 0.1 }, { x: 0.5, y: 0.1 }]);
+      expect(judge(plain, [hook], rules)).toBe('wrong');
+    });
+
+    it('counts the dots: none too few, none too many', () => {
+      expect(judge(dotted, [along], rules)).toBe('more');
+      expect(judge(dotted, [along, tap(0.5, 0.78)], rules)).toBe('done');
+      expect(judge(dotted, [tap(0.48, 0.78), tap(0.56, 0.78)], rules)).toBe('wrong');
+      expect(judge(twoDots, [along, tap(0.45, 0.78)], rules)).toBe('more');
+      expect(judge(twoDots, [along, tap(0.45, 0.78), tap(0.55, 0.78)], rules)).toBe('done');
+      expect(judge(twoDots, [tap(0.45, 0.78), tap(0.5, 0.78), tap(0.55, 0.78)], rules)).toBe('wrong');
+    });
+
+    it('takes two dabs on one spot as one dot, and a dash as two dots', () => {
+      expect(judge(dotted, [tap(0.5, 0.78), tap(0.51, 0.79)], rules)).toBe('more');
+      expect(judge(twoDots, [along, dense([{ x: 0.42, y: 0.78 }, { x: 0.58, y: 0.78 }])], rules)).toBe('done');
+    });
+
+    it('refuses a dot where the shape has none, but not a touch-up on a stroke', () => {
+      expect(judge(plain, [tap(0.5, 0.78)], rules)).toBe('wrong');
+      expect(judge(plain, [tap(0.5, 0.6)], rules)).toBe('wrong');
+      expect(judge(plain, [tap(0.5, 0.5)], rules)).toBe('more');
+    });
   });
 
   it('gives every tracing game shapes to write, for known items', () => {

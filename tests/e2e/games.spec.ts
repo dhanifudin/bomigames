@@ -233,6 +233,85 @@ test('a locked level or game cannot be opened from its address', async ({ page }
   await expect(page.locator('.shelf.old a[data-game]')).toHaveCount(5);
 });
 
+/** Draws strokes, given in the pixels of the board, with the mouse. */
+async function draw(page: Page, strokes: Point[][]) {
+  const paper = (await page.locator('.board canvas').boundingBox())!;
+  for (const stroke of strokes) {
+    await page.mouse.move(paper.x + stroke[0].x, paper.y + stroke[0].y);
+    await page.mouse.down();
+    for (const p of stroke.slice(1)) await page.mouse.move(paper.x + p.x, paper.y + p.y);
+    await page.mouse.up();
+  }
+}
+const idle = (page: Page) => page.waitForFunction(() => { const s = (window as any).__bomi; return s?.scene?.isActive() && !s.busy && !s.done && s.traceStep; });
+const written = (page: Page) => page.evaluate(() => { const s = (window as any).__bomi; return { done: s.done as boolean, strokes: s.strokes.length as number }; });
+
+for (const band of ['4-5', '8-10'] as const) {
+  test(`the writing game refuses a scribble and another number (${band})`, async ({ page }) => {
+    const errors = await open(page, '/play/math-write/1', { band });
+    await idle(page);
+    const { asked, side } = await page.evaluate(() => { const s = (window as any).__bomi; return { asked: s.glyph.text as string, side: s.paper.side / s.u, x: s.paper.x / s.u }; });
+    const paper = await page.evaluate(() => { const s = (window as any).__bomi; return { x: s.paper.x / s.u, y: s.paper.y / s.u }; });
+    const hearts = parseInt((await page.locator('.hearts').getAttribute('aria-label'))!, 10);
+    // A zigzag over the whole paper passes over every part of the number.
+    await draw(page, [Array.from({ length: 15 }, (_, i) => ({ x: paper.x + side * (i % 2 ? 0.85 : 0.15), y: paper.y + side * (0.12 + i * 0.055) }))]);
+    await expect(page.locator('.hearts')).toHaveAttribute('aria-label', `${hearts - 1} nyawa`);
+    expect(await written(page)).toEqual({ done: false, strokes: 0 });
+    // Another number, written well: an 8 has a 3 inside it, a 0 hides a 1.
+    const other = asked === '3' || asked === '0' ? '8' : asked === '8' ? '3' : asked === '1' ? '0' : '1';
+    await idle(page);
+    // Written in one stroke, as a hand does: lifting the pen after the half that is a 3 would be a 3.
+    await draw(page, [(await page.evaluate((text) => (window as any).__bomi.routeOf(text) as Point[][], other)).flat()]);
+    expect((await written(page)).done).toBe(false);
+    expect((await saved(page)).stamps).toEqual([]);
+    // The number that was asked for is accepted. The oldest have one heart left by now, too few
+    // for a plan that writes around what is already on the paper; their levels are won in the tests above.
+    if (band === '8-10') return expect(errors).toEqual([]);
+    // The plan is rough, so a second pass may be needed for what the first left out.
+    for (let pass = 0; pass < 3 && !(await written(page)).done; pass++) {
+      await idle(page);
+      await draw(page, (await page.evaluate(() => (window as any).__bomi.traceStep())) ?? []);
+    }
+    expect((await written(page)).done).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the writing game counts the dots of a letter', async ({ page }) => {
+  const errors = await open(page, '/play/hijaiyah-write/1', { band: null, stage: 1 });
+  await idle(page);
+  // Ask for Ba: a bowl with one dot below.
+  const dot = await page.evaluate(() => {
+    const s = (window as any).__bomi;
+    s.queue[0] = { ...s.queue[0], text: 'ب' };
+    s.ask();
+    const at = s.shape.marks[0].at.map((i: number) => s.shape.samples[i]);
+    const mid = { x: at.reduce((sum: number, p: Point) => sum + p.x, 0) / at.length, y: at.reduce((sum: number, p: Point) => sum + p.y, 0) / at.length };
+    const px = (p: Point) => ({ x: (s.paper.x + p.x * s.paper.side) / s.u, y: (s.paper.y + p.y * s.paper.side) / s.u });
+    return { marks: s.shape.marks.map((m: { room: number }) => m.room), first: px(mid), second: px({ x: mid.x + 0.07, y: mid.y }) };
+  });
+  expect(dot.marks).toEqual([1]);
+  // The bowl alone is not yet Ba.
+  const strokes: Point[][] = await page.evaluate(() => (window as any).__bomi.traceStep());
+  const size = (stroke: Point[]) => Math.max(...stroke.map((p) => p.x)) - Math.min(...stroke.map((p) => p.x));
+  const bowl = strokes.filter((stroke) => size(stroke) > 40);
+  expect(bowl.length).toBeGreaterThan(0);
+  await draw(page, bowl);
+  expect((await written(page)).done).toBe(false);
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '5 nyawa');
+  // One dot makes it Ba. A second dot, as for Ta, is not reached: the letter is done.
+  await draw(page, [[dot.first]]);
+  await expect.poll(async () => (await written(page)).done).toBe(true);
+
+  // Ba again, with two dots before the bowl: the second dot is one too many.
+  await idle(page);
+  await page.evaluate(() => { const s = (window as any).__bomi; s.queue[0] = { ...s.queue[0], text: 'ب' }; s.ask(); });
+  await draw(page, [[dot.first], [dot.second]]);
+  await expect(page.locator('.hearts')).toHaveAttribute('aria-label', '4 nyawa');
+  expect(await written(page)).toEqual({ done: false, strokes: 1 });
+  expect(errors).toEqual([]);
+});
+
 test('a wrong answer costs a heart, comes back later, and lowers the stars', async ({ page }) => {
   const errors = await open(page, '/play/flag-match/1');
   await tapTarget(page, 'return list.find((t) => !t.correct)');

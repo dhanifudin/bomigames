@@ -1,17 +1,11 @@
 Hijaiyah recordings used by BomiGames
 
-Letters with fathah, kasrah and dhammah (files <letter>-a, -i, -u.mp3)
+Letters with fathah, kasrah and dhammah (files <letter>-a, -i, -u.mp3);
+the fathah file is also played as the name of the letter
   "Pelafalan Huruf Hijaiyah" by Reinjin: students of Pondok Tahfidz Yanbuul Qur'an
   Menawan, Kudus. https://huggingface.co/datasets/Reinjin/Pelafalan_Huruf_Hijaiyah
   Licence: Academic Free License 3.0 (LICENSE-AFL-3.0.txt).
   Changes: one take chosen per sound, silence trimmed, level evened, MP3.
-
-Letter names (files nama-<letter>.mp3)
-  "Arabic alphabet" read by Ibraheem alex (Arabic Wikipedia), from Wikimedia Commons.
-  https://commons.wikimedia.org/wiki/File:%D8%AD%D8%B1%D9%88%D9%81_%D8%A7%D9%84%D8%A3%D8%A8%D8%AC%D8%AF%D9%8A%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_Arabic_alphabet.ogg
-  Licence: GNU Free Documentation License 1.2 or later, no invariant sections;
-  distributed here under 1.3 (LICENSE-GFDL-1.3.txt).
-  Changes: cut into one file per letter, level evened, MP3.
 
 Words of the Quran (files kata-<surah>_<verse>_<word>.mp3)
   "quran_word_by_word_audio" by QuranHive.

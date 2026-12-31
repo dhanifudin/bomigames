@@ -51,10 +51,12 @@ Stages 7 to 9 were picked by a script, and the tajwid rules found by pattern. `d
 Both scripts below need `ffmpeg`, take a folder for downloads and a folder for a page to check the sounds with, and write into the repository:
 
 ```bash
-python3 -I scripts/hijaiyah-audio.py DOWNLOADS SHEET   # letter names and vowel sounds
+python3 -I scripts/hijaiyah-audio.py DOWNLOADS SHEET   # letters with fathah, kasrah, dhammah
 python3 -I scripts/hijaiyah-words.py DOWNLOADS SHEET   # words for stages 4 to 6
 python3 -I scripts/hijaiyah-more.py DOWNLOADS SHEET    # stages 7 to 9; run after the one above
 ```
+
+A letter on its own is heard as the letter with fathah (ba, ta, tsa, ro), read by Indonesian students, as it is taught with Iqro. There is no recording of the Arabic letter names.
 
 ## Space
 

@@ -1,29 +1,30 @@
 import type * as Phaser from 'phaser';
 import { chime } from '../../core/audio';
 import type { Glyph } from '../../core/mission';
-import { astray, dense, route, touched, type Pt } from '../../core/trace';
+import { COVER, dense, judge, route, shapeOf, touched, type Pt, type Rules, type Shape } from '../../core/trace';
 import { ARABIC, BoardScene, FONT, GOOD, INK, SUN, WHITE } from '../base';
 import type { GameHost } from '../types';
 
 /** Side of the picture a shape is measured on. */
 const MASK = 320;
-/** How near the finger must pass to a point of the shape to count it as traced. */
-const COVER = 0.085;
-/** How far from the shape a finger may wander, by age. */
-const REACH = { '4-5': 0.13, '6-7': 0.1, '8-10': 0.08 };
+/** Distance between two measured points of a shape, on that picture. */
+const STEP = 6;
+/** How far from the middle of a stroke a finger may be, and how far it may travel further away, by age. */
+const REACH = { '4-5': 0.1, '6-7': 0.08, '8-10': 0.065 };
+const STRAY = { '4-5': 0.16, '6-7': 0.12, '8-10': 0.09 };
 
 /**
- * Trace a letter or number with a finger. The shape counts as written once
- * enough of it is covered; a stroke that wanders off it costs a heart. The
- * order of strokes is not judged.
+ * Trace a letter or number with a finger. What is written is judged each time
+ * the finger lifts: the shape is done once its strokes are written over and it
+ * has its dots; a stroke that leaves the shape, or a dot too many, costs a
+ * heart. The order of strokes is not judged.
  */
 export default class Trace extends BoardScene {
   private queue: Glyph[];
   /** Finished strokes and the one being drawn, in the unit square of the paper. */
   private strokes: Pt[][] = [];
   private current?: Pt[];
-  private hit = new Set<number>();
-  private samples: Pt[] = [];
+  private shape: Shape = { samples: [], body: [], marks: [] };
   private done = false;
   /** The shape is hidden, to be written from memory. */
   private hidden = false;
@@ -36,7 +37,10 @@ export default class Trace extends BoardScene {
   }
 
   private get glyph(): Glyph { return this.queue[0]; }
-  private get rules() { return { reach: REACH[this.host.spec.band], need: this.host.spec.cover }; }
+  private get rules(): Rules {
+    const { band, cover } = this.host.spec;
+    return { need: cover, reach: REACH[band], stray: STRAY[band] };
+  }
 
   create(): void {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -55,9 +59,8 @@ export default class Trace extends BoardScene {
   private ask(): void {
     this.strokes = [];
     this.current = undefined;
-    this.hit.clear();
     this.done = false;
-    this.samples = this.measure();
+    this.shape = this.shapeOf(this.glyph.text, this.glyph.arabic);
     const { prompt, clip } = this.glyph;
     this.host.prompt(prompt[this.host.lang], undefined, clip);
     this.show();
@@ -73,14 +76,22 @@ export default class Trace extends BoardScene {
 
   private get key(): string { return `glyph-${this.glyph.text}`; }
 
-  /** Draws the shape on a hidden picture and returns points spread over it. */
-  private measure(): Pt[] {
+  /** The points of any text. Used by browser tests. */
+  shapeOf(text: string, arabic = false): Shape {
+    const { points, depth } = this.measure(text, arabic);
+    // The middle of a stroke: points about as deep inside it as any point close by.
+    const core = (i: number) => depth[i] >= 0.75 * Math.max(...points.map((p, j) => (Math.hypot(p.x - points[i].x, p.y - points[i].y) <= 0.035 ? depth[j] : 0)));
+    return shapeOf(points, (STEP / MASK) * 1.5, core);
+  }
+
+  /** Draws the shape on a hidden picture and returns points spread over it, and how deep inside the shape each lies. */
+  private measure(text: string, arabic = false): { points: Pt[]; depth: number[] } {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = MASK;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const font = (size: number) => `700 ${size}px ${this.glyph.arabic ? ARABIC : FONT}`;
+    const font = (size: number) => `700 ${size}px ${arabic ? ARABIC : FONT}`;
     ctx.font = font(100);
-    const rough = ctx.measureText(this.glyph.text);
+    const rough = ctx.measureText(text);
     const size = (100 * MASK * 0.74) / Math.max(
       rough.actualBoundingBoxLeft + rough.actualBoundingBoxRight, rough.actualBoundingBoxAscent + rough.actualBoundingBoxDescent, 1,
     );
@@ -88,21 +99,37 @@ export default class Trace extends BoardScene {
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    const m = ctx.measureText(this.glyph.text);
+    const m = ctx.measureText(text);
     ctx.fillText(
-      this.glyph.text,
+      text,
       MASK / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2,
       (MASK + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
     );
     const { data } = ctx.getImageData(0, 0, MASK, MASK);
-    const points: Pt[] = [];
-    for (let y = 5; y < MASK; y += 10) {
-      for (let x = 5; x < MASK; x += 10) {
-        if (data[(y * MASK + x) * 4 + 3] > 128) points.push({ x: x / MASK, y: y / MASK });
+    // Distance of every pixel to the edge of the shape, by two sweeps over the picture.
+    const far = new Float32Array(MASK * MASK);
+    const inside = (x: number, y: number) => data[(y * MASK + x) * 4 + 3] > 128;
+    const edge = (x: number, y: number) => (x < 0 || y < 0 || x >= MASK || y >= MASK ? 0 : far[y * MASK + x]);
+    for (let y = 0; y < MASK; y++) {
+      for (let x = 0; x < MASK; x++) {
+        far[y * MASK + x] = inside(x, y) ? Math.min(edge(x - 1, y) + 1, edge(x, y - 1) + 1, edge(x - 1, y - 1) + 1.4, edge(x + 1, y - 1) + 1.4) : 0;
       }
     }
-    if (!this.textures.exists(this.key)) this.textures.addCanvas(this.key, canvas);
-    return points;
+    for (let y = MASK - 1; y >= 0; y--) {
+      for (let x = MASK - 1; x >= 0; x--) {
+        if (inside(x, y)) far[y * MASK + x] = Math.min(far[y * MASK + x], edge(x + 1, y) + 1, edge(x, y + 1) + 1, edge(x + 1, y + 1) + 1.4, edge(x - 1, y + 1) + 1.4);
+      }
+    }
+    const points: Pt[] = [];
+    const depth: number[] = [];
+    for (let y = STEP / 2; y < MASK; y += STEP) {
+      for (let x = STEP / 2; x < MASK; x += STEP) {
+        if (inside(x, y)) { points.push({ x: x / MASK, y: y / MASK }); depth.push(far[y * MASK + x]); }
+      }
+    }
+    const key = `glyph-${text}`;
+    if (!this.textures.exists(key)) this.textures.addCanvas(key, canvas);
+    return { points, depth };
   }
 
   private at(p: Pt): { x: number; y: number } {
@@ -117,19 +144,17 @@ export default class Trace extends BoardScene {
     if (last && Math.hypot(point.x - last.x, point.y - last.y) < 0.012) return;
     const added = last ? dense([last, point]).slice(1) : [point];
     stroke.push(...added);
-    for (const i of touched(this.samples, added, COVER)) this.hit.add(i);
     this.drawStroke(last ? [last, ...added] : added);
-    if (this.hit.size >= this.samples.length * this.rules.need && astray(this.samples, stroke, this.rules.reach) <= 0.4) this.win();
   }
 
   private lift(): void {
     const stroke = this.current;
     this.current = undefined;
     if (!stroke || this.done) return;
-    // A dot or a short dash is never a mistake.
-    if (stroke.length < 5 || astray(this.samples, stroke, this.rules.reach) <= 0.4) return;
+    const verdict = judge(this.shape, this.strokes, this.rules);
+    if (verdict === 'done') return this.win();
+    if (verdict === 'more') return;
     this.strokes = this.strokes.filter((s) => s !== stroke);
-    this.hit = new Set(this.strokes.flatMap((s) => touched(this.samples, s, COVER)));
     const alive = this.host.wrong();
     chime('bad');
     this.cameras.main.shake(180, 0.006);
@@ -184,12 +209,24 @@ export default class Trace extends BoardScene {
     if (this.done) this.tick(this.paper.x + side - 40 * this.u, this.paper.y + 40 * this.u);
   }
 
-  /** Strokes that finish the shape, in CSS pixels. Used by browser tests. */
-  traceStep(): Pt[][] | null {
-    if (this.done || this.current) return null;
-    const rest = this.samples.filter((_, i) => !this.hit.has(i));
-    return route(rest, 0.1).map((stroke) => stroke
-      .filter((_, i) => i % 3 === 0 || i === stroke.length - 1)
+  /** Strokes that write the points not yet written, in CSS pixels. Used by browser tests. */
+  private plan(shape: Shape, ink: readonly Pt[]): Pt[][] {
+    const written = new Set(touched(shape.samples, ink, COVER));
+    // Few points, for a slow machine, but none so far from the last that the line between cuts a corner.
+    const sparse = (stroke: Pt[]) => stroke.reduce<Pt[]>((kept, p, i) => {
+      const last = kept[kept.length - 1];
+      return !last || i === stroke.length - 1 || Math.hypot(p.x - last.x, p.y - last.y) >= 0.06 ? [...kept, p] : kept;
+    }, []);
+    return route(shape.samples.filter((_, i) => !written.has(i)), 0.1).map((stroke) => sparse(stroke)
       .map((p) => ({ x: this.at(p).x / this.u, y: this.at(p).y / this.u })));
   }
+
+  /** Strokes that finish the shape. */
+  traceStep(): Pt[][] | null {
+    if (this.done || this.current) return null;
+    return this.plan(this.shape, this.strokes.flat());
+  }
+
+  /** Strokes that write any other text on this paper. */
+  routeOf(text: string, arabic = false): Pt[][] { return this.plan(this.shapeOf(text, arabic), []); }
 }

@@ -247,7 +247,7 @@ const JOIN = {
 /** Tracing: the guide fades, and at the end the shape is written from memory. */
 const TRACE = {
   count: [3, 3, 4, 4, 5, 5, 5, 6],
-  cover: [0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92],
+  cover: [0.88, 0.89, 0.9, 0.91, 0.92, 0.93, 0.94, 0.95],
   guide: ['bold', 'bold', 'bold', 'faint', 'faint', 'faint', 'memory', 'memory'] as LevelSpec['guide'][],
   twist: [undefined, 'new', 'more', 'faintGuide', 'more', 'new', 'fromMemory', 'boss'] as (Twist | undefined)[],
 };
