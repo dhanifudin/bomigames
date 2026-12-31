@@ -78,7 +78,7 @@ function adventure(world: World, data: Save, band: Band, lang: Lang): HTMLElemen
     });
     node.dataset.game = game.id;
     node.dataset.level = String(level);
-    if (open) node.setAttribute('href', `/play/${game.id}/${level}`);
+    if (open) node.setAttribute('href', `/play/${game.id}/${level}?road`);
     node.append(open ? icon(game.art, 'art') : icon(LOCK),
       el('span', { class: 'stars' }, ...[1, 2, 3].map((n) => icon(n <= stars ? STAR : STAR_EMPTY))));
     const { twist } = levelSpec(game, level, band, data.stage ?? undefined);
@@ -86,20 +86,33 @@ function adventure(world: World, data: Save, band: Band, lang: Lang): HTMLElemen
     else if (open && twist) node.append(el('span', { class: 'sign', title: TWISTS[twist].text[lang], 'aria-hidden': 'true' }, TWISTS[twist].icon));
     return el('li', {}, node);
   });
-  // The tale moves on as steps are won, and ends when the last one is.
-  const won = path.filter((step) => starsAt(step) > 0).length;
-  const tale = world.story?.[won === path.length ? world.story.length - 1 : Math.floor((won / path.length) * (world.story.length - 1))];
-  return [
-    el('h2', {}, UI.adventure[lang]),
-    ...(tale ? [el('p', { class: 'tale' }, tale[lang])] : []),
-    el('ol', { class: 'path adventure' }, ...nodes), el('h2', {}, UI.arcade[lang]),
-  ];
+  const tale = taleOf(world, data);
+  return [...(tale ? [el('p', { class: 'tale' }, tale[lang])] : []), el('ol', { class: 'path adventure' }, ...nodes)];
+}
+
+/** Steps of a world's road already won, and the line of its tale reached: it ends when the last step is won. */
+function roadSoFar(world: World, data: Save): { won: number; all: number } {
+  const path = pathOf(world, data.stage);
+  return { won: path.filter(({ game, level }) => (data.stars[`${track(game, data.stage)}:${level}`] ?? 0) > 0).length, all: path.length };
+}
+
+function taleOf(world: World, data: Save) {
+  const { won, all } = roadSoFar(world, data);
+  return world.story?.[won === all ? world.story.length - 1 : Math.floor((won / all) * (world.story.length - 1))];
+}
+
+const backTo = (world: World, lang: Lang): HTMLElement =>
+  el('a', { class: 'tool up', href: `/world/${world.id}` }, icon(BACK), world.title[lang]);
+
+/** The adventure road on a page of its own. */
+export function roadPage(world: World, lang: Lang, redraw: () => void): HTMLElement {
+  return frame(world, lang, redraw, `${UI.adventure[lang]}: ${world.title[lang]}`, (data, band) =>
+    [...adventure(world, data, band, lang), backTo(world, lang)]);
 }
 
 export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElement {
-  return frame(world, lang, redraw, world.title[lang], (data, band) => [
-    ...adventure(world, data, band, lang),
-    el('div', { class: 'shelf' }, ...world.games.filter((g) => !isAdventure(g) && (!g.stages || g.stages.includes(data.stage!))).map((game) => {
+  return frame(world, lang, redraw, world.title[lang], (data, band) => {
+    const card = (game: Game) => {
       const open = !!game.stages || canPlay(game, band);
       const card = el(open ? 'a' : 'div', { class: `sticker${open ? '' : ' soon'}`, style: `--tint:${game.color}` },
         icon(game.art, 'art'),
@@ -112,8 +125,23 @@ export function gameList(world: World, lang: Lang, redraw: () => void): HTMLElem
       card.dataset.game = game.id;
       if (open) card.setAttribute('href', `/game/${game.id}`);
       return card;
-    })),
-  ]);
+    };
+    const games = world.games.filter((g) => !g.stages || g.stages.includes(data.stage!));
+    const shelf = (kind: 'new' | 'old', title: string, list: Game[]) =>
+      (list.length ? [el('h2', {}, title), el('div', { class: `shelf ${kind}` }, ...list.map(card))] : []);
+    const { won, all } = roadSoFar(world, data);
+    const tale = taleOf(world, data);
+    const road = el('a', { class: 'sticker road', href: `/adventure/${world.id}`, style: `--tint:${world.color}` },
+      icon(world.art, 'art'),
+      el('strong', {}, UI.adventure[lang]),
+      ...(tale ? [el('span', {}, tale[lang])] : []),
+      el('span', { class: 'age' }, icon(STAR), `${won}/${all} ${UI.steps[lang]}`));
+    return [
+      ...(all ? [road] : []),
+      ...shelf('new', UI.newGames[lang], games.filter(isAdventure)),
+      ...shelf('old', UI.oldGames[lang], games.filter((g) => !isAdventure(g))),
+    ];
+  });
 }
 
 export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElement {
@@ -137,8 +165,6 @@ export function levelMap(game: Game, lang: Lang, redraw: () => void): HTMLElemen
       if (twist && !boss) node.append(el('span', { class: 'sign', title: TWISTS[twist].text[lang], 'aria-hidden': 'true' }, TWISTS[twist].icon));
       return el('li', {}, node);
     });
-    const world = worldOfGame(game);
-    const back = el('a', { class: 'tool up', href: `/world/${world.id}` }, icon(BACK), world.title[lang]);
-    return [el('ol', { class: 'path' }, ...nodes), back];
+    return [el('ol', { class: 'path' }, ...nodes), backTo(worldOfGame(game), lang)];
   });
 }

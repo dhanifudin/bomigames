@@ -149,7 +149,7 @@ describe('levels', () => {
 
   it('has a page for every world and game', () => {
     expect(WORLD_GAMES).toEqual(Object.fromEntries(WORLDS.map((w) => [w.id, w.games.map((g) => g.id)])));
-    expect(routes()).toHaveLength(1 + WORLDS.length + GAMES.length * (1 + LEVEL_COUNT));
+    expect(routes()).toHaveLength(1 + WORLDS.length * 2 + GAMES.length * (1 + LEVEL_COUNT));
   });
 
   it('has unique game and item names across worlds', () => {

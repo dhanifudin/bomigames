@@ -21,6 +21,7 @@ export const routes = (): string[] => [
   'passport',
   ...Object.entries(WORLD_GAMES).flatMap(([world, games]) => [
     `world/${world}`,
+    `adventure/${world}`,
     ...games.flatMap((game) => [
       `game/${game}`,
       ...Array.from({ length: LEVEL_COUNT }, (_, i) => `play/${game}/${i + 1}`),

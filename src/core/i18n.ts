@@ -11,7 +11,9 @@ export const UI = {
   age: t('tahun', 'years'),
   adventure: t('Petualangan', 'Adventure'),
   joinUp: t('Tarik garis ke pasangannya!', 'Draw a line to each partner!'),
-  arcade: t('Permainan lain', 'More games'),
+  newGames: t('Permainan baru', 'New games'),
+  oldGames: t('Permainan lama', 'Old games'),
+  steps: t('langkah', 'steps'),
   /** The school year each age choice stands for. */
   grade4: t('TK', 'Kindergarten'),
   grade6: t('SD kelas 1', 'Grade 1'),

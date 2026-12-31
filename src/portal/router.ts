@@ -1,6 +1,6 @@
 /** Moves to another screen without reloading the page. */
 export function navigate(path: string, render: () => void): void {
-  if (path !== location.pathname) history.pushState(null, '', path);
+  if (path !== location.pathname + location.search) history.pushState(null, '', path);
   render();
 }
 
@@ -14,7 +14,7 @@ export function startRouter(render: () => void): void {
     const link = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
     if (!link || link.target || link.hasAttribute('download') || link.origin !== location.origin) return;
     event.preventDefault();
-    navigate(link.pathname, render);
+    navigate(link.pathname + link.search, render);
   });
   render();
 }

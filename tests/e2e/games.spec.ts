@@ -228,8 +228,8 @@ test('a locked level or game cannot be opened from its address', async ({ page }
   await expect(page.locator('.board')).toHaveCount(0);
   // Capital Quiz needs reading, so the youngest get the game list instead.
   await page.goto('/play/capital-quiz/1');
-  await expect(page.locator('.shelf [data-game]')).toHaveCount(7);
-  await expect(page.locator('.shelf a[data-game]')).toHaveCount(5);
+  await expect(page.locator('.shelf.old [data-game]')).toHaveCount(7);
+  await expect(page.locator('.shelf.old a[data-game]')).toHaveCount(5);
 });
 
 test('a wrong answer costs a heart, comes back later, and lowers the stars', async ({ page }) => {
@@ -566,16 +566,43 @@ test('a dodged cloud falls on and leaves the screen', async ({ page }) => {
 
 test('an adventure opens one step at a time and leads on to the next', async ({ page }) => {
   await open(page, '/world/math', { band: '6-7' });
+  await page.locator('a.road').click();
+  await expect(page).toHaveURL(/\/adventure\/math$/);
   const steps = page.locator('.adventure .node');
-  await expect(steps.first()).toHaveAttribute('href', '/play/math-build/1');
+  await expect(steps.first()).toHaveAttribute('href', '/play/math-build/1?road');
   await expect(steps.nth(1)).toHaveClass(/closed/);
   await steps.first().click();
   await start(page);
   await play(page);
   await expect(page.locator('.result.won')).toBeVisible();
-  await expect(page.locator('.result .next')).toHaveAttribute('href', '/play/math-line/1');
+  await expect(page.locator('.result .next')).toHaveAttribute('href', '/play/math-line/1?road');
   await page.locator('.result a.level:not(.next)').click();
-  await expect(page.locator('.adventure .node').nth(1)).toHaveAttribute('href', '/play/math-line/1');
+  await expect(page).toHaveURL(/\/adventure\/math$/);
+  await expect(page.locator('.adventure .node').nth(1)).toHaveAttribute('href', '/play/math-line/1?road');
+  // The step won on the road is won in the game's own map too.
+  await page.goto('/game/math-build');
+  await expect(page.locator('a.node')).toHaveCount(2);
+});
+
+test('a world lists its new and old games, with the road as one card', async ({ page }) => {
+  await open(page, '/world/math', { band: '6-7' });
+  await expect(page.locator('.adventure')).toHaveCount(0);
+  await expect(page.locator('a.road')).toContainText('0/');
+  await expect(page.locator('.shelf.new [data-game="math-build"]')).toBeVisible();
+  await expect(page.locator('.shelf.old [data-game="math-count"]')).toBeVisible();
+  // A world of hands-on games only has no shelf of old ones.
+  await page.goto('/world/science');
+  await expect(page.locator('a.road')).toBeVisible();
+  await expect(page.locator('.shelf.new [data-game]')).toHaveCount(4);
+  await expect(page.locator('.shelf.old')).toHaveCount(0);
+  // A game opened from its card is played level by level, and leads back to its own map.
+  await page.locator('[data-game="science-sort"]').click();
+  await expect(page.locator('.path .node')).toHaveCount(8);
+  await page.locator('a.node').click();
+  await start(page);
+  await expect(page.locator('.hud .home-link')).toHaveAttribute('href', '/game/science-sort');
+  await play(page);
+  await expect(page.locator('.result .next')).toHaveAttribute('href', '/play/science-sort/2');
 });
 
 test('a wrong drop costs a heart and the piece goes back', async ({ page }) => {

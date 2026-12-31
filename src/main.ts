@@ -12,7 +12,7 @@ import { home } from './portal/home';
 import { passport } from './portal/passport';
 import { play } from './portal/play';
 import { startRouter } from './portal/router';
-import { gameList, levelMap } from './portal/world';
+import { gameList, levelMap, roadPage } from './portal/world';
 import { canPlay, findGame, findWorld, WORLDS } from './themes';
 import { LEVEL_COUNT } from './themes/levels';
 
@@ -26,7 +26,7 @@ function render(): void {
   const { lang } = data;
   document.documentElement.lang = lang;
 
-  // /world/<id>, /game/<id>, /play/<id>/<level>
+  // /world/<id>, /adventure/<id>, /game/<id>, /play/<id>/<level>
   const [, route, id, number] = location.pathname.split('/');
   const found = findGame(id);
   // Study games need a chosen stage that they cover; the others need an age.
@@ -46,6 +46,7 @@ function render(): void {
   const page = route === 'game' || route === 'play'
     ? game ? levelMap(game, lang, render) : list(WORLDS.find((w) => w.games.includes(found!))?.id ?? '')
     : route === 'world' ? list(id)
+    : route === 'adventure' ? roadPage(findWorld(id) ?? WORLDS[0], lang, render)
     : route === 'passport' ? passport(lang) : home(lang);
 
   const toggle = (label: string, change: Partial<typeof data>) =>

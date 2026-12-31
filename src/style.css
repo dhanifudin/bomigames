@@ -47,6 +47,10 @@ button:active, a.tool:active, a.level:active { transform: translateY(3px); box-s
 .sticker:nth-child(even) { transform: rotate(1.4deg); }
 a.sticker:hover, a.sticker:focus-visible { transform: rotate(0) scale(1.03); }
 .sticker strong { font-size: 1.6rem; }
+/* The adventure road of a world: one wide card above the games. */
+.sticker.road { flex-direction: row; flex-wrap: wrap; gap: .5rem 1rem; transform: none; margin-bottom: .5rem; text-align: center; }
+.sticker.road .art { width: 5rem; height: 5rem; }
+.sticker.road > span:not(.age) { flex-basis: 100%; }
 .art { display: block; width: 7rem; height: 7rem; }
 .age { background: var(--paper); border-radius: 999px; padding: 0 .75rem; }
 .soon { --tint: #e6edf3; border-style: dashed; border-color: #8494a7; box-shadow: none; min-height: 7rem; }
