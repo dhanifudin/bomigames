@@ -7,6 +7,7 @@ import { art } from '../art';
 import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
 import { BODIES, PLANETS, type Body } from './data';
+import { SPACE_TRIVIA } from './trivia';
 
 const SUN = BODIES.find((b) => b.id === 'sun')!.picture;
 
@@ -145,7 +146,7 @@ export const SPACE_WORLD: World = {
     other: t('Bintang dan bulan', 'Star and moon'),
   },
   items: BODIES.map((b) => ({
-    id: b.id, group: b.group, name: b.name, picture: b.picture, fact: b.fact,
+    id: b.id, group: b.group, name: b.name, picture: b.picture, fact: b.fact, trivia: SPACE_TRIVIA[b.id],
     about: b.order
       ? t(`Planet ke-${b.order} dari Matahari.`, `Planet number ${b.order} from the Sun.`)
       : b.hints[1],

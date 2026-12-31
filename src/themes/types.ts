@@ -47,6 +47,8 @@ export interface Item {
   /** A sentence about it, such as its capital or home. */
   about: Text;
   fact: Text;
+  /** More to know, shown in the stamp gallery after the fact. */
+  trivia?: Text[];
 }
 
 export interface Stage { id: number; title: Text; about: Text }

@@ -6,7 +6,9 @@ export interface Item { code: string }
 
 /** Flags and animals that are easy to mix up: kept apart at first, put together later. */
 const LOOKALIKES: string[][] = [['au', 'nz'], ['it', 'mx', 'ng'], ['fr', 'nl', 'gb'], ['de', 'eg'], ['in', 'eg'],
-  ['tiger', 'lion'], ['monkey', 'orangutan'], ['bear', 'panda', 'polarbear', 'koala'], ['whale', 'dolphin', 'shark'],
+  ['id', 'sg'], ['ru', 'nl', 'fr'], ['pe', 'ca'], ['pk', 'dz'], ['cl', 'cu', 'us'], ['co', 'de'], ['gh', 'ke'], ['ae', 'it'], ['se', 'gr'],
+  ['tiger', 'lion', 'leopard', 'cat'], ['dog', 'wolf', 'fox'], ['cow', 'buffalo', 'bison'], ['goat', 'sheep', 'deer'], ['horse', 'donkey'],
+  ['chicken', 'turkey', 'peacock'], ['owl', 'eagle', 'parrot'], ['octopus', 'squid', 'jellyfish'], ['monkey', 'gorilla', 'sloth'], ['rabbit', 'squirrel', 'hedgehog'], ['monkey', 'orangutan'], ['bear', 'panda', 'polarbear', 'koala'], ['whale', 'dolphin', 'shark'],
   ['uranus', 'neptune'], ['mercury', 'moon'], ['venus', 'jupiter'],
   ['cow', 'sheep', 'horse'], ['chicken', 'duck', 'penguin'], ['zebra', 'horse', 'giraffe']];
 

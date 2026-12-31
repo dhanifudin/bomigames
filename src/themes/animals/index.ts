@@ -6,7 +6,8 @@ import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
 import { art } from '../art';
 import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
-import { ANIMALS, FOODS, HOMES, type Animal, type FoodId, type HomeId } from './data';
+import { ALSO_AT_HOME, ANIMALS, FOODS, HOMES, MIXED_EATERS, type Animal, type FoodId, type HomeId } from './data';
+import { ANIMAL_TRIVIA } from './trivia';
 import { wrongFoods, wrongHomes } from './rules';
 
 /** The right choice plus as many wrong ones as the level asks for and fairness allows. */
@@ -32,8 +33,8 @@ const whichQuestions = (spec: LevelSpec): Question[] =>
     prompt: t(`Mana ${a.name.id}?`, `Where is the ${a.name.en}?`), praise: a.name, reveal: named(a),
   }));
 
-// Bears eat almost everything on the list, so no food would be a fair wrong answer.
-const hasMainFood = (id: string): boolean => id !== 'bear';
+// Some eat almost everything on the list, so no food would be a fair wrong answer.
+const hasMainFood = (id: string): boolean => !MIXED_EATERS.includes(id);
 
 const foodQuestions = (spec: LevelSpec): Question[] =>
   asked(spec, ANIMALS.filter((a) => hasMainFood(a.id))).map((a) => ({
@@ -64,7 +65,7 @@ const firstTrait = (a: Animal): Trait => (a.home === 'ice' ? 'food' : 'home');
 function confusable(a: Animal, other: Animal): boolean {
   if (a.home === 'sea') return other.home === 'ice';
   if (a.home === 'ice') return other.id === 'seal';
-  return a.home === 'forest' && other.id === 'elephant';
+  return !!ALSO_AT_HOME[other.id]?.includes(a.home);
 }
 
 /**
@@ -224,7 +225,7 @@ export const ANIMAL_WORLD: World = {
   games: GAMES,
   groups: Object.fromEntries(Object.entries(HOMES).map(([id, home]) => [id, home.name])),
   items: ANIMALS.map((a) => ({
-    id: a.id, group: a.home, name: a.name, picture: a.picture, fact: a.fact,
+    id: a.id, group: a.home, name: a.name, picture: a.picture, fact: a.fact, trivia: ANIMAL_TRIVIA[a.id],
     about: t(`Rumahnya: ${HOMES[a.home].name.id}.`, `Home: ${HOMES[a.home].name.en}.`),
   })),
 };

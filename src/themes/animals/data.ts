@@ -1,14 +1,14 @@
 import { t } from '../../core/i18n';
 
 const files = import.meta.glob(
-  '/node_modules/openmoji/color/svg/{1F405,1F981,1F418,1F992,1F993,1F998,1F412,1F9A7,1F43C,1F428,1F43B,1F43B-200D-2744-FE0F,1F427,1F9AD,1F40B,1F42C,1F988,1F419,1F404,1F411,1F40E,1F414,1F407,1F986,1F332,1F33E,1F30A,1F69C,1F9CA,1F34C,1F38D,1F356,1F41F,1F33F,1F33D,1F955,1F36F}.svg',
+  '/node_modules/openmoji/color/svg/{1F405,1F981,1F418,1F992,1F993,1F998,1F412,1F9A7,1F43C,1F428,1F43B,1F43B-200D-2744-FE0F,1F427,1F9AD,1F40B,1F42C,1F988,1F419,1F404,1F411,1F40E,1F414,1F407,1F986,1F332,1F33E,1F30A,1F69C,1F9CA,1F34C,1F38D,1F356,1F41F,1F33F,1F33D,1F955,1F36F,1F408,1F415,1F410,1FACF,1F989,1F40D,1F422,1F43F,1F98C,1F98A,1F43A,1F99C,1F98D,1F98F,1F403,1F985,1F9A5,1F994,1F406,1F9AC,1F991,1FABC,1F983,1F99A,1F41B,1F330}.svg',
   { query: '?url', import: 'default', eager: true },
 ) as Record<string, string>;
 
 const pic = (code: string) => ({ src: files[`/node_modules/openmoji/color/svg/${code}.svg`], w: 360, h: 360 });
 
 export type HomeId = 'forest' | 'grassland' | 'sea' | 'farm' | 'ice';
-export type FoodId = 'banana' | 'bamboo' | 'meat' | 'fish' | 'plants' | 'corn' | 'carrot' | 'honey';
+export type FoodId = 'banana' | 'bamboo' | 'meat' | 'fish' | 'plants' | 'corn' | 'carrot' | 'honey' | 'insects' | 'nuts';
 
 export const HOMES: Record<HomeId, { name: ReturnType<typeof t>; where: ReturnType<typeof t>; picture: ReturnType<typeof pic> }> = {
   forest: { name: t("Hutan", "Forest"), where: t("di hutan", "in the forest"), picture: pic('1F332') },
@@ -27,6 +27,8 @@ export const FOODS: Record<FoodId, { name: ReturnType<typeof t>; picture: Return
   corn: { name: t("Jagung", "Corn"), picture: pic('1F33D') },
   carrot: { name: t("Wortel", "Carrot"), picture: pic('1F955') },
   honey: { name: t("Madu", "Honey"), picture: pic('1F36F') },
+  insects: { name: t("Serangga", "Insects"), picture: pic('1F41B') },
+  nuts: { name: t("Biji dan kacang", "Seeds and nuts"), picture: pic('1F330') },
 };
 
 export interface Animal {
@@ -188,4 +190,159 @@ export const ANIMALS: Animal[] = [
       simple: t("Aku bersuara kwek dan berenang", "I quack and swim"),
       tricky: t("Minyak di buluku membuatku tetap kering", "Oil on my feathers keeps me dry"),
     } },
+  { id: 'cat', tier: 1, home: 'farm', food: 'fish', name: t("Kucing", "Cat"), picture: pic('1F408'),
+    fact: t("Kucing bisa melihat dalam cahaya yang sangat redup.", "Cats can see in very dim light."),
+    clues: {
+      simple: t("Aku mengeong dan suka menjilati buluku", "I meow and like to lick my fur clean"),
+      tricky: t("Kumisku membantuku merasakan sekitarku", "My whiskers help me feel what is around me"),
+    } },
+  { id: 'dog', tier: 1, home: 'farm', food: 'meat', name: t("Anjing", "Dog"), picture: pic('1F415'),
+    fact: t("Penciuman anjing jauh lebih tajam daripada manusia.", "A dog's sense of smell is far better than a person's."),
+    clues: {
+      simple: t("Aku menggonggong dan mengibaskan ekor", "I bark and wag my tail"),
+      tricky: t("Aku menjulurkan lidah untuk mendinginkan badan", "I hang out my tongue to cool down"),
+    } },
+  { id: 'goat', tier: 1, home: 'farm', food: 'plants', name: t("Kambing", "Goat"), picture: pic('1F410'),
+    fact: t("Kambing pandai memanjat tebing yang curam.", "Goats are good at climbing steep rocks."),
+    clues: {
+      simple: t("Aku mengembik dan punya janggut", "I bleat and have a beard"),
+      tricky: t("Pupil mataku berbentuk persegi panjang", "The pupils of my eyes are rectangles"),
+    } },
+  { id: 'donkey', tier: 1, home: 'farm', food: 'plants', name: t("Keledai", "Donkey"), picture: pic('1FACF'),
+    fact: t("Keledai kuat membawa beban yang berat.", "Donkeys are strong and can carry heavy loads."),
+    clues: {
+      simple: t("Telingaku panjang dan suaraku hi-ho", "I have long ears and say hee-haw"),
+      tricky: t("Aku mirip kuda, tetapi lebih kecil dan bertelinga panjang", "I look like a horse, but smaller and with long ears"),
+    } },
+  { id: 'owl', tier: 1, home: 'forest', food: 'meat', name: t("Burung Hantu", "Owl"), picture: pic('1F989'),
+    fact: t("Burung hantu bisa memutar kepalanya jauh ke belakang.", "Owls can turn their heads far round to look behind."),
+    clues: {
+      simple: t("Aku burung yang terjaga di malam hari", "I am a bird that stays awake at night"),
+      tricky: t("Aku terbang hampir tanpa suara", "I fly almost without a sound"),
+    } },
+  { id: 'snake', tier: 1, home: 'forest', food: 'meat', name: t("Ular", "Snake"), picture: pic('1F40D'),
+    fact: t("Ular mencium bau dengan lidahnya.", "Snakes smell with their tongues."),
+    clues: {
+      simple: t("Aku melata tanpa kaki", "I slither along without legs"),
+      tricky: t("Aku berganti kulit saat tumbuh", "I shed my skin as I grow"),
+    } },
+  { id: 'turtle', tier: 1, home: 'sea', food: 'plants', name: t("Penyu", "Sea Turtle"), picture: pic('1F422'),
+    fact: t("Penyu naik ke pantai untuk bertelur di pasir.", "Sea turtles come onto the beach to lay eggs in the sand."),
+    clues: {
+      simple: t("Aku membawa cangkang keras di punggungku", "I carry a hard shell on my back"),
+      tricky: t("Aku bertelur di pantai tempat aku menetas dulu", "I lay my eggs on the beach where I hatched"),
+    } },
+  { id: 'squirrel', tier: 1, home: 'forest', food: 'nuts', name: t("Tupai", "Squirrel"), picture: pic('1F43F'),
+    fact: t("Tupai menyimpan makanan untuk dimakan nanti.", "Squirrels store food to eat later."),
+    clues: {
+      simple: t("Ekorku lebat dan aku lincah melompat di pohon", "I have a bushy tail and leap through the trees"),
+      tricky: t("Ekorku membantuku menjaga keseimbangan", "My tail helps me keep my balance"),
+    } },
+  { id: 'deer', tier: 2, home: 'forest', food: 'plants', name: t("Rusa", "Deer"), picture: pic('1F98C'),
+    fact: t("Tanduk rusa jantan lepas dan tumbuh lagi setiap tahun.", "A male deer's antlers fall off and grow again every year."),
+    clues: {
+      simple: t("Aku punya tanduk bercabang dan berlari cepat", "I have branching antlers and run fast"),
+      tricky: t("Tandukku lepas dan tumbuh lagi setiap tahun", "My antlers drop off and grow back each year"),
+    } },
+  { id: 'fox', tier: 2, home: 'forest', food: 'meat', name: t("Rubah", "Fox"), picture: pic('1F98A'),
+    fact: t("Rubah punya pendengaran yang sangat tajam.", "Foxes have very sharp hearing."),
+    clues: {
+      simple: t("Buluku jingga dan ekorku lebat", "I have orange fur and a bushy tail"),
+      tricky: t("Aku menerkam mangsa dengan melompat tinggi", "I pounce on my food with a high jump"),
+    } },
+  { id: 'wolf', tier: 2, home: 'forest', food: 'meat', name: t("Serigala", "Wolf"), picture: pic('1F43A'),
+    fact: t("Serigala hidup dan berburu dalam kawanan.", "Wolves live and hunt in packs."),
+    clues: {
+      simple: t("Aku melolong dan hidup berkawanan", "I howl and live in a pack"),
+      tricky: t("Aku melolong untuk memanggil kawananku", "I howl to call my pack"),
+    } },
+  { id: 'parrot', tier: 2, home: 'forest', food: 'nuts', name: t("Burung Beo", "Parrot"), picture: pic('1F99C'),
+    fact: t("Burung beo bisa menirukan suara manusia.", "Parrots can copy the sound of people talking."),
+    clues: {
+      simple: t("Buluku berwarna-warni dan aku bisa meniru suara", "I have bright feathers and can copy sounds"),
+      tricky: t("Paruhku yang bengkok kuat memecah biji", "My hooked beak is strong enough to crack seeds"),
+    } },
+  { id: 'gorilla', tier: 2, home: 'forest', food: 'plants', name: t("Gorila", "Gorilla"), picture: pic('1F98D'),
+    fact: t("Gorila adalah kera terbesar di dunia.", "Gorillas are the biggest apes in the world."),
+    clues: {
+      simple: t("Aku kera besar yang menepuk-nepuk dada", "I am a big ape that beats its chest"),
+      tricky: t("Pemimpin keluargaku berpunggung perak", "The leader of my family has a silver back"),
+    } },
+  { id: 'rhino', tier: 2, home: 'grassland', food: 'plants', name: t("Badak", "Rhinoceros"), picture: pic('1F98F'),
+    fact: t("Cula badak terbuat dari bahan yang sama dengan kuku.", "A rhino's horn is made of the same stuff as fingernails."),
+    clues: {
+      simple: t("Aku besar, berkulit tebal, dan bercula", "I am big, with thick skin and a horn"),
+      tricky: t("Culaku terbuat dari bahan seperti kuku", "My horn is made of the same stuff as nails"),
+    } },
+  { id: 'buffalo', tier: 2, home: 'farm', food: 'plants', name: t("Kerbau", "Water Buffalo"), picture: pic('1F403'),
+    fact: t("Kerbau suka berendam di lumpur agar sejuk.", "Water buffalo like to lie in mud to keep cool."),
+    clues: {
+      simple: t("Aku membantu petani membajak sawah", "I help farmers plough the rice fields"),
+      tricky: t("Aku berendam di lumpur agar badanku sejuk", "I lie in the mud to keep cool"),
+    } },
+  { id: 'eagle', tier: 2, home: 'forest', food: 'meat', name: t("Elang", "Eagle"), picture: pic('1F985'),
+    fact: t("Penglihatan elang jauh lebih tajam daripada manusia.", "An eagle sees far more sharply than a person."),
+    clues: {
+      simple: t("Aku burung besar bercakar tajam yang terbang tinggi", "I am a big bird with sharp claws that flies high"),
+      tricky: t("Aku bisa melihat mangsa dari tempat yang sangat tinggi", "I can spot my food from very high up"),
+    } },
+  { id: 'sloth', tier: 3, home: 'forest', food: 'plants', name: t("Kungkang", "Sloth"), picture: pic('1F9A5'),
+    fact: t("Kungkang bergerak sangat lambat dan lama bergantung di pohon.", "Sloths move very slowly and hang in trees for hours."),
+    clues: {
+      simple: t("Aku bergantung di dahan dan bergerak sangat lambat", "I hang from branches and move very slowly"),
+      tricky: t("Aku turun dari pohon kira-kira hanya seminggu sekali", "I come down from my tree only about once a week"),
+    } },
+  { id: 'hedgehog', tier: 3, home: 'forest', food: 'insects', name: t("Landak Mini", "Hedgehog"), picture: pic('1F994'),
+    fact: t("Landak mini menggulung badannya menjadi bola saat takut.", "A hedgehog rolls into a ball when it is scared."),
+    clues: {
+      simple: t("Punggungku penuh duri", "My back is covered in spines"),
+      tricky: t("Aku menggulung menjadi bola berduri kalau takut", "I roll into a spiky ball when I am scared"),
+    } },
+  { id: 'leopard', tier: 3, home: 'grassland', food: 'meat', name: t("Macan Tutul", "Leopard"), picture: pic('1F406'),
+    fact: t("Macan tutul membawa mangsanya naik ke pohon.", "Leopards carry their food up into trees."),
+    clues: {
+      simple: t("Aku kucing besar bertutul yang pandai memanjat", "I am a big spotted cat that climbs well"),
+      tricky: t("Aku menyimpan makananku di atas pohon", "I keep my food up in a tree"),
+    } },
+  { id: 'bison', tier: 3, home: 'grassland', food: 'plants', name: t("Bison", "Bison"), picture: pic('1F9AC'),
+    fact: t("Bison adalah hewan darat terbesar di Amerika Utara.", "The bison is the biggest land animal in North America."),
+    clues: {
+      simple: t("Aku besar, berbulu tebal, dan berpunuk", "I am big and shaggy, with a hump on my back"),
+      tricky: t("Aku hewan darat terbesar di Amerika Utara", "I am the biggest land animal in North America"),
+    } },
+  { id: 'squid', tier: 3, home: 'sea', food: 'fish', name: t("Cumi-cumi", "Squid"), picture: pic('1F991'),
+    fact: t("Cumi-cumi punya delapan lengan dan dua tentakel panjang.", "A squid has eight arms and two long tentacles."),
+    clues: {
+      simple: t("Aku berlengan banyak dan meluncur mundur di laut", "I have many arms and shoot backwards through the sea"),
+      tricky: t("Aku punya delapan lengan dan dua tentakel panjang", "I have eight arms and two long tentacles"),
+    } },
+  { id: 'jellyfish', tier: 3, home: 'sea', food: 'fish', name: t("Ubur-ubur", "Jellyfish"), picture: pic('1FABC'),
+    fact: t("Ubur-ubur tidak punya otak, jantung, atau tulang.", "Jellyfish have no brain, no heart and no bones."),
+    clues: {
+      simple: t("Badanku lunak seperti payung dan tentakelku menyengat", "My body is soft like an umbrella and my tentacles sting"),
+      tricky: t("Aku tidak punya otak dan tidak punya jantung", "I have no brain and no heart"),
+    } },
+  { id: 'turkey', tier: 3, home: 'farm', food: 'corn', name: t("Kalkun", "Turkey"), picture: pic('1F983'),
+    fact: t("Kalkun jantan mengembangkan ekornya seperti kipas.", "Male turkeys spread their tails like a fan."),
+    clues: {
+      simple: t("Aku burung besar dengan gelambir merah di leher", "I am a big bird with red skin hanging at my neck"),
+      tricky: t("Jantanku mengembangkan ekor seperti kipas", "Males of my kind spread their tails like a fan"),
+    } },
+  { id: 'peacock', tier: 3, home: 'forest', food: 'nuts', name: t("Merak", "Peacock"), picture: pic('1F99A'),
+    fact: t("Hanya merak jantan yang punya ekor panjang berwarna-warni.", "Only the male peacock has the long, colourful tail."),
+    clues: {
+      simple: t("Ekorku panjang dan bercorak seperti mata", "My long tail has patterns like eyes"),
+      tricky: t("Hanya jantanku yang berekor panjang dan indah", "Only the males of my kind have the long, fine tail"),
+    } },
 ];
+
+/** Animals that eat too many things for any food to be a fair wrong answer. */
+export const MIXED_EATERS = ['bear', 'turtle', 'jellyfish', 'peacock'];
+
+/** Homes a child could also argue for, beside the one given. */
+export const ALSO_AT_HOME: Record<string, HomeId[]> = {
+  elephant: ['forest'], leopard: ['forest'], buffalo: ['grassland'], bison: ['farm', 'forest'], deer: ['grassland'],
+  fox: ['grassland', 'ice'], wolf: ['grassland', 'ice'], owl: ['grassland', 'ice', 'farm'], snake: ['grassland', 'farm'],
+  eagle: ['grassland', 'sea'], goat: ['grassland'], donkey: ['grassland'], turkey: ['forest'], rhino: ['forest'],
+  cat: ['forest'], dog: ['forest'], squirrel: ['farm'], hedgehog: ['farm', 'grassland'], peacock: ['farm', 'grassland'],
+};

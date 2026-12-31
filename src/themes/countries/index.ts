@@ -3,7 +3,8 @@ import type { Bin, Hunt, Mission } from '../../core/mission';
 import type { Choice, Pair, Pic, Question } from '../../core/question';
 import { sample, shuffle } from '../../core/random';
 import { drawAnswers, drawPairs, makeQuestions } from '../../core/round';
-import { CONTINENTS, COUNTRIES, type Continent, type Country } from '../../data/countries';
+import { CONTINENTS, COUNTRIES, OFF_MAP, TWO_CONTINENTS, type Continent, type Country } from '../../data/countries';
+import { COUNTRY_TRIVIA } from '../../data/country-trivia';
 import { flagUrl } from '../../data/flags';
 import { FLAG_SHAPES } from '../../games/painter/shapes';
 import type { LevelSpec } from '../levels';
@@ -54,8 +55,8 @@ const capitalQuestions = (spec: LevelSpec): Question[] => (spec.reverse
 const rocketQuestions = (spec: LevelSpec) =>
   capitalsAsking(spec, (n) => t(`Terbang ke ibu kota ${n.id}!`, `Fly to the capital of ${n.en}!`));
 
-/** Turkey lies on two continents, so it is never asked about by continent. */
-const placed = (spec: LevelSpec) => inPlay(spec).filter((c) => c.code !== 'tr');
+/** Turkey and Russia lie on two continents, so they are never asked about by continent. */
+const placed = (spec: LevelSpec) => inPlay(spec).filter((c) => !TWO_CONTINENTS.includes(c.code));
 const where = (c: Continent): Text => t(`di ${CONTINENTS[c].id}`, `in ${CONTINENTS[c].en}`);
 
 /** Flags to drag onto their continents. */
@@ -82,7 +83,7 @@ const capitalPairs = (spec: LevelSpec): Pair[] => drawAnswers(COUNTRIES, spec.ti
 
 /** Open the bushes and pick every flag of one continent. */
 function hunts(spec: LevelSpec): Hunt[] {
-  const all = COUNTRIES.filter((c) => c.code !== 'tr');
+  const all = COUNTRIES.filter((c) => !TWO_CONTINENTS.includes(c.code));
   const homes = (Object.keys(CONTINENTS) as Continent[]).filter((h) => all.filter((c) => c.continent === h).length >= spec.finds);
   return Array.from({ length: spec.rounds }, (): Hunt => {
     const home = sample(homes, 1)[0];
@@ -98,23 +99,26 @@ function hunts(spec: LevelSpec): Hunt[] {
   });
 }
 
+/** Countries that can be tapped on the map of the world. */
+const MAPPED = COUNTRIES.filter((c) => !OFF_MAP.includes(c.code));
+
 /** Countries that are hard to hit on a map. */
-const SMALL = ['nl', 'gb', 'kr', 'my', 'th', 'nz', 'de', 'it', 'eg', 'ng'];
+const SMALL = ['nl', 'gb', 'kr', 'my', 'th', 'nz', 'de', 'it', 'eg', 'ng', 'ph', 'vn', 'ae', 'pt', 'ch', 'gr', 'gh', 'cu'];
 
 /** Which countries are lit up to help find this one. */
 function lit(goal: Country, places: number): string[] {
-  const near = COUNTRIES.filter((c) => c.continent === goal.continent);
+  const near = MAPPED.filter((c) => c.continent === goal.continent);
   if (places < 0) return near.map((c) => c.numeric);
   if (!places) return [];
   return [goal, ...sample(near.filter((c) => c !== goal), places - 1)].map((c) => c.numeric);
 }
 
 const mapQuestions = (spec: LevelSpec): Question[] => {
-  const small = sample(COUNTRIES.filter((c) => SMALL.includes(c.code)), spec.count);
+  const small = sample(MAPPED.filter((c) => SMALL.includes(c.code)), spec.count);
   // The longest levels need more countries than there are small ones.
   const asked = spec.small
-    ? [...small, ...sample(COUNTRIES.filter((c) => !SMALL.includes(c.code)), spec.count - small.length)]
-    : drawAnswers(COUNTRIES, spec.tier, spec.count);
+    ? [...small, ...sample(MAPPED.filter((c) => !SMALL.includes(c.code)), spec.count - small.length)]
+    : drawAnswers(MAPPED, spec.tier, spec.count);
   return asked.map((c) => ({
     item: c.code, answer: c.code, choices: [], picture: flagPic(c.code), hidePicture: spec.noFlag, lit: lit(c, spec.places),
     prompt: t(`Ketuk ${c.name.id} di peta`, `Tap ${c.name.en} on the map`), praise: c.name, reveal: named(c),
@@ -142,7 +146,7 @@ const GAMES: Game[] = [
     art: art('<path fill="#fff" d="M12 24h70v48H12z"/><path fill="#1667b7" d="M12 24h23v48H12z"/><path fill="#8fd3f4" d="m70 60 30-48 12 8-30 48z"/><path fill="#e4475b" d="M70 60c-12 2-8 16-20 20 14 8 34 0 32-12z"/>'),
   },
   {
-    id: 'map-explorer', mechanic: 'quiz', kind: 'map', questions: mapQuestions, from: '4-5', color: '#a8dc8f',
+    id: 'map-explorer', mechanic: 'quiz', kind: 'map', questions: mapQuestions, covers: (code) => !OFF_MAP.includes(code), from: '4-5', color: '#a8dc8f',
     title: t('Jelajah Peta', 'Map Explorer'), blurb: t('Temukan negara di peta', 'Find countries on the map'),
     art: art('<path fill="#fff" d="m10 20 33-10 34 10 33-10v60L77 80 43 70 10 80z"/><path d="M43 10v60M77 20v60" fill="none"/><path fill="#e4475b" d="M60 58S46 42 46 33a14 14 0 0 1 28 0c0 9-14 25-14 25z"/><circle cx="60" cy="33" r="4" fill="#fff"/>'),
   },
@@ -152,12 +156,12 @@ const GAMES: Game[] = [
     art: art('<path fill="#fff" d="M20 80V44h20V30l20-20 20 20v14h20v36z"/><path fill="#e4475b" d="M60 10v-6h16v10H60"/><path fill="#8fd3f4" d="M52 80V62h16v18z"/><path d="M14 80h92" fill="none"/>'),
   },
   {
-    id: 'flag-continent', mechanic: 'drag', missions: continents, covers: (code) => code !== 'tr', from: '6-7', color: '#a8dc8f',
+    id: 'flag-continent', mechanic: 'drag', missions: continents, covers: (code) => !TWO_CONTINENTS.includes(code), from: '6-7', color: '#a8dc8f',
     title: t('Benua Bendera', 'Flags by Continent'), blurb: t('Seret ke benuanya', 'Drag each to its continent'),
     art: art('<g fill="#fff"><rect x="8" y="46" width="48" height="36" rx="8"/><rect x="64" y="46" width="48" height="36" rx="8"/></g><path fill="#e4475b" d="M44 8h32v12H44z"/><path fill="#fff" d="M44 20h32v12H44z"/><path d="M60 32v10" fill="none"/>'),
   },
   {
-    id: 'flag-explore', mechanic: 'explore', hunts, covers: (code) => code !== 'tr', from: '6-7', color: '#d7efb9',
+    id: 'flag-explore', mechanic: 'explore', hunts, covers: (code) => !TWO_CONTINENTS.includes(code), from: '6-7', color: '#d7efb9',
     title: t('Cari Bendera', 'Flag Search'), blurb: t('Buka semak, cari benuanya', 'Open the bushes, find the continent'),
     art: art('<g fill="#5fb760"><circle cx="30" cy="56" r="20"/><circle cx="60" cy="46" r="24"/><circle cx="90" cy="56" r="20"/></g><circle cx="60" cy="48" r="13" fill="#fff"/><path d="m70 58 12 12" fill="none"/>'),
   },
@@ -195,7 +199,7 @@ export const COUNTRY_WORLD: World = {
   games: GAMES,
   groups: CONTINENTS,
   items: COUNTRIES.map((c) => ({
-    id: c.code, group: c.continent, name: c.name, picture: flagPic(c.code), fact: c.fact,
+    id: c.code, group: c.continent, name: c.name, picture: flagPic(c.code), fact: c.fact, trivia: COUNTRY_TRIVIA[c.code],
     about: t(`Ibu kota: ${c.capital.id}.`, `Capital: ${c.capital.en}.`),
   })),
 };

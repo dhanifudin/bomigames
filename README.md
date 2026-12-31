@@ -93,6 +93,10 @@ English whatever the page language is.
 
 Countries: add an entry in `src/data/countries.ts` and its code in `src/data/flags.ts`. Animals: add an entry in `src/themes/animals/data.ts` with its OpenMoji code, and check `rules.ts` so no fair answer is offered as wrong.
 
+Each tier holds a third of the list, which a unit test checks. A country too small to tap on the world map goes into `OFF_MAP`, one on two continents into `TWO_CONTINENTS`, and flags or animals that are easy to mix up into `LOOKALIKES` in `src/core/round.ts`. An animal at home in two places goes into `ALSO_AT_HOME`.
+
+Every country, animal, space body and science topic also has two lines of trivia (`country-trivia.ts`, `trivia.ts`), shown in the stamp gallery of the passport. `docs/trivia-check.md` lists them all for a teacher to check.
+
 ## Credits
 
 Flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Animal, food, home and counting pictures from [OpenMoji](https://openmoji.org), CC BY-SA 4.0. Arabic font [Scheherazade New](https://software.sil.org/scheherazade/) (OFL). Sources and licences of the recordings and of the Quran text ([Tanzil](https://tanzil.net)) are in [`public/audio/hijaiyah/CREDITS.txt`](public/audio/hijaiyah/CREDITS.txt).

@@ -21,11 +21,11 @@ export function mainCentre(f: Feature<Polygon | MultiPolygon>): [number, number]
 
 export const BOUNDS: Record<Continent | 'world', [west: number, south: number, east: number, north: number]> = {
   asia: [25, -12, 148, 55],
-  europe: [-11, 36, 30, 60],
+  europe: [-11, 36, 30, 66],
   africa: [-20, -36, 52, 38],
   northAmerica: [-168, 8, -52, 72],
   southAmerica: [-82, -56, -34, 13],
-  oceania: [110, -48, 180, -8],
+  oceania: [110, -48, 180, -1],
   world: [-180, -58, 180, 80],
 };
 
@@ -36,7 +36,7 @@ type Bounds = (typeof BOUNDS)['world'];
  * so where the view sits says little about where the country is.
  */
 const AMERICAS: Bounds = [-168, -56, -34, 72];
-const EUROPE_AFRICA: Bounds = [-20, -36, 55, 62];
+const EUROPE_AFRICA: Bounds = [-20, -36, 55, 66];
 const ASIA_PACIFIC: Bounds = [25, -48, 180, 56];
 export const REGIONS: Record<Continent, Bounds> = {
   northAmerica: AMERICAS, southAmerica: AMERICAS, europe: EUROPE_AFRICA, africa: EUROPE_AFRICA,

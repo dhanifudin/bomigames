@@ -33,4 +33,7 @@ export const FLAG_SHAPES: Record<string, Region[]> = {
   nl: rows(['red', 'white', 'blue']),
   ng: columns('green', 'white', 'green'),
   th: rows(['red', 'white', 'blue', 'white', 'red'], [1, 1, 2, 1, 1]),
+  ru: rows(['white', 'blue', 'red']),
+  co: rows(['gold', 'blue', 'red'], [2, 1, 1]),
+  pe: columns('red', 'white', 'red'),
 };

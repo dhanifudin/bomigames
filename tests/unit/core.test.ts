@@ -27,7 +27,7 @@ import { ANIMALS, FOODS, type FoodId } from '../../src/themes/animals/data';
 import { suspects } from '../../src/themes/animals';
 import { wrongFoods } from '../../src/themes/animals/rules';
 import { LEVEL_COUNT, levelSpec } from '../../src/themes/levels';
-import { COUNTRIES } from '../../src/data/countries';
+import { COUNTRIES, OFF_MAP } from '../../src/data/countries';
 import { FLAG_SHAPES } from '../../src/games/painter/shapes';
 import { byNumeric, mainCentre, viewFor, BOUNDS, REGIONS } from '../../src/games/quiz/geo';
 
@@ -37,9 +37,9 @@ const memory = (initial?: string) => {
 };
 
 describe('country data', () => {
-  it('has 24 unique countries, complete in both languages', () => {
-    expect(COUNTRIES).toHaveLength(24);
-    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(24);
+  it('has 48 unique countries, complete in both languages', () => {
+    expect(COUNTRIES).toHaveLength(48);
+    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(48);
     for (const c of COUNTRIES) {
       for (const text of [c.name, c.capital, c.fact]) {
         expect(text.id.trim(), c.code).not.toBe('');
@@ -48,14 +48,32 @@ describe('country data', () => {
     }
   });
 
-  it('has a map shape inside its continent view for every country', () => {
-    for (const c of COUNTRIES) {
+  it('has a map shape inside its continent view for every country on the map', () => {
+    for (const c of COUNTRIES.filter((c) => !OFF_MAP.includes(c.code))) {
       const shape = byNumeric(c.numeric);
       expect(shape, c.code).toBeDefined();
       const [lon, lat] = mainCentre(shape!);
       const [west, south, east, north] = BOUNDS[c.continent];
       expect(lon >= west && lon <= east && lat >= south && lat <= north, `${c.code} ${lon},${lat}`).toBe(true);
     }
+  });
+
+  it('has two more lines of trivia for every country, animal, space body and science topic', () => {
+    for (const id of ['countries', 'animals', 'space', 'science']) {
+      const world = WORLDS.find((w) => w.id === id)!;
+      for (const item of world.items) {
+        expect(item.trivia, item.id).toHaveLength(2);
+        const lines = [item.fact, ...item.trivia!];
+        for (const line of lines) {
+          expect(line.id.trim(), item.id).not.toBe('');
+          expect(line.en.trim(), item.id).not.toBe('');
+        }
+        expect(new Set(lines.map((l) => l.id)).size, item.id).toBe(3);
+        expect(new Set(lines.map((l) => l.en)).size, item.id).toBe(3);
+      }
+    }
+    const ids = WORLDS.flatMap((w) => w.items.map((i) => i.id));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('only paints flags that exist and never the Saudi flag', () => {
@@ -88,7 +106,7 @@ describe('questions', () => {
 
 describe('world map', () => {
   it('has every country inside the part of the world shown for it', () => {
-    for (const c of COUNTRIES) {
+    for (const c of COUNTRIES.filter((c) => !OFF_MAP.includes(c.code))) {
       const [west, south, east, north] = REGIONS[c.continent];
       const [lon, lat] = mainCentre(byNumeric(c.numeric)!);
       expect(lon > west && lon < east && lat > south && lat < north, c.code).toBe(true);
@@ -244,7 +262,7 @@ describe('levels', () => {
 
   it('brings in new countries and animals as levels go up', () => {
     for (const items of [COUNTRIES, ANIMALS]) {
-      expect([1, 2, 3].map((tier) => items.filter((i) => i.tier === tier).length)).toEqual([8, 8, 8]);
+      expect([1, 2, 3].map((tier) => items.filter((i) => i.tier === tier).length)).toEqual([items.length / 3, items.length / 3, items.length / 3]);
     }
     const match = GAMES.find((g) => g.id === 'animal-match')!;
     const tiers = (level: number) => match.questions!(levelSpec(match, level, '6-7')).map((q) => ANIMALS.find((a) => a.id === q.item)!.tier);
@@ -382,8 +400,8 @@ describe('voice choice', () => {
 });
 
 describe('collection', () => {
-  it('offers painter marks only for the eight simple flags', () => {
-    expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(8);
+  it('offers painter marks only for the simple flags', () => {
+    expect(COUNTRIES.filter((c) => gamesFor(c.code).some((g) => g.id === 'flag-painter'))).toHaveLength(11);
     expect(gamesFor('id')).toHaveLength(11);
     expect(gamesFor('br')).toHaveLength(10);
     expect(gamesFor('tiger')).toHaveLength(8);

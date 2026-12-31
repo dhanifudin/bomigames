@@ -10,7 +10,7 @@ import type { Game } from '../themes/types';
 import { button, el, icon } from './dom';
 import { BACK, COIN, HEART, HEART_LOST, SPEAKER, STAR, STAR_EMPTY } from './icons';
 import { MASCOT } from './mascot';
-import { stamp } from './passport';
+import { gallery, stamp } from './passport';
 
 const SCENES = {
   quiz: () => import('../games/quiz/scene'),
@@ -195,7 +195,7 @@ export function play(game: Game, level: number, band: Band, lang: Lang, stage: n
     }
     if (stamps.length) {
       result.append(el('p', { class: 'tagline' }, UI.newStamps[lang]),
-        el('div', { class: 'stamps fresh' }, ...stamps.map((c) => stamp(c, lang, () => speak(c.name[lang], lang), game.id))));
+        el('div', { class: 'stamps fresh' }, ...stamps.map((c) => stamp(c, lang, () => gallery(stamps, c, lang), game.id))));
     }
     const golds = ITEMS.filter((c) => newGold.includes(c.id));
     if (golds.length) {

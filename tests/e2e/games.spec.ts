@@ -175,7 +175,8 @@ for (const [game, band] of [
   }
 }
 
-const EVERY_CODE = 'id my th jp cn kr in sa tr au nz fr de it gb nl eg za ng us ca mx br ar'.split(' ');
+const EVERY_CODE = ('id my th jp cn kr in sa tr au nz fr de it gb nl eg za ng us ca mx br ar '
+  + 'sg ph vn bn pk ae qa es pt ch se gr ru ma ke gh dz cu jm pe cl co pg fj').split(' ');
 const everyCountry = (games: string[]) => Object.fromEntries(EVERY_CODE.map((code) => [code, games]));
 const countryStamps = '#collection-countries';
 
@@ -186,8 +187,8 @@ test('each game adds only its own mark, and marks survive a reload', async ({ pa
   await expect(page.locator('.result .mark.new[data-mark="flag-memory"]')).toHaveCount(3);
   await page.goto('/passport');
   await page.reload();
-  await expect(page.locator(`${countryStamps} .stamp:not(.empty)`)).toHaveCount(24);
-  await expect(page.locator('.mark.got[data-mark="flag-match"]')).toHaveCount(24);
+  await expect(page.locator(`${countryStamps} .stamp:not(.empty)`)).toHaveCount(48);
+  await expect(page.locator('.mark.got[data-mark="flag-match"]')).toHaveCount(48);
   await expect(page.locator('.mark.got[data-mark="flag-memory"]')).toHaveCount(3);
   await expect(page.locator('.mark.got[data-mark="map-explorer"]')).toHaveCount(0);
   await expect(page.locator('.stamp.gold')).toHaveCount(0);
@@ -200,7 +201,7 @@ test('the last mark turns a country gold', async ({ page }) => {
   await expect(page.locator('.new-gold')).toContainText('Cap emas baru');
   await page.goto('/passport');
   await expect(page.locator('.stamp.gold')).toHaveCount(3);
-  await expect(page.locator(`${countryStamps} .tagline`)).toContainText('24/24 cap terkumpul, 3 emas');
+  await expect(page.locator(`${countryStamps} .tagline`)).toContainText('48/48 cap terkumpul, 3 emas');
 });
 
 test('stamps from the first version stay, with marks still to earn', async ({ page }) => {
@@ -208,7 +209,7 @@ test('stamps from the first version stay, with marks still to earn', async ({ pa
   await page.goto('/passport');
   await expect(page.locator('.stamp:not(.empty)')).toHaveCount(1);
   await page.locator('.stamp[data-code="id"]').click();
-  await expect(page.locator('.detail')).toContainText('Masih kurang: Tebak Bendera');
+  await expect(page.locator('.gallery .missing')).toContainText('Masih kurang: Tebak Bendera');
 });
 
 test('passing a level unlocks the next one in that game only', async ({ page }) => {
@@ -623,4 +624,30 @@ test('a wrong drop costs a heart and the piece goes back', async ({ page }) => {
   await page.mouse.up();
   await expect(page.locator('.hearts')).toHaveAttribute('aria-label', /^4 /);
   expect(await page.evaluate(() => (window as any).__bomi.placed.size)).toBe(0);
+});
+
+test('a collected stamp opens a gallery of what there is to know', async ({ page }) => {
+  await open(page, '/passport', { marks: { id: ['flag-match'], jp: ['flag-match'], fr: ['flag-match'], tiger: ['animal-match'] } });
+  // An empty place only says that it is empty.
+  await page.locator('.stamp[data-code="my"]').click();
+  await expect(page.locator('.gallery')).toHaveCount(0);
+  await expect(page.locator('.detail')).toContainText('Belum dikumpulkan');
+  await page.locator('.stamp[data-code="id"]').click();
+  const card = page.locator('.gallery .card');
+  await expect(card.locator('h2')).toHaveText('Indonesia');
+  await expect(card.locator('.about')).toContainText('Jakarta');
+  await expect(card.locator('.facts li')).toHaveCount(3);
+  await expect(card.locator('.count')).toHaveText('1 / 3');
+  // Next goes to the next collected stamp of the same world, and round again.
+  await card.locator('.step').last().click();
+  await expect(card.locator('h2')).toHaveText('Jepang');
+  await page.keyboard.press('ArrowRight');
+  await expect(card.locator('h2')).toHaveText('Prancis');
+  await page.keyboard.press('ArrowRight');
+  await expect(card.locator('h2')).toHaveText('Indonesia');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.gallery')).toHaveCount(0);
+  await page.locator('.stamp[data-code="tiger"]').click();
+  await expect(page.locator('.gallery .count')).toHaveText('1 / 1');
+  await expect(page.locator('.gallery .facts li')).toHaveCount(3);
 });

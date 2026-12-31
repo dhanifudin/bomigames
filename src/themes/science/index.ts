@@ -9,6 +9,7 @@ import { sample, shuffle } from '../../core/random';
 import { art } from '../art';
 import type { LevelSpec } from '../levels';
 import type { Game, World } from '../types';
+import { SCIENCE_TRIVIA } from './trivia';
 
 const files = import.meta.glob(
   '/node_modules/openmoji/color/svg/{1F408,1F333,1F337,1F426,1F41F,1F98B,1F344,1F438,1F41C,1FAA8,1F697,26BD,1FA91,1F4D6,1F511,2702,270F,1F944,26F5,1F388,1F343,1FAB6,1F9CA,1F34E,1FAB5,1FA99,1F529,2693,1F528,1F4CE,1F9F7,1F527,1FAA1,1F4C4,1F9E6,1F415,1F404,1F40B,1F987,1F42C,1F418,1F40E,1F985,1F989,1F99C,1F427,1F414,1F986,1F420,1F988,1F40D,1F40A,1F422,1F98E,1F41D,1F41E,1F441,1F442,1F443,1F445,270B,1F9B5,1F9B7,1FAC0,1FAC1,1F9E0,1F9B4,1F9F2,1F4A7}.svg',
@@ -252,12 +253,13 @@ export const SCIENCE_WORLD: World = {
   groups: { 1: t('Percobaan', 'Experiments') },
   items: [
     ...Object.values(TOPICS).map((topic) => ({
-      id: itemFor(topic), group: '1', name: topic.name, picture: topic.picture, about: topic.ask, fact: topic.fact,
+      id: itemFor(topic), group: '1', name: topic.name, picture: topic.picture, about: topic.ask, fact: topic.fact, trivia: SCIENCE_TRIVIA[topic.id],
     })),
     {
       id: 'sc-body', group: '1', name: t('Tubuhku', 'My body'), picture: pic('1F9E0'),
       about: t('Setiap bagian tubuh punya tugasnya.', 'Every part of the body has a job.'),
       fact: t('Jantung memompa darah, paru-paru untuk bernapas.', 'The heart pumps blood, and the lungs are for breathing.'),
+      trivia: SCIENCE_TRIVIA.body,
     },
   ],
 };
